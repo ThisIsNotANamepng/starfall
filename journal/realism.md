@@ -26,6 +26,7 @@
 1. Multiplayer for campaign and other modes; campaign = drop-in co-op (a friend joins the user's running campaign); joiners can play either team. Ambiguous wording ("join me on another level") — ask the user about join flow / hosting before designing.
 2. Campaign level select as a map of the Solar System and/or Earth: unlocked missions light up, click to play.
 3. Text-size slider: rescales the menu live while dragging, so it jumps/flickers and can't be set (fix: apply on release / keep the slider unscaled). Also add text size to the in-game pause menu (FPS and fleet).
+4. Loading screen wherever loading now takes a while (glTF humans + photo-scan materials at mission start; check skirmish/fleet too): show a mission-control-style loading panel instead of a blank screen. User asked 2026-11-17.
 
 ## Log (coordinator; newest first)
 - 16:05 — materials DONE: 25 ambientCG 1K sets (24 MB, jpg only), all 16 themes mapped. Coordinator review: ambientCG licence page re-checked (CC0 1.0), sha256 of 2 files match LICENSE.md, previews of lattice + maw read (load ok; Metal027 crates render black without env map). Added unit checks (theme→ids→files) to test/unit.mjs. Forwarded tint + black-metal notes to world-realism (still running).
