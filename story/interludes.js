@@ -32,6 +32,7 @@ export const CAST = {
   [HAL]: { name: 'HALCYON', role: 'Shipmind fragment, UES Halcyon', faction: 'ai' },
   [VH]: { name: 'Vharek Comms', role: 'Intercepted Dominion channel', faction: 'ai' },
   [TS]: { name: 'Tessa Control', role: 'Tessa Station traffic and alerts', faction: 'ai' },
+  'SKYHOOK CONTROL': { name: 'Skyhook Control', role: 'Quito Skyhook anchor station alerts', faction: 'ai' },
   [R]: { name: 'Adm. Teodor Ruske', role: 'UEN Home Fleet, Common Defense war command', faction: 'fleet',
     look: { tone: 1, hair: 'crop', grey: true, beard: false, scar: false, glasses: false, build: 'broad' } },
   [C]: { name: 'Maj. Sabine Coll', role: 'UEN Marines, Diadem detachment', faction: 'fleet',

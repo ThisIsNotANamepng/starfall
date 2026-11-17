@@ -563,7 +563,7 @@ export const CAMPAIGN = [
     layout: "The Skyhook anchor station's powerhouse, cut into an Andean plateau above the clouds and emergency-lit: concentric generator rings around the Charter Shard chamber (white-hot light through the glass), three control rooms at the compass points of the ring, coolant galleries below, and the manual launch gantry at the very bottom, over the shaft where the cargo line's emergency rail climbs to the cable. Civilian evacuation corridors run along the outer edge.",
     allies: ['Chief Okoye', 'Cpl. Hadd'],
     intro: [[A, "Earth. Your Charter Shard is singing. That is the sound Varkhul heard. Return what you took, all of it, and I will let it stop."],
-      [H, "Anchor alarm: generator temperature rising. All staff to the outer corridors. Evacuate inner rings."],
+      ["SKYHOOK CONTROL", "Anchor alarm: generator temperature rising. All staff to the outer corridors. Evacuate inner rings."],
       [O, "Vale, I need the three control rooms back, then my hands on the gantry. Geneva wants to wait for a decision. The shard won't."]],
     stages: [
       { t: 'kill', text: 'Retake the north control room',
