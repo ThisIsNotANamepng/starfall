@@ -1,6 +1,6 @@
 # Stream: coop8 — multiplayer step 4b+ (up to 8 players)
 
-Status (2026-11-17, last coordinator check, near the end of the session): **IN PROGRESS, testing phase.** No commits on `coop8` yet; uncommitted edits in the worktree: 8 files (+160/−98: `src/net.js`, `src/fps-net.js`, `src/fps.js`, `src/main.js`, `test/coop.html`, `test/unit.mjs`, …) plus new `test/net-lobby8.html`. Its servers on 8138/8139 and headless chromium co-op runs were active. If the agent died mid-run, these edits are untested: re-run its checks (below) before committing them.
+Status (2026-11-17, last coordinator check, end of session): **MAIN WORK COMMITTED, finishing.** `coop8` has `fa598ac` (peer set + callsigns, one actor per friend with one shared snapshot, host lobby friend list + invite capped at 7 friends, skirmish friends take CPU slots, campaign foe damage ×(1+0.15 per extra UEN friend), friends take health pickups; agent-reported: npm test, coop.html friends=3 campaign + skirmish COOP PASS, 2-player skirmish PASS, net-lobby/net-lobby8 PASS). After that: 3 files with small uncommitted edits and headless runs still active (likely the 7-friend size measurement / single-player regression). **Not yet verified or merged by the coordinator** — do the checks below, then merge.
 - Branch `coop8`, cut from `main` at `507c699`. Worktree: `.claude/worktrees/agent-a23226a3d2b46c196` (git worktree, locked while the agent runs; `node_modules` there is an untracked symlink to the main checkout's).
 - Ports it uses: http.server 8138, `test/slow.py` 8139.
 
