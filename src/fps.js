@@ -10,6 +10,8 @@ import { makePost } from './fps-post.js';
 import { createAudio } from './fps-audio.js';
 import { showLoading, paint } from './loading.js';
 import { uiSlider, bindUiSlider } from './text-scale.js';
+import { net } from './net.js';
+import { hostNet, clientNet } from './fps-net.js';
 import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts, isRobot, headMult, stunFor, repairRate, ROBOT } from './fps-arsenal.js';
 
 export const CAMPAIGN = CAMPAIGN_DEFS.map(m => ({ name: m.name, brief: m.brief, act: m.act, place: m.place }));
@@ -60,6 +62,7 @@ const CSS = `
 .sfc .map.big{right:50%;top:50%;transform:translate(50%,-50%);width:min(80vh,80vw);height:min(80vh,80vw);background:rgba(8,8,8,.9);z-index:30}
 .sfc .feed{position:absolute;right:20px;top:212px;text-align:right;font-size:12px;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
 .sfc .feed div{background:rgba(8,8,8,.6);padding:3px 10px;color:#8a8a8a}.sfc .c0{color:#f2f2f2}.sfc .c1{color:#ff3b30}
+.sfc .coop{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);padding:6px 14px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8a8a8a}.sfc .coop:empty{display:none}
 .sfc .vit{position:absolute;left:20px;bottom:20px;width:260px;padding:10px 14px}
 .sfc .vit .r{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}.sfc .vit .r:first-child{margin-top:0}.sfc .vit .r b{font-weight:400;font-size:15px}
 .sfc .bar{height:2px;background:rgba(255,255,255,.16);margin-top:4px}.sfc .bar i{display:block;height:100%;background:#f2f2f2;transition:width .12s}.sfc .hp.lo i{background:#ff3b30}.sfc .sh i{background:#8a8a8a}
@@ -90,6 +93,10 @@ async function run(root, opts, resolve) {
   const vr = !skirmish && opts.variant && base.variants && base.variants[opts.variant]; // finale choice: same layout and stage mechanics, new words
   const def = vr ? { ...base, ...vr, stages: base.stages.map((s, j) => ({ ...s, ...(vr.stages && vr.stages[j]) })) } : base;
   const auto = !!opts.autoplay || /[?&]bot\b/.test(location.search), tscale = Math.max(1, opts.timeScale | 0);
+  // co-op (src/fps-net.js): the host runs the whole sim and streams snapshots; a client only renders them and reports its own player. Offline = both null.
+  const peer = opts.peer ?? net.peer, isClient = !!opts.client, fast = (auto && tscale > 1) || !!opts.timerLoop;
+  if (isClient && !peer) throw new Error('Not connected to a host.');
+  let hostN = null, clientN = null;
   const L = opts.testLevel || buildLevel(def, skirmish), W = L.w, H = L.h;
   const dlev = skirmish ? [0, .5, 1][clamp(opts.difficulty ?? 1, 0, 2)] : clamp((def.index || 0) / Math.max(1, CAMPAIGN_DEFS.length - 1), 0, 1);
   const foeDmg = skirmish ? .45 + .55 * dlev : .3 + .3 * dlev, foeErr = skirmish ? 5 - 3.2 * dlev : 5 - 2 * dlev, foeReact = skirmish ? .7 - .45 * dlev : .6 - .25 * dlev;
@@ -111,10 +118,10 @@ async function run(root, opts, resolve) {
 <div class="obj pan"><h4>OBJECTIVE</h4><p></p></div><div class="radio"></div><div class="score"></div><div class="boss"><span></span><div><i></i></div></div><div class="timer num"></div>
 <div class="map"><canvas width="180" height="180"></canvas></div><div class="feed"></div>
 <div class="vit pan"><div class="r"><span class="lbl">Shield</span><b class="num shn"></b></div><div class="bar sh"><i></i></div><div class="r"><span class="lbl">Health</span><b class="num hpn"></b></div><div class="bar hp"><i></i></div></div>
-<div class="ammo pan"><div class="lbl w"></div><div class="n num"></div><div class="bar am"><i></i></div><div class="slots num"></div><div class="gear num"></div></div><div class="prompt"></div><div class="sb pan"></div><div class="padv pan"></div></div><div class="ov"></div></div>`;
+<div class="ammo pan"><div class="lbl w"></div><div class="n num"></div><div class="bar am"><i></i></div><div class="slots num"></div><div class="gear num"></div></div><div class="prompt"></div><div class="coop pan"></div><div class="sb pan"></div><div class="padv pan"></div></div><div class="ov"></div></div>`;
   const $ = s => root.querySelector(s), wrap = $('.sfc'), canvas = $('canvas.v'), ov = $('.ov');
   const el = { x: $('.x'), hm: $('.hm'), chg: $('.chg'), chgI: $('.chg i'), vig: $('.vig'), obj: $('.obj p'), radio: $('.radio'), score: $('.score'), boss: $('.boss'), bossI: $('.boss i'), bossN: $('.boss span'), timer: $('.timer'),
-    feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
+    feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), coop: $('.coop'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
   const mapCtx = $('.map canvas').getContext('2d'); let bigMap = false;
   const toggleMap = () => { bigMap = !bigMap; $('.map').classList.toggle('big', bigMap); mapCtx.canvas.width = mapCtx.canvas.height = bigMap ? 720 : 180; mapT = 0; };
 
@@ -272,18 +279,20 @@ async function run(root, opts, resolve) {
   const grenades = Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0]));
   let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, nearAir = null, alarm = false;
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
-  let swingT = 0, mouse0 = false, pressed = false, aiming = false, onGround = true, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, lastLog = 0, failT = 0, failWhy = '', ventT = 0;
+  let swingT = 0, mouse0 = false, pressed = false, aiming = false, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, lastLog = 0, failT = 0, failWhy = '', ventT = 0;
   let nearLimpet = null, stageI = -1, stage = null, st = {}, reachAt = null, objText = '', nearCon = null, nearPad = null;
   const radioQ = [], comms = []; let radioT = 0; const radioEls = [], feedEls = [];
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), vO = new THREE.Vector3(), vD = new THREE.Vector3(), vM = new THREE.Vector3(), vE = new THREE.Vector3();
 
   function sfx(name, pos, vol = 1) {
+    if (pos && hostN) hostN.ev('s', name, pos.x, pos.y, pos.z, vol);
     if (tscale > 1) return;
     if (!pos) return audio.play(name, vol);
     const dx = pos.x - camera.position.x, dz = pos.z - camera.position.z, d = Math.hypot(dx, dz), v = vol / (1 + d * d / 90); if (v < .02) return;
     audio.play(name, v, d > .5 ? (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / d : 0);
   }
-  function say(list) { if (list) for (const l of list) if (l) radioQ.push(l); }
+  function say(list) { if (list) for (const l of list) if (l) { radioQ.push(l); hostN?.ev('say', l); } }
+  const feedKill = (st_, sn, head, tt, tn) => feed(`<span class="c${st_}">${esc(sn)}</span> ${head ? '◎' : '▸'} <span class="c${tt}">${esc(tn)}</span>`);
   function feed(html) { const d = document.createElement('div'); d.innerHTML = html; el.feed.prepend(d); feedEls.push({ d, t: time + 6 }); if (feedEls.length > 6) feedEls.shift().d.remove(); }
 
   function mkActor(kind, team, x, z, name, role) {
@@ -293,7 +302,7 @@ async function run(root, opts, resolve) {
       slab: K.slab || 0, slabT: 0, stunT: 0, mineT: 2, chirpT: -1, chargeRun: 0, runCd: 0, runDir: new THREE.Vector3(), hp: K.hp, maxHp: K.hp, shield: K.shield || 0, maxShield: K.shield || 0, shieldT: 0, alive: true, deadT: 0, r: K.r || .4, hitR: (K.r || .4) + .08,
       headY: 1.71 * sc, headR: .24 * sc, bodyLo: 0, bodyHi: 1.55 * sc, eye: 1.6 * sc, aimY: 1.15 * sc, sc, fly: !!K.fly, static: !!K.static,
       weapons: K.w.map(k => ({ key: k, def: WEAPONS[k], mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve || 0 })), cur: 0, fireCd: 0, reloadT: 0, switchT: 0, charge: 0, heat: 0,
-      kills: 0, deaths: 0, flinch: 0, walk: 0, flashT: 0, isPlayer: false, respawnT: 0, rage: 0, crouch: false, model: null,
+      kills: 0, deaths: 0, flinch: 0, walk: 0, flashT: 0, isPlayer: false, respawnT: 0, rage: 0, crouch: false, onGround: true, aim: false, shotN: 0, model: null,
       ai: { role, target: null, react: 0, path: null, pi: 0, goalCell: -1, repath: 0, strafe: 1, strafeT: 0, burstT: 0, firing: true, coverT: 0, coverCd: 0, cover: null, alert: role !== 'guard', thinkT: Math.random() * .25, stuckT: 0, sx: x, sz: z, settle: 0, hint: null } };
     if (a.fly) { a.pos.y = kind === 'mite' ? .65 : 2.1; a.headR = 0; a.bodyLo = -.42; a.bodyHi = .42; a.eye = 0; a.aimY = 0; a.hitR = kind === 'mite' ? .28 : .5; }
     if (K.static) { a.headR = 0; a.bodyHi = 2.3; a.aimY = 1.2; a.hitR = .75; a.eye = 1.2; }
@@ -304,6 +313,7 @@ async function run(root, opts, resolve) {
     actors.push(a); return a;
   }
   const P = mkActor('player', 0, cx(L.player.x), cx(L.player.y), 'Lt. Vale', 'auto'); P.isPlayer = true; P.eye = 1.62;
+  if (isClient) { P.team = opts.team === 1 ? 1 : 0; P.inf = true; P.name = opts.name || 'Friend'; }
   P.weapons = ARSENAL.filter(k => issued.includes(k)).map(k => ({ key: k, def: WEAPONS[k], mag: WEAPONS[k].mag, reserve: WEAPONS[k].pool === 'vharek' ? 0 : WEAPONS[k].reserve })); P.cur = Math.min(1, P.weapons.length - 1);
 
   function spawnFoe(kind, role = 'hunt', far = true) {
@@ -318,13 +328,34 @@ async function run(root, opts, resolve) {
     for (const s of L.spawns[team]) { let m = 60; for (const o of actors) if (o.alive && o.team !== team) m = Math.min(m, Math.hypot(cx(s.x) - o.pos.x, cx(s.y) - o.pos.z)); m += Math.random() * 8; if (m > bs) { bs = m; best = s; } }
     return best; }
   function respawn(a) {
-    const s = pickSpawn(a.team); a.pos.set(cx(s.x), a.fly ? 2.1 : 0, cx(s.y)); a.vel.set(0, 0, 0); a.hp = a.maxHp; a.shield = a.maxShield; a.alive = true; a.deadT = 0; a.reloadT = a.charge = a.heat = 0;
+    const s = pickSpawn(a.team); a.pos.set(cx(s.x), a.fly ? 2.1 : 0, cx(s.y)); a.vel.set(0, 0, 0);
+    if (a.remote && a.team === 0 && P.alive) { a.pos.set(P.pos.x + Math.cos(P.yaw) * 1.4, 0, P.pos.z - Math.sin(P.yaw) * 1.4); collide(a.pos, a.r, false); } /* a friendly respawns beside the host */ a.hp = a.maxHp; a.shield = a.maxShield; a.alive = true; a.deadT = 0; a.reloadT = a.charge = a.heat = 0;
     for (const w of a.weapons) { w.mag = w.def.mag; w.reserve = w.def.reserve || 0; }
     a.slab=a.K.slab||0;a.slabT=a.stunT=0;a.chirpT=-1;a.ai.spinAt=0; a.ai.target = null; a.ai.path = null; a.ai.goalCell = -1;
-    if (a.model) { const m = a.model; m.group.visible = true; m.group.rotation.set(0, a.yaw, 0); if (m.tag) m.tag.visible = true; if (m.blob) m.blob.visible = true; if (m.legL) for (const o of [m.legL, m.legR, m.shinL, m.shinR, m.upper, m.head]) o.rotation.set(0, 0, 0); }
-    if (a.isPlayer) { P.pitch = 0; onGround = true; }
+    resetModel(a); a.onGround = true; if (a.isPlayer) P.pitch = 0;
+    if (a.remote) { a.net.gren = 3; hostN?.teleport(a); }
   }
-  function addPickup(type, x, z, temp) { const m = models.pickup(type); m.position.set(x, .9, z); scene.add(m); pickups.push({ type, x, z, mesh: m, on: true, t: 0, temp }); }
+  function resetModel(a) { a.deadT = 0; if (a.model) { const m = a.model; m.group.visible = true; m.group.rotation.set(0, a.yaw, 0); if (m.tag) m.tag.visible = true; if (m.blob) m.blob.visible = true; if (m.legL) for (const o of [m.legL, m.legR, m.shinL, m.shinR, m.upper, m.head]) o.rotation.set(0, 0, 0); } }
+  // co-op: the friend's body. Same actor/weapon code as everyone else; remoteUpdate (below) feeds it the input they report. UEN weapons for both teams, infinite reserve.
+  function mkRemote(team, name) {
+    const a = mkActor(team ? 'trooper' : 'officer', team, 0, 0, name || (team ? 'Dominion Friend' : 'Ens. Friend'), 'remote');
+    Object.assign(a, { K: KINDS.player, remote: true, inf: true, hp: 100, maxHp: 100, shield: 100, maxShield: 100, eye: 1.62, yaw: P.yaw,
+      weapons: ARSENAL.filter(k => issued.includes(k)).map(k => ({ key: k, def: WEAPONS[k], mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve })) }); a.cur = Math.min(1, a.weapons.length - 1);
+    a.net = { n: 0, rs: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: P.yaw, pitch: 0, crouch: false, aim: false, fire: false, pc: 0, rc: 0, gc: 0, gi: 0, uc: 0, slot: a.cur, pressT: 0, gren: 3, rc0: 0, gc0: 0, uc0: 0 };
+    respawn(a); a.net.x = a.pos.x; a.net.y = a.pos.y; a.net.z = a.pos.z; return a;
+  }
+  function dropRemote(a) { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); } }
+  function remoteUpdate(a, dt) {
+    const n = a.net, k = Math.min(1, 20 * dt); a.pos.x += (n.x - a.pos.x) * k; a.pos.y += (n.y - a.pos.y) * k; a.pos.z += (n.z - a.pos.z) * k; a.vel.set(n.vx, 0, n.vz); a.yaw = n.yaw; a.pitch = n.pitch; a.crouch = n.crouch; a.aim = n.aim;
+    const eT = a.crouch ? 1.05 : 1.62; a.eye += (eT - a.eye) * Math.min(1, 12 * dt); a.headY = a.eye + .08; a.bodyHi = a.eye - .1; a.aimY = a.eye - .45;
+    if (n.slot !== a.cur && n.slot >= 0 && n.slot < a.weapons.length && a.switchT <= 0) { a.cur = n.slot; a.reloadT = 0; a.charge = 0; a.switchT = .3; }
+    if (n.rc > n.rc0) { n.rc0 = n.rc; reload(a); }
+    if (n.gc > n.gc0) { n.gc0 = n.gc; const k = GRENADES[n.gi]; if (k && n.gren > 0 && issued.includes(k)) { n.gren--; const g = WEAPONS[k], p = a.pitch;
+      launch(a, { ...g }, vO.set(a.pos.x, a.pos.y + a.eye, a.pos.z), vD.set(-Math.sin(a.yaw) * Math.cos(p), Math.sin(p) + .18, -Math.cos(a.yaw) * Math.cos(p)).normalize()); } }
+    if (n.uc > n.uc0) { n.uc0 = n.uc; if (stage?.t === 'use' && a.team === 0) for (const c of world.consoles) if (!c.used && c.tag === stage.tag && Math.hypot(c.wx - a.pos.x, c.wz - a.pos.z) < 3.4) { useConsole(c); break; } }
+    const w = a.weapons[a.cur], mag0 = w?.mag; if (w) updateWeapon(a, dt, n.fire, n.pressT > 0); if (w && w.mag < mag0) n.pressT = 0; n.pressT -= dt;
+  }
+  function addPickup(type, x, z, temp) { const m = models.pickup(type); m.position.set(x, .9, z); scene.add(m); const p = { type, x, z, mesh: m, on: true, t: 0, temp }; pickups.push(p); return p; }
 
   // ------------------------------------------------------------ combat
   function spreadDir(d, deg) {
@@ -332,22 +363,23 @@ async function run(root, opts, resolve) {
     v1.set(0, 1, 0); if (Math.abs(d.y) > .95) v1.set(1, 0, 0); v2.crossVectors(d, v1).normalize(); v3.crossVectors(d, v2);
     const s = Math.sin(a); return d.multiplyScalar(Math.cos(a)).addScaledVector(v2, Math.cos(ph) * s).addScaledVector(v3, Math.sin(ph) * s).normalize();
   }
-  const human = a => a.isPlayer && !auto;
-  function dmgScale(src, t) { if (src.isPlayer) return 1; if (src.team === 1) return t.isPlayer ? foeDmg : skirmish ? .9 + .5 * dlev : foeDmg * 1.1; return skirmish ? .65 : .55; }
+  const human = a => (a.isPlayer && !auto) || a.remote;
+  function dmgScale(src, t) { if (src.isPlayer || src.remote) return 1; if (src.team === 1) return t.isPlayer || t.remote ? foeDmg : skirmish ? .9 + .5 * dlev : foeDmg * 1.1; return skirmish ? .65 : .55; }
   function shoot(a, w) {
     const def = w.def; if (!def.melee) w.mag--;
-    if (a === P && stage && stage.alarm && !def.melee && actors.some(b => b.team === 1 && b.alive && dist(a,b) < 30)) triggerAlarm('weapon fire');
+    if ((a === P || a.remote) && stage && stage.alarm && !def.melee && actors.some(b => b.team === 1 && b.alive && dist(a,b) < 30)) triggerAlarm('weapon fire');
     if (a.kind === 'sniper') { a.ai.sniperShots = (a.ai.sniperShots || 0) + 1; if (a.ai.sniperShots >= 2) { a.ai.sniperShots = 0; a.ai.relocate = time + 4; a.ai.repath = 0; } }
     if (a === P && def.melee) { swingT = .55; log('hookaxe swing'); }
-    log('fire', a.kind, w.key); a.fireCd = 60 / def.rpm * (a.isPlayer || def.auto ? 1 : 1.5) / (1 + .35 * a.rage);
+    a.shotN++; log('fire', a.kind, w.key); a.fireCd = 60 / def.rpm * (a.isPlayer || a.remote || def.auto ? 1 : 1.5) / (1 + .35 * a.rage);
     vO.set(a.pos.x, a.pos.y + a.eye, a.pos.z); let spread = def.spread + a.heat;
     if (human(a)) {
-      const p = a.pitch + recoil * .012; vD.set(-Math.sin(a.yaw) * Math.cos(p), Math.sin(p), -Math.cos(a.yaw) * Math.cos(p));
-      spread += Math.hypot(a.vel.x, a.vel.z) * .22 + (onGround ? 0 : 2); if (aiming) spread *= .45; if (a.crouch) spread *= .7;
-      if (w.key === 'lmg' && (aiming || a.crouch)) spread *= .5;
-      vM.set(.2, -.15, -.8).applyQuaternion(camera.quaternion).add(camera.position);
-      recoil += def.kick; vmKick += def.kick; shake = Math.min(1.2, shake + def.kick * .12); shots++;
-      const vm = vms[w.key]; vm.flash.visible = true; vm.flash.rotation.z = Math.random() * 6; models.flashFrame(true); a.flashT = .05; vmFlash.intensity = 6;
+      const mine = a === P, ads = mine ? aiming : a.aim, p = a.pitch + (mine ? recoil * .012 : 0); vD.set(-Math.sin(a.yaw) * Math.cos(p), Math.sin(p), -Math.cos(a.yaw) * Math.cos(p));
+      spread += Math.hypot(a.vel.x, a.vel.z) * .22 + (a.onGround ? 0 : 2); if (ads) spread *= .45; if (a.crouch) spread *= .7;
+      if (w.key === 'lmg' && (ads || a.crouch)) spread *= .5;
+      if (mine) { vM.set(.2, -.15, -.8).applyQuaternion(camera.quaternion).add(camera.position);
+        recoil += def.kick; vmKick += def.kick; shake = Math.min(1.2, shake + def.kick * .12); shots++;
+        const vm = vms[w.key]; vm.flash.visible = true; vm.flash.rotation.z = Math.random() * 6; models.flashFrame(true); a.flashT = .05; vmFlash.intensity = 6; }
+      else { vM.copy(vO).addScaledVector(vD, 1.05); vM.y -= .26; a.flashT = .06; models.flashFrame(false); }
     } else {
       const t = a.ai.target;
       if (t) { let lead = 0; if (def.proj) lead = dist(a, t) / def.proj.speed;
@@ -362,6 +394,7 @@ async function run(root, opts, resolve) {
     if (!def.beam) fx.smoke(vM.x + vD.x * .15, vM.y, vM.z + vD.z * .15, vD.x * 1.2, .25, vD.z * 1.2, .5 + Math.random() * .3, def.pellets || def.proj ? .5 : .28, .1);
     for (let i = 0; i < (def.pellets || 1); i++) {
       const d = spreadDir(vE.copy(vD), spread);
+      if (isClient) continue; // a client only shows the shot; the host decides hits
       if (def.proj) launch(a, def, vO, d); else hitscan(a, def, d);
     }
     a.heat = Math.min(def.max, a.heat + def.add);
@@ -451,16 +484,17 @@ async function run(root, opts, resolve) {
       if (src && src !== t) { const dx = src.pos.x - t.pos.x, dz = src.pos.z - t.pos.z, ang = Math.atan2(dx * Math.cos(t.yaw) - dz * Math.sin(t.yaw), -dx * Math.sin(t.yaw) - dz * Math.cos(t.yaw));
         const e = el.di.shift(); el.di.push(e); e.style.transform = `rotate(${ang}rad)`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } }
     if (src === P && t !== P) { hits++; const k = t.hp <= 0; el.hm.className = 'hm'; void el.hm.offsetWidth; el.hm.className = 'hm on' + (k ? ' kl' : head ? ' hd' : ''); sfx(k ? 'kill' : head ? 'head' : 'hit', null, .7); }
+    if (src?.remote && t !== src) hostN?.ev('hm', t.hp <= 0 ? 1 : 0, head ? 1 : 0);
     if (t.hp <= 0) kill(t, src, head);
   }
   function kill(t, src, head) {
     t.alive = false; t.deadT = 0; t.deaths++; t.vel.set(0, 0, 0); t.ai.target = null; t.charge = 0;
     if (src && src.team !== t.team) { src.kills++; if (skirmish) score[src.team]++; }
-    if (t.kind !== 'core') feed(`<span class="c${src ? src.team : 1}">${esc(src ? src.name : '—')}</span> ${head ? '◎' : '▸'} <span class="c${t.team}">${esc(t.name)}</span>`);
+    if (t.kind !== 'core') { feedKill(src ? src.team : 1, src ? src.name : '—', head, t.team, t.name); hostN?.ev('k', src ? src.team : 1, src ? src.name : '—', head ? 1 : 0, t.team, t.name); }
     if (t.model && t.model.tag) t.model.tag.visible = false;
     if (t.fly || t.kind === 'core') { fx.explode(v1.set(t.pos.x, t.pos.y + t.aimY, t.pos.z), t.fly ? 1 : 2.4, 0xff8a40); sfx('explode', t.pos, t.fly ? .6 : 1.2); if (t.kind === 'core') t.model.group.visible = false; }
-    if (!skirmish && t.team === 1 && !t.static) { const r = Math.random(); if (r < .4) addPickup(r < .14 ? 'health' : 'vharek', t.pos.x, t.pos.z, true); }
-    if (skirmish) t.respawnT = t.isPlayer ? 3 : 4;
+    if (!skirmish && t.team === 1 && !t.static && !t.remote) { const r = Math.random(); if (r < .4) addPickup(r < .14 ? 'health' : 'vharek', t.pos.x, t.pos.z, true); }
+    if (skirmish || t.remote) t.respawnT = t.isPlayer ? 3 : 4;
     if (t.isPlayer) { sfx('lose', null, .5); if (!skirmish) { failT = 2; failWhy = 'Lt. Vale was killed in action.'; } }
     if (st.vip === t || (stage && stage.vip && t.kind==='vip')) { failT = 1.5; failWhy = t.name + ' was lost.'; }
     if(ROBOT.explodes.includes(t.kind)) { if(!t.fly) fx.explode(v1.set(t.pos.x,t.pos.y+t.aimY,t.pos.z),1.2,0xffa040); boom(t.pos.clone().setY(.8),ROBOT.blast,t); }
@@ -473,8 +507,8 @@ async function run(root, opts, resolve) {
     const w = a.weapons[a.cur]; if(!w)return; const def = w.def;
     a.fireCd -= dt; if (a.fireCd < -.08) a.heat = Math.max(0, a.heat - dt * (def.max || 1) * 2.2);
     if (a.switchT > 0) { a.switchT -= dt; return; }
-    if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) { const need = def.mag - w.mag, inf = !a.isPlayer || w.key === 'sidearm', take = inf ? need : Math.min(need, w.reserve); w.mag += take; if (!inf) w.reserve -= take; } return; }
-    if (!def.melee && w.mag <= 0) { a.charge = 0; if (!a.isPlayer || w.reserve > 0 || w.key === 'sidearm') reload(a);
+    if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) { const need = def.mag - w.mag, inf = !a.isPlayer || a.inf || w.key === 'sidearm', take = inf ? need : Math.min(need, w.reserve); w.mag += take; if (!inf) w.reserve -= take; } return; }
+    if (!def.melee && w.mag <= 0) { a.charge = 0; if (!a.isPlayer || a.inf || w.reserve > 0 || w.key === 'sidearm') reload(a);
       else if (pendingW < 0) { let n = a.weapons.findIndex(x => x.mag + x.reserve > 0); if (n < 0) n = 0; if (press) sfx('empty'); if (auto) a.cur = n; else switchTo(n); } // dry: fall back to a weapon that still has ammo
       return; }
     if (def.charge) {
@@ -484,7 +518,7 @@ async function run(root, opts, resolve) {
     if ((def.auto ? held : press) && a.fireCd <= 0) shoot(a, w);
   }
   function slabFacing(t,src){return (-(src.pos.x-t.pos.x)*Math.sin(t.yaw)-(src.pos.z-t.pos.z)*Math.cos(t.yaw))>0;}
-  function reload(a) { const w = a.weapons[a.cur]; if (w.def.melee || a.reloadT > 0 || w.mag >= w.def.mag || (a.isPlayer && w.reserve <= 0 && w.key !== 'sidearm')) return; a.reloadT = w.def.reload; a.charge = 0; sfx('reload', a.isPlayer ? null : a.pos, .7); }
+  function reload(a) { const w = a.weapons[a.cur]; if (w.def.melee || a.reloadT > 0 || w.mag >= w.def.mag || (a.isPlayer && !a.inf && w.reserve <= 0 && w.key !== 'sidearm')) return; a.reloadT = w.def.reload; a.charge = 0; sfx('reload', a.isPlayer ? null : a.pos, .7); }
   function switchTo(i) { if ((stage && stage.carry && P.weapons[i]?.key !== 'sidearm') || i < 0 || i >= P.weapons.length || i === P.cur || !P.alive) return; pendingW = i; lowerT = .22; P.reloadT = 0; P.charge = 0; P.switchT = P.weapons[i].key === 'carbine' ? .3 : .45; sfx('swap'); }
 
   function prepareGrenade(){const k=GRENADES[grenadeI];if(!P.alive||grenadeHeld||grenadeCd>0||!grenades[k]||stage?.carry)return;grenades[k]--;grenadeHeld=k;grenadeCook=0;sfx('grenade');}
@@ -658,7 +692,7 @@ async function run(root, opts, resolve) {
     if(stage.air){const tile=cellOf(P.pos.x)+cellOf(P.pos.z)*W;if(L.pressure?.[tile])oxygen=Math.min(airMax,oxygen+dt*15);else oxygen-=dt;
       if(oxygen<20&&time-(st.lowAir||-9)>4){st.lowAir=time;sfx('airlow');log('low oxygen warning');}
       if(oxygen<=0){P.hp=0;return finish(false,'Suit oxygen exhausted.');}}
-    let foes = 0; for (const a of actors) if (a.alive && a.team === 1 && !a.static) foes++;
+    let foes = 0; for (const a of actors) if (a.alive && a.team === 1 && !a.static && !a.remote) foes++;
     let extra = '';
     if(!st.arrived){const d=Math.hypot(P.pos.x-cx(stage.area[0]),P.pos.z-cx(stage.area[1]));if(d<7){st.arrived=true;log('stage area reached',stageI);}else{objText=esc(stage.text)+` — <em>${Math.ceil(d)}m</em>`;return;}}
     st.elapsed+=dt;
@@ -697,7 +731,8 @@ async function run(root, opts, resolve) {
   function closePad() { reading = false; el.padv.style.display = 'none'; }
   function findNear() {
     nearCon = nearPad = nearAir = nearLimpet = null; if (!P.alive || skirmish) return;
-    if (stage && stage.t === 'use') for (const c of world.consoles) if (!c.used && c.tag === stage.tag && Math.hypot(c.wx - P.pos.x, c.wz - P.pos.z) < 3.2) nearCon = c;
+    const useTag = stage ? (stage.t === 'use' ? stage.tag ?? '' : null) : clientN ? clientN.ct : null; // a client learns the active console tag from the host
+    if (useTag !== null) for (const c of world.consoles) if (!c.used && (c.tag ?? '') === useTag && Math.hypot(c.wx - P.pos.x, c.wz - P.pos.z) < 3.2) nearCon = c;
     let msg = '';
     if(stage?.air)for(const p of L.props)if(p.kind==='air'&&Math.hypot(cx(p.x)-P.pos.x,cx(p.y)-P.pos.z)<3.5){nearAir=p;msg='<b>E</b> — Refill suit oxygen';if(auto){oxygen=airMax;}}
     for(const o of actors)if(o.kind==='limpet'&&o.alive&&Math.hypot(o.pos.x-P.pos.x,o.pos.z-P.pos.z)<2.6){nearLimpet=o;msg='<b>E</b> — Defuse limpet charge'+(o.mineT>0?` (arms in ${Math.ceil(o.mineT)}s)`:' (ARMED)');}
@@ -709,21 +744,22 @@ async function run(root, opts, resolve) {
   }
 
   // ------------------------------------------------------------ setup actors
-  if (skirmish) {
+  function staticProp(p) {
+    if(p.kind==='air'){const m=models.station('air');m.position.set(cx(p.x),0,cx(p.y));scene.add(m);}
+    else if(p.kind==='vrax'){const m=models.actor('warden',1,1.14);m.group.position.set(cx(p.x),0,cx(p.y));scene.add(m.group);}
+  }
+  if (isClient) { for (const p of L.props) staticProp(p); } // everything alive comes from the host's snapshots
+  else if (skirmish) {
     const na = clamp(opts.allies | 0, 0, 8), ne = clamp(opts.enemies | 0 || 1, 1, 12);
     for (let i = 0; i < na; i++) { const s = L.spawns[0][(i + 1) % L.spawns[0].length], a = mkActor(i === 0 ? 'torv' : i % 4 === 3 ? 'frame' : 'officer', 0, cx(s.x) + Math.random() * .6, cx(s.y) + Math.random() * .6, i % 4 === 3 ? 'Frame H' + (i >> 2) + '-' + (10 + i) : SKIRMISH_NAMES[0][i], 'hunt'); if (i % 3 === 2 && a.kind === 'officer') { a.weapons[0] = { key: 'scatter', def: WEAPONS.scatter, mag: 6, reserve: 0 }; } }
     for (let i = 0; i < ne; i++) { const s = L.spawns[1][i % L.spawns[1].length]; mkActor(SK_FOES[i % SK_FOES.length], 1, cx(s.x) + Math.random() * .6, cx(s.y) + Math.random() * .6, SKIRMISH_NAMES[1][i], 'hunt'); }
   } else {
     (def.allies||[]).forEach((entry,i)=>{const [name,kind]=Array.isArray(entry)?entry:[entry,/Torv/.test(entry)?'torv':'officer'];const s=L.spawns[0][i%L.spawns[0].length];joinAlly(name,kind,s);});
     for (const e of L.ents) if(e.stage===undefined)spawnEntity(e);
-    for (const p of L.props) {
-      if(['core','guard'].includes(p.kind)&&p.stage===undefined)spawnProp(p);
-      else if(p.kind==='air'){const m=models.station('air');m.position.set(cx(p.x),0,cx(p.y));scene.add(m);}
-      else if(p.kind==='vrax'){const m=models.actor('warden',1,1.14);m.group.position.set(cx(p.x),0,cx(p.y));scene.add(m.group);}
-    }
+    for (const p of L.props) { if(['core','guard'].includes(p.kind)&&p.stage===undefined)spawnProp(p); else staticProp(p); }
     say(def.intro);
   }
-  for (const p of L.pickups) addPickup(p.type, cx(p.x), cx(p.y));
+  if (!isClient) for (const p of L.pickups) addPickup(p.type, cx(p.x), cx(p.y));
   P.yaw = (() => { const g = findPath(P.pos.x, P.pos.z, cx(W / 2), cx(H / 2), false); const w = g && g[Math.min(2, g.length - 1)]; return w ? Math.atan2(-(w.x - P.pos.x), -(w.z - P.pos.z)) : 0; })();
   const mapImg = (() => { const k = 5, c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = L.t[x + y * W]; if (t === VOID) continue; g.fillStyle = t === FLOOR ? 'rgba(255,255,255,.14)' : t === DOOR ? 'rgba(255,255,255,.3)' : t === CRATE || t === CONSOLE ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.5)'; g.fillRect(x * k, y * k, k, k); }
@@ -732,23 +768,23 @@ async function run(root, opts, resolve) {
   // ------------------------------------------------------------ per-frame sim
   function updatePlayer(dt) {
     const a = P;
-    if (!a.alive) { a.deadT += dt; a.eye += (.35 - a.eye) * Math.min(1, 4 * dt); if (skirmish && (a.respawnT -= dt) <= 0) { respawn(a); a.eye = 1.62; } return; }
+    if (!a.alive) { a.deadT += dt; a.eye += (.35 - a.eye) * Math.min(1, 4 * dt); if (skirmish && !isClient && (a.respawnT -= dt) <= 0) { respawn(a); a.eye = 1.62; } return; }
     if (auto) { if (!opts.idle) botUpdate(a, dt); a.crouch = false; } // opts.idle: debug, leaves the player standing (screenshots)
     else {
       let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); const l = Math.hypot(f, s) || 1; f /= l; s /= l;
       a.crouch = !!(keys.KeyC || keys.ControlLeft);
       const sprint = !!keys.ShiftLeft && f > 0 && !a.crouch && !aiming && !stage?.carry, sp = a.crouch ? 2.6 : sprint ? 7.6 : aiming ? 3.4 : 5, speedMult=(a.weapons[a.cur].def.moveMult||1)*(stage?.carry ? .7 : 1), sy = Math.sin(a.yaw), cy = Math.cos(a.yaw);
-      const k = Math.min(1, (onGround ? 12 : 2.5) * dt); a.vel.x += ((-sy * f + cy * s) * sp * speedMult - a.vel.x) * k; a.vel.z += ((-cy * f - sy * s) * sp * speedMult - a.vel.z) * k;
-      if (onGround && keys.Space) { a.vel.y = 6.4; onGround = false; sfx('jump'); }
+      const k = Math.min(1, (a.onGround ? 12 : 2.5) * dt); a.vel.x += ((-sy * f + cy * s) * sp * speedMult - a.vel.x) * k; a.vel.z += ((-cy * f - sy * s) * sp * speedMult - a.vel.z) * k;
+      if (a.onGround && keys.Space) { a.vel.y = 6.4; a.onGround = false; sfx('jump'); }
       a.vel.y -= 20 * dt; a.pos.y += a.vel.y * dt;
-      if (a.pos.y <= 0) { if (!onGround) { if (a.vel.y < -5) shake += .3; sfx('step', null, .8); } a.pos.y = 0; a.vel.y = 0; onGround = true; }
+      if (a.pos.y <= 0) { if (!a.onGround) { if (a.vel.y < -5) shake += .3; sfx('step', null, .8); } a.pos.y = 0; a.vel.y = 0; a.onGround = true; }
       a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt; collide(a.pos, a.r, false);
       updateWeapon(a, dt, mouse0 && !sprint, pressed && !sprint); pressed = false;
-      const sp2 = Math.hypot(a.vel.x, a.vel.z); if (onGround) { bob += sp2 * dt * 1.9; stepD += sp2 * dt; if (stepD > 2.3) { stepD = 0; sfx('step', null, a.crouch ? .25 : .55); } }
+      const sp2 = Math.hypot(a.vel.x, a.vel.z); if (a.onGround) { bob += sp2 * dt * 1.9; stepD += sp2 * dt; if (stepD > 2.3) { stepD = 0; sfx('step', null, a.crouch ? .25 : .55); } }
     }
     const eT = a.crouch ? 1.05 : 1.62; a.eye += (eT - a.eye) * Math.min(1, 12 * dt); a.headY = a.eye + .08; a.bodyHi = a.eye - .1; a.aimY = a.eye - .45;
     if (lowerT > 0) { lowerT -= dt; if (lowerT <= 0 && pendingW >= 0) { a.cur = pendingW; pendingW = -1; } }
-    for (const p of pickups) { if (!p.on || Math.hypot(p.x - a.pos.x, p.z - a.pos.z) > 1.3) continue;
+    if (!isClient) for (const p of pickups) { if (!p.on || Math.hypot(p.x - a.pos.x, p.z - a.pos.z) > 1.3) continue;
       if (p.type === 'health') { if (a.hp >= a.maxHp) continue; a.hp = Math.min(a.maxHp, a.hp + 45); }
       else { let any = false; for (const w of a.weapons) { const cap = w.def.reserve * 1.5; if (!w.def.melee && w.key !== 'sidearm' && (w.def.pool === 'vharek') === (p.type === 'vharek') && w.reserve < cap) { w.reserve = Math.min(cap, w.reserve + Math.ceil(w.def.mag * 1.5)); any = true; } } if(p.type!=='vharek')for(const k of GRENADES)if(issued.includes(k)&&grenades[k]<WEAPONS[k].reserve){grenades[k]++;any=true;}if (!any) continue; }
       p.on = false; p.mesh.visible = false; p.t = skirmish ? 20 : 1e9; sfx('pickup'); }
@@ -787,19 +823,31 @@ async function run(root, opts, resolve) {
     a.flinch = Math.max(0, a.flinch - dt * 5);
     if (m.flash) { a.flashT -= dt; m.flash.visible = a.flashT > 0; if (a.flashT > 0) m.flash.rotation.z = Math.random() * 6; }
   }
+  function stepDoors(dt) {
+    for (const d of world.doors) d.near = false;
+    for (const a of actors) { if (!a.alive || a.static) continue; for (const d of world.doors) if (!d.near && Math.abs(d.wx - a.pos.x) < 3.4 && Math.abs(d.wz - a.pos.z) < 3.4) d.near = true; }
+    for (const d of world.doors) { const o = d.open; d.open = clamp(o + (d.near ? 4 : -2.5) * dt, 0, 1); if (d.open !== o) { d.mesh.position.y = WALL_H / 2 + d.open * (WALL_H - .25); if ((o === 0 || o === 1) && d.wx) sfx('door', v1.set(d.wx, 1, d.wz), .6); } }
+  }
+  function pumpRadio(dt) {
+    if (radioQ.length && (radioT -= dt) <= 0) { const [who, text] = radioQ.shift(), d = document.createElement('div'); if (/VRAX|SOOL/.test(who)) d.className = 'foe'; d.innerHTML = `<b>${esc(who)}</b>${esc(text)}`; el.radio.append(d); radioEls.push({ d, t: time + 4 + text.length * .045 }); radioT = 1.5 + text.length * .02; comms.push([who, text]); sfx('radio'); if (radioEls.length > 3) radioEls.shift().d.remove(); }
+  }
+  const decayFx = dt => { recoil *= Math.exp(-9 * dt); vmKick *= Math.exp(-13 * dt); shake *= Math.exp(-7 * dt); dmgFlash *= Math.exp(-2.5 * dt); };
+  // client tick: no AI, no stages. Mirror actors glide along the host's snapshots, the local player moves by prediction, and its state goes back to the host.
+  function clientStep(dt) {
+    time += dt; clientN.interp(dt); stepDoors(dt); updatePlayer(dt); for (const a of actors) animate(a, dt); clientN.update(dt);
+    for (const p of pickups) if (p.on) { p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .9 + Math.sin(time * 2 + p.x) * .08; }
+    pumpRadio(dt); decayFx(dt);
+  }
   function step(dt) {
     time += dt; grenadeCd-=dt; if(grenadeHeld){grenadeCook+=dt;if(grenadeCook>=WEAPONS[grenadeHeld].fuse)throwGrenade();}
     for(let i=smoke.length-1;i>=0;i--){const c=smoke[i];c.life-=dt;if(c.life<=0){smoke.splice(i,1);continue;}if(tscale<3&&!fx.smokeCloud)for(let j=0;j<3;j++)fx.smoke(c.pos.x+(Math.random()-.5)*c.radius,c.pos.y+(Math.random()-.5)*2,c.pos.z+(Math.random()-.5)*c.radius,0,.12,0,2,c.radius*.9,.25,0x737780);}
     for(const a of actors){if(a.team===1&&a.model&&a.alive&&!a.static&&!a.fly){const on=!!stage?.alarm&&!alarm&&!a.ai.alert;if(on&&!a.cone){a.cone=new THREE.Mesh(coneG,coneM);a.cone.position.y=.06;a.cone.layers.set(1);a.model.group.add(a.cone);}if(a.cone)a.cone.visible=on;}
       if(a.kind==='bulwark'&&a.model?.setShield&&a.alive){const f=a.slabT>0?0:a.slab/a.K.slab;if(f!==a._shv){a._shv=f;a.model.setShield(f);}}
       a.stunT=Math.max(0,a.stunT-dt);a.slabT=Math.max(0,a.slabT-dt);if(a.kind==='mite'&&!a.alive&&a.chirpT>=0){a.chirpT-=dt;if(a.chirpT<=0){a.chirpT=-1;boom(a.pos.clone(),WEAPONS.mite_charge,a);}}}
-    for (const d of world.doors) d.near = false;
-    for (const a of actors) { if (!a.alive || a.static) continue; for (const d of world.doors) if (!d.near && Math.abs(d.wx - a.pos.x) < 3.4 && Math.abs(d.wz - a.pos.z) < 3.4) d.near = true; }
-    for (const d of world.doors) { const o = d.open; d.open = clamp(o + (d.near ? 4 : -2.5) * dt, 0, 1); if (d.open !== o) { d.mesh.position.y = WALL_H / 2 + d.open * (WALL_H - .25); if ((o === 0 || o === 1) && d.wx) sfx('door', v1.set(d.wx, 1, d.wz), .6); } }
-    updatePlayer(dt);
+    stepDoors(dt); updatePlayer(dt);
     for (const a of actors) {
-      if (a.alive) { const rr=repairRate(a,time-(a.hitT??-99)); if(rr&&a.hp<a.maxHp)a.hp=Math.min(a.maxHp,a.hp+rr*dt); if (!a.isPlayer) botUpdate(a, dt); if (a.maxShield && (a.shieldT -= dt) <= 0 && a.shield < a.maxShield) { if (a.isPlayer && a.shield === 0) sfx('recharge'); a.shield = Math.min(a.maxShield, a.shield + 28 * dt); } }
-      else if (skirmish && !a.isPlayer && (a.respawnT -= dt) <= 0) respawn(a);
+      if (a.alive) { const rr=repairRate(a,time-(a.hitT??-99)); if(rr&&a.hp<a.maxHp)a.hp=Math.min(a.maxHp,a.hp+rr*dt); if (a.remote) remoteUpdate(a, dt); else if (!a.isPlayer) botUpdate(a, dt); if (a.maxShield && (a.shieldT -= dt) <= 0 && a.shield < a.maxShield) { if (a.isPlayer && a.shield === 0) sfx('recharge'); a.shield = Math.min(a.maxShield, a.shield + 28 * dt); } }
+      else if ((skirmish || a.remote) && !a.isPlayer && (a.respawnT -= dt) <= 0) respawn(a);
       animate(a, dt);
     }
     for (let i = 0; i < actors.length; i++) { const a = actors[i]; if (!a.alive) continue; // separation
@@ -809,8 +857,7 @@ async function run(root, opts, resolve) {
     if (tscale < 3 && (ventT -= dt) <= 0) { ventT = .09; for (const v of world.vents) if (Math.random() < .5 && Math.abs(v.x - P.pos.x) + Math.abs(v.z - P.pos.z) < 26) fx.smoke(v.x, .12, v.z, v.nx * .5 + (Math.random() - .5) * .2, .7 + Math.random() * .4, v.nz * .5 + (Math.random() - .5) * .2, 1.5 + Math.random(), .55, .11, 0xb4bcc4); }
     for (const p of pickups) { if (p.on) { p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .9 + Math.sin(time * 2 + p.x) * .08; } else if ((p.t -= dt) <= 0 && !p.temp) { p.on = true; p.mesh.visible = true; } }
     missionTick(dt);
-    if (radioQ.length && (radioT -= dt) <= 0) { const [who, text] = radioQ.shift(), d = document.createElement('div'); if (/VRAX|SOOL/.test(who)) d.className = 'foe'; d.innerHTML = `<b>${esc(who)}</b>${esc(text)}`; el.radio.append(d); radioEls.push({ d, t: time + 4 + text.length * .045 }); radioT = 1.5 + text.length * .02; comms.push([who, text]); sfx('radio'); if (radioEls.length > 3) radioEls.shift().d.remove(); }
-    recoil *= Math.exp(-9 * dt); vmKick *= Math.exp(-13 * dt); shake *= Math.exp(-7 * dt); dmgFlash *= Math.exp(-2.5 * dt);
+    pumpRadio(dt); decayFx(dt);
     if (auto && time > (opts.maxTime || 900)) { log('autoplay timeout', objText, 'near', nearCon && nearCon.label, 'path', P.ai.path && P.ai.path.length, 'target', P.ai.target && P.ai.target.name); finish(false, 'autoplay timeout'); }
     if (auto && time - lastLog > 10) { lastLog = time; let a0 = 0, a1 = 0; for (const a of actors) if (a.alive) a.team ? a1++ : a0++;
       log(`t=${time | 0}s pos=${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} hp=${P.hp | 0} shots=${shots} hits=${hits} kills=${P.kills} alive ${a0}v${a1} stage=${stageI} score=${score}`); }
@@ -848,7 +895,7 @@ async function run(root, opts, resolve) {
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.fill();
   }
   function render(dt) {
-    const sh = shake * .035, w = P.weapons[P.cur], bobK = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5) * (onGround ? 1 : 0);
+    const sh = shake * .035, w = P.weapons[P.cur], bobK = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5) * (P.onGround ? 1 : 0);
     camera.position.set(P.pos.x + (Math.random() - .5) * sh, P.pos.y + P.eye + Math.sin(bob * 2) * .035 * bobK + (Math.random() - .5) * sh, P.pos.z + (Math.random() - .5) * sh);
     camera.rotation.set(P.pitch + recoil * .012 + (Math.random() - .5) * sh * .4, P.yaw, P.alive ? Math.sin(bob) * .004 * bobK : Math.min(.9, P.deadT * 1.5));
     const zoom = aiming && P.alive ? w.def.zoomFov : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); fx.setScale(renderer.domElement.height, camera.fov); }
@@ -866,20 +913,21 @@ async function run(root, opts, resolve) {
     updateLights();
     if (post && q.post) post.render(dt, time); else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
     // crosshair / overlays
-    const spread = w.def.spread + P.heat + Math.hypot(P.vel.x, P.vel.z) * .22 + (onGround ? 0 : 2);
+    const spread = w.def.spread + P.heat + Math.hypot(P.vel.x, P.vel.z) * .22 + (P.onGround ? 0 : 2);
     el.x.style.setProperty('--g', (4 + spread * (aiming ? 2 : 4.5)) + 'px'); el.x.style.opacity = P.alive ? 1 : 0; el.x.classList.toggle('ads', aiming && w.key !== 'lance');
     el.vig.style.opacity = Math.min(1, dmgFlash + (P.hp < 35 && P.alive ? .35 + .15 * Math.sin(time * 6) : 0));
     el.chg.style.display = P.charge > 0 ? 'block' : 'none'; if (P.charge > 0) el.chgI.style.width = P.charge / w.def.charge * 100 + '%';
   }
   // headless test runs (virtual time) starve rAF, so the fast-forward debug mode ticks on a timer instead
-  const nextFrame = auto && tscale > 1 ? fn => setTimeout(() => fn(performance.now()), 16) : fn => requestAnimationFrame(fn);
+  const nextFrame = fast ? fn => setTimeout(() => fn(performance.now()), 16) : fn => requestAnimationFrame(fn);
   function frame(now) {
     raf = nextFrame(frame);
     const raw = (now - last) / 1000 || .016, dt = Math.min(.05, raw); last = now;
     if (state === 'play' && !paused && !raf2 && !opts.noAuto) { if (fpsWarm > 0) { fpsWarm -= raw; fpsT = fpsN = 0; } else { fpsT += raw; fpsN++; if (fpsT > 2.5) { if (fpsN / fpsT < 50) stepDown(); fpsT = fpsN = 0; } } }
-    if (state === 'play' && !paused && !reading) { if (tscale > 1) for (let i = 0; i < tscale && state === 'play'; i++) step(1 / 60); else step(dt); }
+    if (clientN) { if (state === 'play') clientStep(dt); }
+    else if (state === 'play' && !paused && !reading) { if (tscale > 1) for (let i = 0; i < tscale && state === 'play'; i++) step(1 / 60); else step(dt); }
     if (ended && !raf) return;
-    fx.update(dt);
+    hostN?.tick(dt); fx.update(dt);
     if ((hudT -= dt) <= 0) { hudT = .1; hud(); } if ((mapT -= dt) <= 0) { mapT = .07; drawMap(); }
     if (!raf2) render(dt);
   }
@@ -888,12 +936,13 @@ async function run(root, opts, resolve) {
   const listeners = [], timers = []; let finished = false, raf2 = 0;
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); };
   const locked = () => document.pointerLockElement === canvas;
-  function lock() { if (auto) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* unsupported */ } }
+  function lock() { if (auto || opts.noLock) return; // noLock: headless co-op test (no gesture, so the lock error would pause the joiner)
+    try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* unsupported */ } }
   function showOv(html, cls = '') { ov.className = 'ov ' + cls; ov.innerHTML = html; ov.style.display = 'flex'; }
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
     if (p) {
-      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
+      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">${clientN ? 'LEAVE' : 'QUIT'}</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
       bindUiSlider(ov.querySelector('input[type=range]'));
       ov.style.cursor = 'default';
     }
@@ -901,15 +950,19 @@ async function run(root, opts, resolve) {
   }
   function finish(won, why) {
     if (ended) return; ended = true; state = 'end'; stage = null; if (locked()) document.exitPointerLock(); closePad();
-    audio.play(won ? 'win' : 'lose', .8); const acc = shots ? Math.round(Math.min(1, hits / shots) * 100) : 0;
+    hostN?.end(won, why); audio.play(won ? 'win' : 'lose', .8); const acc = shots ? Math.round(Math.min(1, hits / shots) * 100) : 0;
     log('END won=' + won, why || '', `time=${time | 0}s kills=${P.kills} shots=${shots} hits=${hits} score=${score}`);
     const body = skirmish ? `<p>${won ? 'The UEN holds the field.' : 'The Dominion takes the field.'}</p><p>UEN ${score[0]} — ${score[1]} DOMINION</p>` : `<p>${esc(won ? def.debrief : why || 'Mission failed.')}</p>`;
     showOv(`<div class="card"><h5>${skirmish ? 'SKIRMISH' : esc(ACTS[def.act])}</h5><h1>${won ? (skirmish ? 'VICTORY' : 'MISSION COMPLETE') : (skirmish ? 'DEFEAT' : 'MISSION FAILED')}</h1><h2>${esc(def.name)}</h2>${body}
 <p class="k">KILLS ${P.kills} · DEATHS ${P.deaths} · ACCURACY ${acc}% · TIME ${Math.floor(time / 60)}:${String(time % 60 | 0).padStart(2, '0')}</p><div class="go" style="visibility:hidden">CLICK TO CONTINUE</div></div>`, won ? '' : 'bad');
     timers.push(setTimeout(() => { if (auto) return done({ won }); const g = ov.querySelector('.go'); if (g) g.style.visibility = 'visible'; ov.dataset.ready = '1'; }, auto ? 200 : 900));
   }
+  function hostLeft(text) {
+    if (ended) return; ended = true; state = 'end'; if (locked()) document.exitPointerLock(); closePad();
+    showOv(`<div class="card"><h5>CO-OP</h5><h1>${esc(text)}</h1><h2>${esc(def.name)}</h2><div class="go">CLICK TO RETURN TO THE MENU</div></div>`, 'bad'); ov.dataset.ready = '1';
+  }
   function done(result) {
-    if (finished) return; finished = true; ended = true; state = 'end';
+    if (finished) return; finished = true; ended = true; state = 'end'; hostN?.close(); clientN?.close();
     cancelAnimationFrame(raf); clearTimeout(raf); raf = 0; cancelAnimationFrame(raf2); timers.forEach(clearTimeout);
     for (const [t, ev, fn, o] of listeners) t.removeEventListener(ev, fn, o);
     if (locked()) document.exitPointerLock();
@@ -917,7 +970,7 @@ async function run(root, opts, resolve) {
     audio.close(); root.replaceChildren(); if (window.__fps === dbg) delete window.__fps;
     log('cleanup done'); resolve(result);
   }
-  function begin() { audio.resume(); state = 'play'; ov.style.display = 'none'; ov.dataset.ready = ''; lock(); if (!skirmish) { if (opts.startStage) stageI = opts.startStage - 1; nextStage(); } log('begin', def.name, 'actors=' + actors.length); }
+  function begin() { audio.resume(); state = 'play'; ov.style.display = 'none'; ov.dataset.ready = ''; lock(); if (clientN) clientN.join(); else if (!skirmish) { if (opts.startStage) stageI = opts.startStage - 1; nextStage(); } log('begin', def.name, 'actors=' + actors.length); }
 
   on(ov, 'click', e => {
     const a = e.target.dataset && e.target.dataset.a;
@@ -942,11 +995,11 @@ async function run(root, opts, resolve) {
     keys[e.code] = true;
     if (/^Digit[0-9]$/.test(e.code)) switchTo(P.weapons.findIndex(w=>w.key===ARSENAL[(+e.code[5]+9)%10]));
     else if(e.code==='Minus'||e.code==='Equal')switchTo(P.weapons.findIndex(w=>w.key===ARSENAL[e.code==='Minus'?10:11]));
-    else if(e.code==='KeyG')prepareGrenade();
+    else if(e.code==='KeyG'){ if (clientN) clientN.grenade(); else prepareGrenade(); }
     else if(e.code==='KeyH'){for(let i=1;i<=GRENADES.length;i++){const n=(grenadeI+i)%GRENADES.length;if(issued.includes(GRENADES[n])){grenadeI=n;break;}}}
     else if(e.code==='KeyV'&&issued.includes('hookaxe')&&P.fireCd<=0)shoot(P,{key:'hookaxe',def:WEAPONS.hookaxe});
     else if (e.code === 'KeyT') toggleMap();
-    else if (e.code === 'KeyR') reload(P); else if (e.code === 'KeyE') interact();
+    else if (e.code === 'KeyR') { reload(P); if (clientN) clientN.cnt.rc++; } else if (e.code === 'KeyE') { interact(); if (clientN) clientN.cnt.uc++; }
   });
   on(window, 'keyup', e => { keys[e.code] = false; if(e.code==='KeyG'&&grenadeHeld)throwGrenade(); if (e.code === 'Tab') el.sb.style.display = 'none'; });
   on(window, 'blur', () => { for (const k in keys) keys[k] = false; mouse0 = false; aiming = false; });
@@ -954,21 +1007,27 @@ async function run(root, opts, resolve) {
     const s = .0022 * (opts.sensitivity || 1) * camera.fov / 75; P.yaw -= e.movementX * s; P.pitch = clamp(P.pitch - e.movementY * s, -1.5, 1.5);
     swayX = clamp(swayX - e.movementX * .00012, -.03, .03); swayY = clamp(swayY + e.movementY * .00012, -.03, .03); });
   on(wrap, 'mousedown', e => { if (state !== 'play' || paused) return; if (reading) return closePad(); if (!locked() && !auto) return lock();
-    if (e.button === 0) { mouse0 = true; pressed = true; } else if (e.button === 2) aiming = true; });
+    if (e.button === 0) { mouse0 = true; pressed = true; if (clientN) clientN.cnt.pc++; } else if (e.button === 2) aiming = true; });
   on(window, 'mouseup', e => { if (e.button === 0) mouse0 = false; else if (e.button === 2) aiming = false; });
   on(wrap, 'contextmenu', e => e.preventDefault());
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish }; window.__fps = dbg;
+  const dbg = { mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
+  const nc = { peer, opts, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
+    get objText() { return objText; }, set objText(v) { objText = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
+    hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark: (k, hd) => { el.hm.className = 'hm'; void el.hm.offsetWidth; el.hm.className = 'hm on' + (k ? ' kl' : hd ? ' hd' : ''); sfx(k ? 'kill' : hd ? 'head' : 'hit', null, .7); },
+    input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };
+  if (isClient) clientN = clientNet(nc); else if (peer && peer.role !== 'join') hostN = hostNet(nc);
   applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
-  if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
+  if (clientN) showOv(`<div class="card"><h5>CO-OP · JOINING YOUR FRIEND'S MISSION</h5><h1>${esc(def.name)}</h1><h2>${P.team ? 'DOMINION ENEMY' : 'UEN SQUADMATE'}</h2><p>${skirmish ? 'You join a skirmish already under way.' : esc(def.brief)}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · E interact · TAB roster · ESC leave</p><div class="go">CLICK TO JOIN</div></div>`);
+  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
   else { const nw = Object.keys(UNLOCK).filter(k=>UNLOCK[k]===def.index).map(k=>`<p class="acc">NEW ISSUE — ${esc(WEAPONS[k].name)}</p>`).join('');
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
 <p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
   raf = nextFrame(frame);
-  if (auto && tscale > 1) { const rr = () => { if (!finished) { try { render(.016); } catch (e) { console.warn('[fps] RENDER ERROR', P.weapons[P.cur].key, e.message); } raf2 = requestAnimationFrame(rr); } }; raf2 = requestAnimationFrame(rr); } // lets a headless screenshot see the timer-driven sim
+  if (fast) { const rr = () => { if (!finished) { try { render(.016); } catch (e) { console.warn('[fps] RENDER ERROR', P.weapons[P.cur].key, e.message); } raf2 = requestAnimationFrame(rr); } }; raf2 = requestAnimationFrame(rr); } // lets a headless screenshot see the timer-driven sim
   if (auto) begin();
 }

@@ -74,4 +74,10 @@ for (const s of SYSTEMS) {
   for (const [k, c, re] of [['O', '', /Paste/], ['O', 'hello', /not a Starfall code/], ['A', code, /host's code/], ['O', 'SF1A.abc', /reply code/], ['O', code.slice(0, 30), /damaged/], ['O', 'SF1O.@@@', /not a Starfall code/]])
     await assert.rejects(decodeCode(k, c), re);
 }
+{ // in-memory peer pair: roles, delayed JSON delivery, off(), close on both sides
+  const { pair } = await import('../src/net.js'), [a, b] = pair(5), got = [], f = m => got.push(m.n);
+  assert.equal(a.role + b.role, 'hostjoin'); b.on('x', f); a.send({ t: 'x', n: 1 }); a.send({ t: 'x', n: 2 }, true); assert.equal(got.length, 0, 'delivery is delayed');
+  await new Promise(r => setTimeout(r, 30)); assert.deepEqual(got, [1, 2]); b.off('x', f); a.send({ t: 'x', n: 3 }); await new Promise(r => setTimeout(r, 30)); assert.deepEqual(got, [1, 2]);
+  let closed = 0; b.onclose = () => closed++; a.close(); await new Promise(r => setTimeout(r, 30)); assert.equal(closed, 1); assert.equal(b.send({ t: 'x' }), false);
+}
 console.log('net codec ok');

@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>coop menu test</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000;color:#eee;font:14px sans-serif}#h,#game{position:absolute;top:0;width:50%;height:100%;overflow:hidden}#h{left:0}#game{left:50%}#menu{position:absolute;left:50%;top:0;width:50%;height:100%;overflow:auto}</style>
+<div id="h"></div><div id="menu"></div><div id="game"></div>
+<script type="module">
+// The real menu glue (src/main.js, joiner side) against a host fps running in the left half. net.pair stands in for WebRTC.
+// CO-OP shows "waiting" -> host's mission arrives -> side picker -> JOIN AS VHAREK/UEN starts a client -> host quits -> "Host left" -> click -> back in the connected lobby. Prints MENUCOOP PASS / FAIL.
+import { net, pair } from '../src/net.js';
+const q = new URLSearchParams(location.search), team = +(q.get('team') ?? 1), sleep = ms => new Promise(r => setTimeout(r, ms));
+addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno)); addEventListener('unhandledrejection', e => console.log('REJECT', e.reason?.stack || e.reason));
+const out = (...a) => console.log('MENUCOOP', ...a), btnOf = t => [...document.querySelectorAll('#menu button')].find(b => b.textContent.includes(t));
+const wait = async (f, what, ms = 20000) => { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) throw new Error('timeout: ' + what); await sleep(50) } };
+try {
+  const { start } = await import('../src/fps.js'), [A, B] = pair(40); let H;
+  net.peer = B; await import('../src/main.js');
+  btnOf('CO-OP').click(); await wait(() => /Waiting for the host/.test(document.querySelector('#menu').innerText), 'waiting label'); out('joiner lobby:', document.querySelector('.st')?.textContent);
+  const hp = start(document.getElementById('h'), { mode: 'campaign', level: 0, autoplay: true, god: true, quality: 'low', timerLoop: true, peer: A, onReady: d => { H = d } });
+  await wait(() => btnOf('JOIN AS VHAREK'), 'side picker'); out('picker:', document.querySelector('#menu').innerText.replace(/\s+/g, ' ').slice(0, 140));
+  btnOf(team ? 'JOIN AS VHAREK' : 'JOIN AS UEN').click();
+  const g = document.getElementById('game'); await wait(() => g.querySelector('.ov'), 'client briefing'); out('client card:', g.querySelector('.ov').innerText.replace(/\s+/g, ' ').slice(0, 120));
+  g.querySelector('.ov').click(); await wait(() => H.actors.some(a => a.remote), 'remote spawned'); out('host remote team', H.actors.find(a => a.remote).team);
+  await sleep(6000); out('joiner HUD:', g.querySelector('.coop').textContent, '| objective:', g.querySelector('.obj p').textContent.slice(0, 50));
+  H.quit(); await hp; await wait(() => /Host left/i.test(g.innerText), 'host left overlay'); out('overlay:', g.querySelector('.ov').innerText.replace(/\s+/g, ' ').slice(0, 60));
+  g.querySelector('.ov').click(); await wait(() => !g.childNodes.length && btnOf('DISCONNECT'), 'back to lobby'); out('back in lobby (link stays open):', document.querySelector('.st')?.textContent, '| game root children', g.childNodes.length);
+  console.log('MENUCOOP PASS');
+} catch (e) { console.log('MENUCOOP FAIL', e.message) }
+</script>
