@@ -24,6 +24,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
    Plan, one step at a time (each on its own branch, verified, merged before the next):
    - 4a. **DONE (merged)** Transport + lobby: `src/net.js` (RTCPeerConnection + DataChannels, compressed copy-paste offer/answer codes) and a menu screen (Host / Join, code boxes, connection status). Headless loopback test.
    - 4b. **In progress (branch `coop-fps`, Sonnet agent in a worktree).** FPS co-op in one running mission: host simulates; joiner sends input, renders snapshots; joiner picks UEN squadmate or Vharek enemy.
+   - 4b+. **More than 2 players** (user asked 2026-11-17 for "a big limit"): host keeps one RTCPeerConnection per joiner (`net.peer` → a list), one copy-paste code pair per friend; proposed cap 8 players (host + 7) for co-op/skirmish, bots fill the rest; ~16 is the practical ceiling for a browser host without a server. Do after 4b merges.
    - 4c. Drop-in during a campaign (join the host's current mission at any time, follow the host to the next mission/interlude) + skirmish.
    - 4d. Fleet multiplayer (each player commands a side or shares one).
    - 4e. Static hosting: three.js lives in untracked `node_modules`, so vendor the needed three files (or pin a CDN importmap) and add a deploy recipe. **There is no git remote; ask the user before creating a repo or pushing.**
