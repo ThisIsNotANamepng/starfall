@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { selfCheck as levels } from '../src/fps-levels.js';
 import { selfCheck as arsenal } from '../story/arsenal-data.js';
-import { WEAPONS, KINDS, damageParts } from '../src/fps-arsenal.js';
+import { WEAPONS, KINDS, damageParts, isRobot, headMult, stunFor, repairRate } from '../src/fps-arsenal.js';
 import { CAMPAIGN } from '../story/campaign.js';
 import { CAST, INTERLUDES, CHOICE, ENDINGS } from '../story/interludes.js';
 import { portrait } from '../src/portraits.js';
@@ -18,6 +18,15 @@ assert.ok(hit('rifle', 'walker') >= rifle * .25 - 1e-9, '25% of a hit always get
 assert.ok(hit('coil', 'walker') > hit('rifle', 'walker'), 'coil ignores armor');
 assert.equal(hit('rifle', 'walker', true), rifle * 2, 'walker rear vent takes double and skips armor');
 assert.equal(damageParts(10, { shield: 100 }, { shieldMult: 2 }).shield, 20, 'shield takes shieldMult x the hit');
+// Robot rules
+assert.equal(headMult(WEAPONS.marksman, { K: KINDS.frame }), 1, 'no headshot bonus on robots');
+assert.equal(headMult(WEAPONS.marksman, { K: KINDS.trooper }), WEAPONS.marksman.head, 'living keep headshots');
+assert.ok(isRobot({ K: KINDS.frame }) && isRobot({ K: KINDS.drone }) && !isRobot({ K: KINDS.trooper }));
+assert.equal(KINDS.frame.shield, 0); assert.ok(KINDS.frame.armor > 0 && KINDS.frame.w[0] === 'lmg');
+assert.ok(stunFor(WEAPONS.arc, { K: KINDS.frame }) > 0 && stunFor(WEAPONS.arc, { K: KINDS.trooper }) === 0, 'arc stuns robots only');
+assert.ok(stunFor(WEAPONS.arcgren, { K: KINDS.walker }) > 0);
+assert.ok(hit('arc', 'frame') > hit('rifle', 'frame'), 'arc does extra damage to frames');
+assert.ok(repairRate({ K: KINDS.frame, kind: 'frame' }, 7) > 0 && repairRate({ K: KINDS.frame, kind: 'frame' }, 1) === 0 && repairRate({ K: KINDS.drone, kind: 'drone' }, 99) === 0);
 // Story delivery: every speaker has a portrait entry, one scene per mission, finale variants line up with the original stages.
 const barks = m => [m.intro, ...m.stages.flatMap(s => [s.start, s.each, s.done, ...(s.phases || []).map(p => p.say)])].flat().filter(Boolean);
 const speakers = new Set([...CAMPAIGN.flatMap(barks), ...INTERLUDES.filter(Boolean).flatMap(s => s.lines), ...Object.values(ENDINGS).flatMap(s => s.lines)].map(l => l[0]));

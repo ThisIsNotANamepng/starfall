@@ -83,6 +83,13 @@ if (q.get('s') === 'stages') {
   const dr = dummy('walker', 15, 6), wd = dummy('warden', 15, 10); const dr0 = dr.shield; F.boom(dr.pos.clone().setY(0), { ...wt.arcgren, proj: wt.arcgren.proj }, P);
   console.log('T: arc grenade stun on walker stunT>0', dr.stunT > 0, 'warden shield', wd.shield, '->'); F.boom(wd.pos.clone().setY(0), wt.arcgren, P); console.log('T: arc gren warden shield after', wd.shield | 0, 'of', wd.maxShield);
   const fr = dummy('trooper', 15, -8); fr.hp = fr.maxHp = 85; F.boom(fr.pos.clone().setY(0), wt.frag, P); console.log('T: frag trooper alive', fr.alive, 'hp', fr.hp | 0);
+  // robot rules: no flinch, smoke-proof sight, frame self-repair, death splash spares the player
+  { const fm = F.mkActor('frame', 0, 60, z0 + 3, 'Frame T-1', 'guard'), tr = dummy('trooper', 15, 14), P0 = P.hp;
+    F.damage(fm, 20, P, true, { head: 2, dmg: 20 }); ok('frame: no flinch', fm.flinch === 0); ok('frame: hp 280 after 20 (armor, no shield)', fm.hp <= 300 && fm.hp > 270, fm.hp);
+    F.damage(tr, 5, P, false, {}); ok('trooper flinches', tr.flinch === 1);
+    fm.hp = 100; fm.hitT = -99; await sleep(1500); ok('frame self-repairs out of combat', fm.hp > 100, fm.hp);
+    const fw = F.mkActor('frame', 0, P.pos.x + 1, P.pos.z + 1, 'Frame T-2', 'guard'); F.damage(fw, 9999, P, false, {}); ok('frame death splash does not hurt player', P.hp === P0, P.hp);
+    gone(fm); gone(tr); gone(fw); }
   const lp = F.mkActor('limpet', 1, P.pos.x, z0 - 4, null, 'guard'); lp.mineOwner = P; console.log('T: limpet is shootable hp', lp.hp); for (let i = 0; i < 8 && lp.alive; i++) await fire('rifle', lp); console.log('T: limpet shot dead', !lp.alive);
   // grenade throw path via G / H keys
   P.yaw = 0; P.pitch = .2; for (let i = 0; i < 2; i++) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }));

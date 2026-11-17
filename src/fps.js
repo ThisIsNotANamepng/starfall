@@ -1,4 +1,4 @@
-// Starfall Concord — first-person module. Contract: CAMPAIGN, MAPS, start(root, opts).
+// Starfall — first-person module. Contract: CAMPAIGN, MAPS, start(root, opts).
 // Debug hook: opts.autoplay (or ?bot in the URL) lets an AI drive the player; opts.timeScale runs N sim steps per frame; opts.god = invulnerable.
 import * as THREE from 'three';
 import { ACTS } from './lore.js';
@@ -8,7 +8,7 @@ import { makeModels, TEAM_COL } from './fps-models.js';
 import { makeFx } from './fps-fx.js';
 import { makePost } from './fps-post.js';
 import { createAudio } from './fps-audio.js';
-import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts } from './fps-arsenal.js';
+import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts, isRobot, headMult, stunFor, repairRate, ROBOT } from './fps-arsenal.js';
 
 export const CAMPAIGN = CAMPAIGN_DEFS.map(m => ({ name: m.name, brief: m.brief, act: m.act, place: m.place }));
 export const MAPS = MAP_DEFS.map(m => ({ id: m.id, name: m.name }));
@@ -18,6 +18,8 @@ export async function start(root, opts = {}) {
   return new Promise((resolve, reject) => { try { run(root, { ...opts, humans }, resolve); } catch (e) { root.replaceChildren(); reject(e); } });
 }
 
+// skirmish Vharek mix: troopers, drones/mites, brutes, wardens, plus the newer kinds at low frequency
+const SK_FOES = ['trooper', 'trooper', 'drone', 'trooper', 'brute', 'mite', 'trooper', 'sniper', 'warden', 'breacher', 'bulwark', 'walker'];
 const SKIRMISH_NAMES = [['Sgt. Torv', 'Ens. Ilyan', 'Cpl. Hadd', 'Crew. Oran', 'Crew. Sethe', 'Ens. Mirov', 'PO Quill', 'Cpl. Denholm'], ['Krath', 'Vorzag', 'Dhurn', 'Sketh', 'Morvak', 'Ghazr', 'Ulvek', 'Tharn', 'Brokk', 'Zhev', 'Ragan', 'Yurth']];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -223,7 +225,7 @@ function run(root, opts, resolve) {
   function los(a, b) {
     const ox = a.pos.x, oy = a.pos.y + a.eye, oz = a.pos.z, dx = b.pos.x - ox, dy = b.pos.y + b.aimY - oy, dz = b.pos.z - oz, d = Math.hypot(dx, dy, dz);
     if(d<.01)return true;const dir=new THREE.Vector3(dx/d,dy/d,dz/d);
-    return smokeHit(new THREE.Vector3(ox,oy,oz),dir,d)>=d-.02 && rayGrid(ox,oy,oz,dir.x,dir.y,dir.z,d)>=d-.02;
+    return (isRobot(a)||smokeHit(new THREE.Vector3(ox,oy,oz),dir,d)>=d-.02) && rayGrid(ox,oy,oz,dir.x,dir.y,dir.z,d)>=d-.02;
   }
   // BFS pathfinding on the cell grid (searches from the goal so the chain reads start -> goal)
   const N = W * H, prev = new Int32Array(N), queue = new Int32Array(N), mark = new Uint32Array(N); let stamp = 0;
@@ -389,16 +391,16 @@ function run(root, opts, resolve) {
     targets.sort((a,b)=>a.t-b.t);let end=wallT,remaining=def.pierce;
     for(const h of targets){const b=h.b, blocked=slabFront(b,a,def); if(b.team===a.team&&!blocked)continue;end=h.t;
       let dm=def.dmg*dmgScale(a,b);if(def.fall&&h.t>def.fall[0])dm*=1-(1-def.fall[2])*Math.min(1,(h.t-def.fall[0])/(def.fall[1]-def.fall[0]));
-      if(h.head&&def.head)dm*=def.head;
+      if(h.head)dm*=headMult(def,b);
       v1.copy(vO).addScaledVector(d,h.t);if(b!==P)fx.burst(v1,7,b.shield>0?0x7fe8ff:b.K.machine?0xffc060:0xff3020,3,.3);
-      if(b.team!==a.team || blocked)damage(b,dm,a,h.head,def); if(blocked||remaining--<=0)break;end=wallT;
+      if(b.team!==a.team || blocked)damage(b,dm,a,h.head&&!isRobot(b),def); if(blocked||remaining--<=0)break;end=wallT;
     }
     v1.copy(vO).addScaledVector(d,end);fx.tracer(vM,v1,def.slug?3:def.beam?2:a.team,def.slug?.014:def.beam?.09:.028,def.slug?.045:def.beam?.28:.07);
     if(end===wallT&&wallT<def.range){fx.burst(v1,6,TEAM_COL[a.team],3.5,.35,nx,ny,nz);fx.decal(v1,nx,ny,nz,def.beam?1.8:1);}
   }
   const coneG = (() => { const v = [0, 0, 0], ix = []; for (let i = 0; i <= 12; i++) { const an = -.824 + 1.648 * i / 12; v.push(Math.sin(an) * 16, 0, -Math.cos(an) * 16); if (i) ix.push(0, i, i + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); return g; })();
   const coneM = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  const projG = new THREE.SphereGeometry(1, 10, 8), projM = [0, 1].map(t => new THREE.MeshBasicMaterial({ color: new THREE.Color(t ? 0xff5a30 : 0x70ffd0).multiplyScalar(2), fog: false }));
+  const projG = new THREE.SphereGeometry(1, 10, 8), projM = [0, 1].map(t => new THREE.MeshBasicMaterial({ color: new THREE.Color(t ? 0xff5a30 : 0xe0b43a).multiplyScalar(2), fog: false }));
   function launch(a, def, o, d) {
     let p = projs.find(q => !q.on); if (!p) { if (projs.length >= 40) return; p = { on: false, mesh: new THREE.Mesh(projG, projM[0]), pos: new THREE.Vector3(), vel: new THREE.Vector3() }; scene.add(p.mesh); projs.push(p); }
     p.on = true; p.def = def; p.owner = a; p.life = def.fuse || Math.max(4, def.range / Math.max(1, def.proj.speed)); p.bounce = !!def.fuse; p.pos.copy(o).addScaledVector(d, .7); p.vel.copy(d).multiplyScalar(def.proj.speed);
@@ -409,13 +411,13 @@ function run(root, opts, resolve) {
   function boom(pos, def, owner) {
     const R = def.proj.radius;
     if (def.effect === 'smoke') { sfx('smokeburst', pos, 1); smoke.push({pos:pos.clone().setY(1.4),radius:R,life:def.duration}); if(fx.smokeCloud)fx.smokeCloud(pos.clone().setY(1.2),R,def.duration); log('smoke deployed',R); return; }
-    fx.explode(pos, R * .55, owner.team ? 0xff6a30 : 0x60ffd0); sfx(def.effect === 'stun' ? 'arcburst' : def.key === 'mite_charge' ? 'mite_charge' : 'explode', pos, 1.3); if (def.effect === 'stun') sfx('stun', pos, .8);
-    fxLight.position.copy(pos); fxLight.color.set(owner.team ? 0xff7a40 : 0x70ffd0); fxLight.intensity = 45;
+    fx.explode(pos, R * .55, owner.team ? 0xff6a30 : 0xe0b43a); sfx(def.effect === 'stun' ? 'arcburst' : def.key === 'mite_charge' ? 'mite_charge' : 'explode', pos, 1.3); if (def.effect === 'stun') sfx('stun', pos, .8);
+    fxLight.position.copy(pos); fxLight.color.set(owner.team ? 0xff7a40 : 0xe0b43a); fxLight.intensity = 45;
     const dp = pos.distanceTo(camera.position); if (dp < 18) shake = Math.min(2, shake + 1.6 * (1 - dp / 18));
     for (const b of actors) { if (!b.alive || (b.team === owner.team && b !== owner)) continue;
       const dx = b.pos.x - pos.x, dy = b.pos.y + b.aimY - pos.y, dz = b.pos.z - pos.z, d = Math.hypot(dx, dy, dz); if (d > R) continue;
       if (d > .6 && rayGrid(pos.x, Math.max(.1, pos.y), pos.z, dx / d, dy / d, dz / d, d) < d - .3) continue;
-      if(def.effect==='stun'){if(b.K.machine)b.stunT=def.stunSec;if(b.slab){b.slabT=4;log('slab disabled');}if(b.kind==='limpet'){kill(b,owner,false);continue;}}
+      if(def.effect==='stun'){if(isRobot(b))b.stunT=stunFor(def,b);if(b.slab){b.slabT=4;log('slab disabled');}if(b.kind==='limpet'){kill(b,owner,false);continue;}}
       damage(b, def.dmg * dmgScale(owner, b) * Math.max(.15, 1 - d / R) * (b === owner ? .5 : 1), owner, false, def); }
   }
   function updateProjs(dt) {
@@ -423,7 +425,7 @@ function run(root, opts, resolve) {
       let t = rayGrid(p.pos.x, p.pos.y, p.pos.z, d.x, d.y, d.z, step), hit = t < step, hitA = null; const nx=hnx,ny=hny,nz=hnz;
       for (const b of actors) { if (!b.alive || b.team === p.owner.team) continue; const r = rayActor(p.pos.x, p.pos.y, p.pos.z, d.x, d.y, d.z, b, t); if (r >= 0) { t = r; hitA = b; hit = true; } }
       p.pos.addScaledVector(d, t); p.vel.y -= def.proj.grav * dt; p.life -= dt; p.mesh.position.copy(p.pos); if (p.gm) { p.gm.position.copy(p.pos); p.gm.rotation.x += dt * 9; }
-      fx.p(p.pos.x, p.pos.y, p.pos.z, 0, 0, 0, def.proj.radius ? .25 : .1, p.owner.team ? 0xff5a30 : 0x60ffd0, 0);
+      fx.p(p.pos.x, p.pos.y, p.pos.z, 0, 0, 0, def.proj.radius ? .25 : .1, p.owner.team ? 0xff5a30 : 0xe0b43a, 0);
       if(p.bounce && hit && p.life>0){p.pos.addScaledVector(d,-.04); const dot=p.vel.x*nx+p.vel.y*ny+p.vel.z*nz;p.vel.x-=1.6*dot*nx;p.vel.y-=1.6*dot*ny;p.vel.z-=1.6*dot*nz;p.vel.multiplyScalar(.7);continue;}
       if ((!p.bounce && hit) || p.life <= 0) { p.on = false; p.mesh.visible = false; if (p.gm) p.gm.visible = false;
         if (def.proj.radius) boom(p.pos, def, p.owner); else { fx.burst(p.pos, 5, 0xff6a40, 3, .25); if (hitA) damage(hitA, def.dmg * dmgScale(p.owner, hitA), p.owner, false, def); else fx.decal(p.pos,nx,ny,nz,.45); } } }
@@ -436,7 +438,7 @@ function run(root, opts, resolve) {
     if(weapon.melee&&src&& !slabFacing(t,src)) amt*=weapon.backstab||1;
     if(t.kind==='guard'&&amt>0){sfx('guardhit',t.pos,.6);}
     const parts=damageParts(amt,t,weapon,rear); t.shield-=parts.shield; const rem=parts.hp;
-    t.shieldT = 4; t.hp -= rem; if(t.kind==='guard'&&t.model?.setDamage){t.model.setDamage(clamp(1-t.hp/t.maxHp,0,1));log('guard damage',(1-t.hp/t.maxHp).toFixed(2));} t.flinch = 1; t.ai.alert = true; if (src && src.team !== t.team) t.ai.hint = src;
+    t.shieldT = 4; t.hp -= rem; if(t.kind==='guard'&&t.model?.setDamage){t.model.setDamage(clamp(1-t.hp/t.maxHp,0,1));log('guard damage',(1-t.hp/t.maxHp).toFixed(2));} t.flinch = isRobot(t) ? 0 : 1; t.hitT = time; if(stunFor(weapon,t)>t.stunT)t.stunT=stunFor(weapon,t); t.ai.alert = true; if (src && src.team !== t.team) t.ai.hint = src;
     if (t.isPlayer && amt > 0) { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx(t.shield > 0 ? 'shield' : 'hurt', null, .8);
       if (src && src !== t) { const dx = src.pos.x - t.pos.x, dz = src.pos.z - t.pos.z, ang = Math.atan2(dx * Math.cos(t.yaw) - dz * Math.sin(t.yaw), -dx * Math.sin(t.yaw) - dz * Math.cos(t.yaw));
         const e = el.di.shift(); el.di.push(e); e.style.transform = `rotate(${ang}rad)`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } }
@@ -453,6 +455,7 @@ function run(root, opts, resolve) {
     if (skirmish) t.respawnT = t.isPlayer ? 3 : 4;
     if (t.isPlayer) { sfx('lose', null, .5); if (!skirmish) { failT = 2; failWhy = 'Lt. Vale was killed in action.'; } }
     if (st.vip === t || (stage && stage.vip && t.kind==='vip')) { failT = 1.5; failWhy = t.name + ' was lost.'; }
+    if(ROBOT.explodes.includes(t.kind)) { if(!t.fly) fx.explode(v1.set(t.pos.x,t.pos.y+t.aimY,t.pos.z),1.2,0xffa040); boom(t.pos.clone().setY(.8),ROBOT.blast,t); }
     if(t.kind==='mite') { t.chirpT=.5; sfx('mite',t.pos); }
     if(t.kind==='limpet'&&!(src&&src.team===0)) boom(t.pos.clone().setY(.2),WEAPONS.limpet,t.mineOwner||t);
     if(t.kind==='warden') for(const b of actors)if(b.team===t.team&&dist(t,b)<20)b.ai.shaken=time+10;
@@ -515,7 +518,7 @@ function run(root, opts, resolve) {
       if(unaware){const dot=(-(o.pos.x-b.pos.x)*Math.sin(b.yaw)-(o.pos.z-b.pos.z)*Math.cos(b.yaw))/(d||1);if(dot<.68)continue;}
       const s = d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0); if (s < bs && los(b, o)) { bs = s; best = o; } }
     if(best&&unaware){st.seenLast=time;st.seenSince=st.seenSince||time;best=null;}
-    if (best && !ai.target) { ai.react = (b.team === 1 ? foeReact : .35) * (.6 + Math.random() * .8); ai.settle = 1; }
+    if (best && !ai.target) { ai.react = (b.team === 1 ? foeReact : .35) * (.6 + Math.random() * .8) * (isRobot(b) ? ROBOT.reactMult : 1); ai.settle = 1; }
     if (best && !ai.alert) { ai.alert = true; for (const o of actors) if (o.team === b.team && dist(o, b) < 14) o.ai.alert = true; }
     ai.target = best; if (b.static) return;
     let goal = null;
@@ -524,7 +527,7 @@ function run(root, opts, resolve) {
       const d = dist(b, best);
       if (b.weapons.length > 1 && !b.isPlayer) { const c = d > 15 ? 0 : 1; if (c !== b.cur && b.charge === 0) { b.cur = c; b.reloadT = 0; } }
       const pref = b.weapons[b.cur]?.def.pref ?? 0;
-      if (b.hp < b.maxHp * .35 && ai.coverCd <= 0 && !b.fly && b.kind !== 'archon') { ai.cover = findCover(b, best); ai.coverCd = 7; ai.coverT = ai.cover ? 2.5 : 0; }
+      if (b.hp < b.maxHp * .35 && !isRobot(b) && ai.coverCd <= 0 && !b.fly && b.kind !== 'archon') { ai.cover = findCover(b, best); ai.coverCd = 7; ai.coverT = ai.cover ? 2.5 : 0; }
       if (ai.coverT > 0 && ai.cover) goal = ai.cover;
       else if (ai.role === 'follow' && P.alive && dist(b, P) > 12) goal = P.pos;
       else if (ai.role === 'auto' && stage && stage.t === 'reach' && stage.timer) goal = reachAt;
@@ -700,8 +703,8 @@ function run(root, opts, resolve) {
   // ------------------------------------------------------------ setup actors
   if (skirmish) {
     const na = clamp(opts.allies | 0, 0, 8), ne = clamp(opts.enemies | 0 || 1, 1, 12);
-    for (let i = 0; i < na; i++) { const s = L.spawns[0][(i + 1) % L.spawns[0].length], a = mkActor(i === 0 ? 'torv' : 'officer', 0, cx(s.x) + Math.random() * .6, cx(s.y) + Math.random() * .6, SKIRMISH_NAMES[0][i], 'hunt'); if (i % 3 === 2) { a.weapons[0] = { key: 'scatter', def: WEAPONS.scatter, mag: 6, reserve: 0 }; } }
-    for (let i = 0; i < ne; i++) { const s = L.spawns[1][i % L.spawns[1].length]; mkActor(i % 5 === 3 ? 'drone' : i % 6 === 5 ? 'brute' : i % 7 === 6 ? 'warden' : 'trooper', 1, cx(s.x) + Math.random() * .6, cx(s.y) + Math.random() * .6, SKIRMISH_NAMES[1][i], 'hunt'); }
+    for (let i = 0; i < na; i++) { const s = L.spawns[0][(i + 1) % L.spawns[0].length], a = mkActor(i === 0 ? 'torv' : i % 4 === 3 ? 'frame' : 'officer', 0, cx(s.x) + Math.random() * .6, cx(s.y) + Math.random() * .6, i % 4 === 3 ? 'Frame H' + (i >> 2) + '-' + (10 + i) : SKIRMISH_NAMES[0][i], 'hunt'); if (i % 3 === 2 && a.kind === 'officer') { a.weapons[0] = { key: 'scatter', def: WEAPONS.scatter, mag: 6, reserve: 0 }; } }
+    for (let i = 0; i < ne; i++) { const s = L.spawns[1][i % L.spawns[1].length]; mkActor(SK_FOES[i % SK_FOES.length], 1, cx(s.x) + Math.random() * .6, cx(s.y) + Math.random() * .6, SKIRMISH_NAMES[1][i], 'hunt'); }
   } else {
     (def.allies||[]).forEach((entry,i)=>{const [name,kind]=Array.isArray(entry)?entry:[entry,/Torv/.test(entry)?'torv':'officer'];const s=L.spawns[0][i%L.spawns[0].length];joinAlly(name,kind,s);});
     for (const e of L.ents) if(e.stage===undefined)spawnEntity(e);
@@ -787,7 +790,7 @@ function run(root, opts, resolve) {
     for (const d of world.doors) { const o = d.open; d.open = clamp(o + (d.near ? 4 : -2.5) * dt, 0, 1); if (d.open !== o) { d.mesh.position.y = WALL_H / 2 + d.open * (WALL_H - .25); if ((o === 0 || o === 1) && d.wx) sfx('door', v1.set(d.wx, 1, d.wz), .6); } }
     updatePlayer(dt);
     for (const a of actors) {
-      if (a.alive) { if (!a.isPlayer) botUpdate(a, dt); if (a.maxShield && (a.shieldT -= dt) <= 0 && a.shield < a.maxShield) { if (a.isPlayer && a.shield === 0) sfx('recharge'); a.shield = Math.min(a.maxShield, a.shield + 28 * dt); } }
+      if (a.alive) { const rr=repairRate(a,time-(a.hitT??-99)); if(rr&&a.hp<a.maxHp)a.hp=Math.min(a.maxHp,a.hp+rr*dt); if (!a.isPlayer) botUpdate(a, dt); if (a.maxShield && (a.shieldT -= dt) <= 0 && a.shield < a.maxShield) { if (a.isPlayer && a.shield === 0) sfx('recharge'); a.shield = Math.min(a.maxShield, a.shield + 28 * dt); } }
       else if (skirmish && !a.isPlayer && (a.respawnT -= dt) <= 0) respawn(a);
       animate(a, dt);
     }
@@ -812,7 +815,7 @@ function run(root, opts, resolve) {
     el.slots.innerHTML = P.weapons.map((x, i) => `<i class="${i === P.cur ? 'on' : ''}${x.mag + x.reserve === 0 ? ' mt' : ''}">${'1234567890-='[ARSENAL.indexOf(x.key)]}</i>`).join('');
     el.obj.innerHTML = objText;
     el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air?'O₂ '+Math.max(0,Math.ceil(oxygen))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+ (issued.some(k=>GRENADES.includes(k))?'G '+WEAPONS[GRENADES[grenadeI]].name+' ×'+grenades[GRENADES[grenadeI]]+' · H cycle':'');
-    if (skirmish) el.score.innerHTML = `<span class="a">${score[0]} <small>CONCORD</small></span><span class="b"><small>DOMINION</small> ${score[1]}</span>`;
+    if (skirmish) el.score.innerHTML = `<span class="a">${score[0]} <small>UEN</small></span><span class="b"><small>DOMINION</small> ${score[1]}</span>`;
     while (radioEls.length && radioEls[0].t < time) radioEls.shift().d.remove(); while (feedEls.length && feedEls[0].t < time) feedEls.shift().d.remove();
     if (el.sb.style.display === 'block') fillSB();
     findNear();
@@ -820,7 +823,7 @@ function run(root, opts, resolve) {
   function fillSB() {
     const row = a => `<tr class="${a === P ? 'me' : ''}"><td class="c${a.team}">${esc(a.name)}</td><td>${a.kills}</td><td>${a.deaths}</td><td>${a.alive ? '' : '✕'}</td></tr>`;
     const tm = t => actors.filter(a => a.team === t && !a.static).sort((a, b) => b.kills - a.kills).map(row).join('');
-    el.sb.innerHTML = `<table><tr><th>${skirmish ? `CONCORD — ${score[0]}` : 'CONCORD'}</th><th>KILLS</th><th>DEATHS</th><th></th></tr>${tm(0)}<tr><th>${skirmish ? `DOMINION — ${score[1]}` : 'DOMINION'}</th><th></th><th></th><th></th></tr>${tm(1)}</table>`;
+    el.sb.innerHTML = `<table><tr><th>${skirmish ? `UEN — ${score[0]}` : 'UEN'}</th><th>KILLS</th><th>DEATHS</th><th></th></tr>${tm(0)}<tr><th>${skirmish ? `DOMINION — ${score[1]}` : 'DOMINION'}</th><th></th><th></th><th></th></tr>${tm(1)}</table>`;
   }
   function drawMap() {
     const g = mapCtx, k = 5 / CELL, S = g.canvas.width, z = bigMap ? Math.min(S / mapImg.width, S / mapImg.height) : 1;
@@ -851,7 +854,7 @@ function run(root, opts, resolve) {
     vm.group.position.set(.23 - ads * .14 + swayX + Math.cos(bob) * .012 * bobK, -.23 + ads * .05 + swayY - Math.abs(Math.sin(bob)) * .014 * bobK - Math.min(1, low) * .3 + (P.vel.y * -.004), -.6 + vmKick * .05 + (P.charge > 0 ? (Math.random() - .5) * .006 : 0));
     vm.group.rotation.set(vmKick * .09 - Math.min(1, low) * .7 - swayY * 2, swayX * -3 + ads * .0, rp * .45 + swayX * -2);
     if (P.flashT > 0) P.flashT -= dt; else vm.flash.visible = false;
-    vm.glowMat.color.setHex(w.key==='rivet'?0xff6a20:w.key==='arc'?0xb580ff:0x58e0ff).multiplyScalar(w.key === 'lance' ? 1.5 + P.charge / w.def.charge * 7 : w.mag ? 2 : .25);
+    vm.glowMat.color.setHex(w.key==='rivet'?0xff6a20:w.key==='arc'?0xb580ff:0xe0b43a).multiplyScalar(w.key === 'lance' ? 1.5 + P.charge / w.def.charge * 7 : w.mag ? 2 : .25);
     updateLights();
     if (post && q.post) post.render(dt, time); else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
     // crosshair / overlays
@@ -888,7 +891,7 @@ function run(root, opts, resolve) {
     if (ended) return; ended = true; state = 'end'; stage = null; if (locked()) document.exitPointerLock(); closePad();
     audio.play(won ? 'win' : 'lose', .8); const acc = shots ? Math.round(Math.min(1, hits / shots) * 100) : 0;
     log('END won=' + won, why || '', `time=${time | 0}s kills=${P.kills} shots=${shots} hits=${hits} score=${score}`);
-    const body = skirmish ? `<p>${won ? 'The Concord holds the field.' : 'The Dominion takes the field.'}</p><p>CONCORD ${score[0]} — ${score[1]} DOMINION</p>` : `<p>${esc(won ? def.debrief : why || 'Mission failed.')}</p>`;
+    const body = skirmish ? `<p>${won ? 'The UEN holds the field.' : 'The Dominion takes the field.'}</p><p>UEN ${score[0]} — ${score[1]} DOMINION</p>` : `<p>${esc(won ? def.debrief : why || 'Mission failed.')}</p>`;
     showOv(`<div class="card"><h5>${skirmish ? 'SKIRMISH' : esc(ACTS[def.act])}</h5><h1>${won ? (skirmish ? 'VICTORY' : 'MISSION COMPLETE') : (skirmish ? 'DEFEAT' : 'MISSION FAILED')}</h1><h2>${esc(def.name)}</h2>${body}
 <p class="k">KILLS ${P.kills} · DEATHS ${P.deaths} · ACCURACY ${acc}% · TIME ${Math.floor(time / 60)}:${String(time % 60 | 0).padStart(2, '0')}</p><div class="go" style="visibility:hidden">CLICK TO CONTINUE</div></div>`, won ? '' : 'bad');
     timers.push(setTimeout(() => { if (auto) return done({ won }); const g = ov.querySelector('.go'); if (g) g.style.visibility = 'visible'; ov.dataset.ready = '1'; }, auto ? 200 : 900));
