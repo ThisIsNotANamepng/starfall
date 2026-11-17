@@ -28,6 +28,8 @@ assert.equal(damageParts(10, { shield: 100 }, { shieldMult: 2 }).shield, 20, 'sh
 // Robot rules
 assert.equal(headMult(WEAPONS.marksman, { K: KINDS.frame }), 1, 'no headshot bonus on robots');
 assert.equal(headMult(WEAPONS.marksman, { K: KINDS.trooper }), WEAPONS.marksman.head, 'living keep headshots');
+for (const k of ['sidearm','rifle','scatter','lance','launcher','carbine','marksman','lmg','coil','arc','rivet','hookaxe']) assert(WEAPONS[k].head >= 1.5, k + ' head multiplier >= 1.5');
+assert(WEAPONS.marksman.head > WEAPONS.rifle.head && WEAPONS.lance.head > WEAPONS.rifle.head, 'snipers out-headshot the rifle');
 assert.ok(isRobot({ K: KINDS.frame }) && isRobot({ K: KINDS.drone }) && !isRobot({ K: KINDS.trooper }));
 assert.equal(KINDS.frame.shield, 0); assert.ok(KINDS.frame.armor > 0 && KINDS.frame.w[0] === 'lmg');
 assert.ok(stunFor(WEAPONS.arc, { K: KINDS.frame }) > 0 && stunFor(WEAPONS.arc, { K: KINDS.trooper }) === 0, 'arc stuns robots only');

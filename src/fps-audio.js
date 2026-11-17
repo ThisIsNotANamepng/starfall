@@ -1,5 +1,5 @@
 // WebAudio synth for the FPS module. Everything is generated; fails silent if audio is unavailable.
-// play(name, vol, pan). Names (unknown names are ignored): sidearm rifle scatter lance launcher stinger ravager charge reload empty swap hit head kill hurt shield recharge explode impact
+// play(name, vol, pan). Names (unknown names are ignored): sidearm rifle scatter lance launcher stinger ravager charge reload empty swap hit head armor kill hurt shield recharge explode impact
 //   pickup door use radio step jump win lose  +NEW weapons: carbine marksman lmg coil arc rivet hookaxe(+axe) spike grinder strider_gun mite_charge
 //   +NEW grenades: grenade (pin/lever), frag, arcgren, smoke (throw/burst), smokeburst, arcburst
 //   +NEW enemy/world: snipecharge (rising sniper whine ~1.2 s, use instead of 'charge' for sniper), breacher (charging clank-roar), walker (footfall), mite (beep pair), limpet (clamp + beep),
@@ -65,7 +65,8 @@ export function createAudio() {
     empty(d) { tone(d, 'square', 900, 700, .03, .15); },
     swap(d) { noise(d, .08, .25, 'bandpass', 900, 2400); },
     hit(d) { tone(d, 'square', 1500, 1200, .04, .22); },
-    head(d) { tone(d, 'square', 2300, 1700, .07, .28); tone(d, 'sine', 3100, 2500, .08, .2); },
+    head(d) { tone(d, 'square', 2300, 1700, .07, .3); tone(d, 'sine', 3100, 2500, .1, .25); tone(d, 'triangle', 1200, 3400, .16, .25, .05); },
+    armor(d) { tone(d, 'triangle', 380, 240, .09, .3); noise(d, .05, .3, 'bandpass', 2600, 1800); },
     kill(d) { tone(d, 'triangle', 700, 1400, .12, .3); tone(d, 'triangle', 1050, 2100, .14, .25, .07); },
     hurt(d) { noise(d, .12, .6, 'lowpass', 700, 150); tone(d, 'sine', 120, 50, .15, .6); },
     shield(d) { tone(d, 'sine', 2000, 500, .1, .25); noise(d, .08, .3, 'highpass', 5000, 2000); },

@@ -14,8 +14,8 @@ for (const w of INFANTRY_WEAPONS) WEAPONS[w.id] = {
 // player weapon bar order (keys 1-9, 0, -, =) and grenade types (G throws, H cycles)
 export const ARSENAL = ['sidearm', 'rifle', 'scatter', 'lance', 'launcher', 'carbine', 'marksman', 'lmg', 'coil', 'arc', 'rivet', 'hookaxe'];
 export const GRENADES = ['frag', 'arcgren', 'smoke'];
-// first campaign mission index (0-based) at which each item is issued. The first four follow story/campaign.js `newWeapon`; the rest are spread over missions 8-18.
-export const UNLOCK = { sidearm: 0, rifle: 0, scatter: 2, lance: 4, launcher: 6, carbine: 7, frag: 8, marksman: 9, smoke: 10, lmg: 11, arcgren: 12, coil: 13, rivet: 14, arc: 15, hookaxe: 17 };
+// first campaign mission index (0-based) at which each item is issued. The first four follow story/campaign.js `newWeapon` (frags are issued from mission 1); the rest are spread over missions 8-18.
+export const UNLOCK = { sidearm: 0, rifle: 0, scatter: 2, lance: 4, launcher: 6, carbine: 7, frag: 0, marksman: 9, smoke: 10, lmg: 11, arcgren: 12, coil: 13, rivet: 14, arc: 15, hookaxe: 17 };
 export const unlockedAt = i => [...ARSENAL, ...GRENADES].filter(k => UNLOCK[k] <= i);
 
 // campaign/engine ids differ from the arsenal's names for three units

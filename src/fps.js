@@ -41,7 +41,7 @@ const CSS = `
 .sfc .x b{position:absolute;left:0;top:0;width:1px;height:1px;background:#fff}
 .sfc .x.ads i{opacity:0}.sfc .x.ads b{left:-2px;top:-2px;width:5px;height:5px;border-radius:50%;background:#ff5a1f;box-shadow:0 0 0 1px rgba(0,0,0,.7)}
 .sfc .hm{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;opacity:0;--c:#fff;background:linear-gradient(45deg,transparent 47%,var(--c) 47%,var(--c) 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,var(--c) 47%,var(--c) 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 5px,#000 6px);mask:radial-gradient(circle,transparent 5px,#000 6px)}
-.sfc .hm.on{animation:sfchm .25s ease-out}.sfc .hm.hd{--c:#ff5a1f}.sfc .hm.kl{--c:#ff3b30;width:30px;height:30px;margin:-15px}
+.sfc .hm.on{animation:sfchm .25s ease-out}.sfc .hm.hd{--c:#ff5a1f;width:30px;height:30px;margin:-15px;transform:rotate(45deg)}.sfc .hm.ar{--c:#8a8a8a;width:16px;height:16px;margin:-8px}.sfc .pk{position:absolute;left:50%;top:70%;transform:translateX(-50%);font-size:13px;letter-spacing:.18em;text-transform:uppercase;opacity:0;pointer-events:none}.sfc .pk.on{animation:sfcpk 1.4s ease-out}@keyframes sfcpk{0%{opacity:1;top:70%}70%{opacity:1}100%{opacity:0;top:66%}}.sfc .hm.kl{--c:#ff3b30;width:30px;height:30px;margin:-15px}
 @keyframes sfchm{0%{opacity:1;transform:scale(1.35)}100%{opacity:0;transform:scale(1)}}
 .sfc .chg{position:absolute;left:50%;top:calc(50% + 30px);width:80px;height:2px;margin-left:-40px;background:rgba(255,255,255,.16);display:none}.sfc .chg i{display:block;height:100%;background:#ff5a1f}
 .sfc .di{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}.sfc .di.on{animation:sfcdi 1.1s ease-out}
@@ -118,10 +118,10 @@ async function run(root, opts, resolve) {
 <div class="obj pan"><h4>OBJECTIVE</h4><p></p></div><div class="radio"></div><div class="score"></div><div class="boss"><span></span><div><i></i></div></div><div class="timer num"></div>
 <div class="map"><canvas width="180" height="180"></canvas></div><div class="feed"></div>
 <div class="vit pan"><div class="r"><span class="lbl">Shield</span><b class="num shn"></b></div><div class="bar sh"><i></i></div><div class="r"><span class="lbl">Health</span><b class="num hpn"></b></div><div class="bar hp"><i></i></div></div>
-<div class="ammo pan"><div class="lbl w"></div><div class="n num"></div><div class="bar am"><i></i></div><div class="slots num"></div><div class="gear num"></div></div><div class="prompt"></div><div class="coop pan"></div><div class="sb pan"></div><div class="padv pan"></div></div><div class="ov"></div></div>`;
+<div class="ammo pan"><div class="lbl w"></div><div class="n num"></div><div class="bar am"><i></i></div><div class="slots num"></div><div class="gear num"></div></div><div class="prompt"></div><div class="pk num"></div><div class="coop pan"></div><div class="sb pan"></div><div class="padv pan"></div></div><div class="ov"></div></div>`;
   const $ = s => root.querySelector(s), wrap = $('.sfc'), canvas = $('canvas.v'), ov = $('.ov');
   const el = { x: $('.x'), hm: $('.hm'), chg: $('.chg'), chgI: $('.chg i'), vig: $('.vig'), obj: $('.obj p'), radio: $('.radio'), score: $('.score'), boss: $('.boss'), bossI: $('.boss i'), bossN: $('.boss span'), timer: $('.timer'),
-    feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), coop: $('.coop'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
+    feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), pk: $('.pk'), coop: $('.coop'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
   const mapCtx = $('.map canvas').getContext('2d'); let bigMap = false;
   const toggleMap = () => { bigMap = !bigMap; $('.map').classList.toggle('big', bigMap); mapCtx.canvas.width = mapCtx.canvas.height = bigMap ? 720 : 180; mapT = 0; };
 
@@ -143,7 +143,7 @@ async function run(root, opts, resolve) {
   const key = new THREE.DirectionalLight(th.keyCol ?? (th.sky ? 0xffd9b0 : lightCol), th.key), keyDir = th.sky ? world.sky.sun.clone() : new THREE.Vector3(.3, 1, .2).normalize(), keyR = th.sky ? 30 : 20;
   Object.assign(key.shadow.camera, { left: -keyR, right: keyR, top: keyR, bottom: -keyR, near: 1, far: 110 }); key.shadow.bias = -.0006; key.shadow.normalBias = .05; key.shadow.radius = 2.5; scene.add(key, key.target);
   let torch;
-  if (th.torch) { torch = new THREE.SpotLight(0xdfeeff, 190, 36, .5, .6, 1.5); torch.position.set(.2, -.1, 0); camera.add(torch); torch.target.position.set(0, 0, -1); camera.add(torch.target); }
+  if (th.torch) { torch = new THREE.SpotLight(0xdfeeff, L.theme === 'dark' ? 120 : 190, 36, .5, .6, 1.5); torch.position.set(.2, -.1, 0); camera.add(torch); torch.target.position.set(0, 0, -1); camera.add(torch.target); }
   else { torch = new THREE.PointLight(0xffffff, 3, 12, 1.8); camera.add(torch); }
   const fxLight = new THREE.PointLight(0xffffff, 0, 22, 1.6); scene.add(fxLight);
   // a small pool of real point lights that hop between the ceiling fixtures nearest the player
@@ -438,7 +438,7 @@ async function run(root, opts, resolve) {
       let dm=def.dmg*dmgScale(a,b);if(def.fall&&h.t>def.fall[0])dm*=1-(1-def.fall[2])*Math.min(1,(h.t-def.fall[0])/(def.fall[1]-def.fall[0]));
       if(h.head)dm*=headMult(def,b);
       v1.copy(vO).addScaledVector(d,h.t);if(b!==P)fx.burst(v1,7,b.shield>0?0x7fe8ff:b.K.machine?0xffc060:0xff3020,3,.3);
-      if(b.team!==a.team || blocked)damage(b,dm,a,h.head&&!isRobot(b),def); if(blocked||remaining--<=0)break;end=wallT;
+      if(b.team!==a.team || blocked)damage(b,dm,a,h.head&&!isRobot(b),def,h.head&&isRobot(b)); if(blocked||remaining--<=0)break;end=wallT;
     }
     v1.copy(vO).addScaledVector(d,end);fx.tracer(vM,v1,def.slug?3:def.beam?2:a.team,def.slug?.014:def.beam?.09:.028,def.slug?.045:def.beam?.28:.07);
     if(end===wallT&&wallT<def.range){fx.burst(v1,6,TEAM_COL[a.team],3.5,.35,nx,ny,nz);fx.decal(v1,nx,ny,nz,def.beam?1.8:1);}
@@ -476,7 +476,7 @@ async function run(root, opts, resolve) {
         if (def.proj.radius) boom(p.pos, def, p.owner); else { fx.burst(p.pos, 5, 0xff6a40, 3, .25); if (hitA) damage(hitA, def.dmg * dmgScale(p.owner, hitA), p.owner, false, def); else fx.decal(p.pos,nx,ny,nz,.45); } } }
   }
   function slabFront(t, src, w = {}) { if (!src || !t.slab || t.slabT>0 || w.pierce) return false; const d=dist(t,src)||1; return (-(src.pos.x-t.pos.x)*Math.sin(t.yaw)-(src.pos.z-t.pos.z)*Math.cos(t.yaw))/d>Math.SQRT1_2; }
-  function damage(t, amt, src, head, weapon = {}) {
+  function damage(t, amt, src, head, weapon = {}, armor = false) {
     if (!t.alive || ended) return; if ((t.isPlayer || t.kind === 'guard' || t.isVip) && opts.god) amt = 0; if (t.isVip) amt *= .5; // god also shields defend targets (the autoplay bot does not defend)
     if(slabFront(t,src,weapon)){const was=t.slab;t.slab=Math.max(0,t.slab-amt*(weapon.shieldMult||1));t.model?.shieldHit?.();t.model?.setShield?.(t.slab/t.K.slab);sfx(was>0&&!t.slab?'slabbreak':'slabhit',t.pos);log('slab hit',t.slab|0);return;}
     const rear=t.kind==='walker'&&src&& !slabFacing(t,src);
@@ -487,17 +487,18 @@ async function run(root, opts, resolve) {
     if (t.isPlayer && amt > 0) { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx(t.shield > 0 ? 'shield' : 'hurt', null, .8);
       if (src && src !== t) { const dx = src.pos.x - t.pos.x, dz = src.pos.z - t.pos.z, ang = Math.atan2(dx * Math.cos(t.yaw) - dz * Math.sin(t.yaw), -dx * Math.sin(t.yaw) - dz * Math.cos(t.yaw));
         const e = el.di.shift(); el.di.push(e); e.style.transform = `rotate(${ang}rad)`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } }
-    if (src === P && t !== P) { hits++; const k = t.hp <= 0; el.hm.className = 'hm'; void el.hm.offsetWidth; el.hm.className = 'hm on' + (k ? ' kl' : head ? ' hd' : ''); sfx(k ? 'kill' : head ? 'head' : 'hit', null, .7); }
-    if (src?.remote && t !== src) hostN?.ev('hm', t.hp <= 0 ? 1 : 0, head ? 1 : 0, src.id);
+    if (src === P && t !== P) { hits++; const k = t.hp <= 0; el.hm.className = 'hm'; void el.hm.offsetWidth; hitMark(k, head ? 1 : armor ? 2 : 0); }
+    if (src?.remote && t !== src) hostN?.ev('hm', t.hp <= 0 ? 1 : 0, head ? 1 : armor ? 2 : 0, src.id);
     if (t.hp <= 0) kill(t, src, head);
   }
+  function hitMark(k, hd) { el.hm.className = 'hm'; void el.hm.offsetWidth; el.hm.className = 'hm on' + (k ? ' kl' : hd === 2 ? ' ar' : hd ? ' hd' : ''); sfx(k ? 'kill' : hd === 2 ? 'armor' : hd ? 'head' : 'hit', null, .7); } // hd: 0 body, 1 head, 2 armour (robots have no weak head)
   function kill(t, src, head) {
     t.alive = false; t.deadT = 0; t.deaths++; t.vel.set(0, 0, 0); t.ai.target = null; t.charge = 0;
     if (src && src.team !== t.team) { src.kills++; if (skirmish) score[src.team]++; }
     if (t.kind !== 'core') { feedKill(src ? src.team : 1, src ? src.name : '—', head, t.team, t.name); hostN?.ev('k', src ? src.team : 1, src ? src.name : '—', head ? 1 : 0, t.team, t.name); }
     if (t.model && t.model.tag) t.model.tag.visible = false;
     if (t.fly || t.kind === 'core') { fx.explode(v1.set(t.pos.x, t.pos.y + t.aimY, t.pos.z), t.fly ? 1 : 2.4, 0xff8a40); sfx('explode', t.pos, t.fly ? .6 : 1.2); if (t.kind === 'core') t.model.group.visible = false; }
-    if (!skirmish && t.team === 1 && !t.static && !t.remote) { const r = Math.random(); if (r < .4) addPickup(r < .14 ? 'health' : 'vharek', t.pos.x, t.pos.z, true); }
+    if (!skirmish && t.team === 1 && !t.static && !t.remote) { const r = Math.random(); if (r < .25) addPickup(r < .09 ? 'health' : 'vharek', t.pos.x, t.pos.z, true); }
     if (skirmish || t.remote) t.respawnT = t.isPlayer ? 3 : 4;
     if (t.isPlayer) { sfx('lose', null, .5); if (!skirmish) { failT = 2; failWhy = 'Lt. Vale was killed in action.'; } }
     if (st.vip === t || (stage && stage.vip && t.kind==='vip')) { failT = 1.5; failWhy = t.name + ' was lost.'; }
@@ -513,6 +514,7 @@ async function run(root, opts, resolve) {
     if (a.switchT > 0) { a.switchT -= dt; return; }
     if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) { const need = def.mag - w.mag, inf = !(a.isPlayer || a.remote) || w.key === 'sidearm', take = inf ? need : Math.min(need, w.reserve); w.mag += take; if (!inf) w.reserve -= take; } return; }
     if (!def.melee && w.mag <= 0) { a.charge = 0; if (!(a.isPlayer || a.remote) || w.reserve > 0 || w.key === 'sidearm') reload(a);
+      else if (a.isPlayer && !auto) { if (press) sfx('empty'); } // the player may hold a dry gun: clicking only clicks
       else if (pendingW < 0 && !a.remote) { let n = a.weapons.findIndex(x => x.mag + x.reserve > 0); if (n < 0) n = 0; if (press) sfx('empty'); if (auto) a.cur = n; else switchTo(n); } // dry: fall back to a weapon that still has ammo
       return; }
     if (def.charge) {
@@ -608,7 +610,7 @@ async function run(root, opts, resolve) {
         if(b.chargeRun>0){b.chargeRun-=dt;mx=b.runDir.x*1.6;mz=b.runDir.z*1.6;if(solidAt(cellOf(b.pos.x+mx*b.r*2),cellOf(b.pos.z+mz*b.r*2),false)){b.stunT=1;b.chargeRun=0;mx=mz=0;log('breacher wall stun');sfx('impact',b.pos);}}
         if(dist(b,t)<2.2&&b.fireCd<=0){damage(t,45*dmgScale(b,t),b,false,WEAPONS.hookaxe);b.fireCd=1.2;}}
       if(b.kind==='walker'&&t){if(dist(b,t)<16)mx=mz=0;if(!ai.spinAt){ai.spinAt=time+1;sfx('walker',b.pos);}}
-      const sp = b.K.speed * (b.weapons[b.cur]?.def.moveMult || 1) * (b===P && stage?.carry?.length ? .7 : 1) * (1 + .2 * b.rage), k = Math.min(1, 8 * dt);
+      const ally = b.team === 0 && b !== P && !b.remote, sp = (ally ? (ai.role === 'follow' && P.alive && dist(b, P) > 8 ? 7.6 : Math.max(b.K.speed, 5)) : b.K.speed) * (b.weapons[b.cur]?.def.moveMult || 1) * (b===P && stage?.carry?.length ? .7 : 1) * (1 + .2 * b.rage), k = Math.min(1, 8 * dt);
       b.vel.x += (mx * sp - b.vel.x) * k; b.vel.z += (mz * sp - b.vel.z) * k; b.pos.x += b.vel.x * dt; b.pos.z += b.vel.z * dt; collide(b.pos, b.r, b.fly);
       if (mx || mz) { ai.stuckT += dt; if (ai.stuckT > 1) { if (Math.hypot(b.pos.x - ai.sx, b.pos.z - ai.sz) < .4) { ai.goalCell = -1; ai.repath = 0; b.pos.x += Math.random() - .5; b.pos.z += Math.random() - .5; collide(b.pos, b.r, b.fly); } ai.sx = b.pos.x; ai.sz = b.pos.z; ai.stuckT = 0; } }
       if (b.fly) b.pos.y = (b.kind==='mite'?.65:2.1) + Math.sin(time * 2.3 + b.id) * .22;
@@ -777,23 +779,29 @@ async function run(root, opts, resolve) {
     else {
       let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); const l = Math.hypot(f, s) || 1; f /= l; s /= l;
       a.crouch = !!(keys.KeyC || keys.ControlLeft);
-      const sprint = !!keys.ShiftLeft && f > 0 && !a.crouch && !aiming && !stage?.carry, sp = a.crouch ? 2.6 : sprint ? 7.6 : aiming ? 3.4 : 5, speedMult=(a.weapons[a.cur].def.moveMult||1)*(stage?.carry ? .7 : 1), sy = Math.sin(a.yaw), cy = Math.cos(a.yaw);
+      const sprint = !!keys.ShiftLeft && f > 0 && !a.crouch && !aiming && !stage?.carry && !mouse0, // firing cancels the sprint
+         sp = a.crouch ? 2.6 : sprint ? 7.6 : aiming ? 3.4 : 5, speedMult=(a.weapons[a.cur].def.moveMult||1)*(stage?.carry ? .7 : 1), sy = Math.sin(a.yaw), cy = Math.cos(a.yaw);
       const k = Math.min(1, (a.onGround ? 12 : 2.5) * dt); a.vel.x += ((-sy * f + cy * s) * sp * speedMult - a.vel.x) * k; a.vel.z += ((-cy * f - sy * s) * sp * speedMult - a.vel.z) * k;
       if (a.onGround && keys.Space) { a.vel.y = 6.4; a.onGround = false; sfx('jump'); }
       a.vel.y -= 20 * dt; a.pos.y += a.vel.y * dt;
       if (a.pos.y <= 0) { if (!a.onGround) { if (a.vel.y < -5) shake += .3; sfx('step', null, .8); } a.pos.y = 0; a.vel.y = 0; a.onGround = true; }
       a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt; collide(a.pos, a.r, false);
-      updateWeapon(a, dt, mouse0 && !sprint, pressed && !sprint); pressed = false;
+      updateWeapon(a, dt, mouse0, pressed); pressed = false;
       const sp2 = Math.hypot(a.vel.x, a.vel.z); if (a.onGround) { bob += sp2 * dt * 1.9; stepD += sp2 * dt; if (stepD > 2.3) { stepD = 0; sfx('step', null, a.crouch ? .25 : .55); } }
     }
     const eT = a.crouch ? 1.05 : 1.62; a.eye += (eT - a.eye) * Math.min(1, 12 * dt); a.headY = a.eye + .08; a.bodyHi = a.eye - .1; a.aimY = a.eye - .45;
     if (lowerT > 0) { lowerT -= dt; if (lowerT <= 0 && pendingW >= 0) { a.cur = pendingW; pendingW = -1; } }
     if (!isClient) collect(a);
   }
+  let toastT = 0; function toast(t) { if (t === 'AMMO FULL' || t === 'HEALTH FULL') { if (time < toastT) return; toastT = time + 1.5; } else toastT = 0; el.pk.textContent = t; el.pk.className = 'pk num'; void el.pk.offsetWidth; el.pk.className = 'pk num on'; }
   function collect(a) { // pickups within reach of a human actor (the host player, or a co-op friend's body)
     for (const p of pickups) { if (!p.on || Math.hypot(p.x - a.pos.x, p.z - a.pos.z) > 1.3 ) continue;
-      if (p.type === 'health') { if (a.hp >= a.maxHp) continue; a.hp = Math.min(a.maxHp, a.hp + 45); }
-      else { let any = false; for (const w of a.weapons) { const cap = w.def.reserve * 1.5; if (!w.def.melee && w.key !== 'sidearm' && (w.def.pool === 'vharek') === (p.type === 'vharek') && w.reserve < cap) { w.reserve = Math.min(cap, w.reserve + Math.ceil(w.def.mag * 1.5)); any = true; } } const G = a.remote ? a.net.gren : grenades; if(p.type!=='vharek')for(const k of GRENADES)if(issued.includes(k)&&G[k]<WEAPONS[k].reserve){G[k]++;any=true;}if (!any) continue; }
+      if (p.type === 'health') { if (a.hp >= a.maxHp) { if (a.isPlayer) toast('HEALTH FULL'); continue; } a.hp = Math.min(a.maxHp, a.hp + 45); if (a.isPlayer) toast('+45 HEALTH'); }
+      else { let any = false; const got = []; // Vharek drops also feed UEN guns (so kill drops always help); UEN crates skip Vharek-pool guns. Current weapon first, empty guns included.
+        for (const w of [a.weapons[a.cur], ...a.weapons.filter((_, i) => i !== a.cur)]) { const cap = w.def.reserve * 1.5; if (w.def.melee || w.key === 'sidearm' || (w.def.pool === 'vharek' && p.type !== 'vharek') || w.reserve >= cap) continue;
+          const n = Math.min(cap, w.reserve + Math.ceil(w.def.mag * 1.5)) - w.reserve; w.reserve += n; any = true; got.push('+' + n + ' ' + w.def.name.toUpperCase()); }
+        const G = a.remote ? a.net.gren : grenades; if (p.type !== 'vharek') for (const k of GRENADES) if (issued.includes(k) && G[k] < WEAPONS[k].reserve) { G[k]++; any = true; got.push('+1 ' + WEAPONS[k].name.toUpperCase()); }
+        if (!any) { if (a.isPlayer) toast('AMMO FULL'); continue; } if (a.isPlayer) toast(got.slice(0, 2).join(' · ') + (got.length > 2 ? ' · +' + (got.length - 2) + ' MORE' : '')); }
       p.on = false; p.mesh.visible = false; p.t = skirmish ? 20 : 1e9; sfx('pickup', a.isPlayer ? null : a.pos); }
   }
   function animate(a, dt) {
@@ -950,7 +958,7 @@ async function run(root, opts, resolve) {
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
     if (p) {
-      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">${clientN ? 'LEAVE' : 'QUIT'}</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
+      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">${clientN ? 'LEAVE' : 'QUIT'}</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
       bindUiSlider(ov.querySelector('input[type=range]'));
       ov.style.cursor = 'default';
     }
@@ -1026,15 +1034,15 @@ async function run(root, opts, resolve) {
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
   const nc = { peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
     get objText() { return objText; }, set objText(v) { objText = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
-    hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark: (k, hd) => { el.hm.className = 'hm'; void el.hm.offsetWidth; el.hm.className = 'hm on' + (k ? ' kl' : hd ? ' hd' : ''); sfx(k ? 'kill' : hd ? 'head' : 'hit', null, .7); },
+    hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark,
     input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };
   if (isClient) clientN = clientNet(nc); else if (peers.length) hostN = hostNet(nc);
   applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   if (clientN) showOv(`<div class="card"><h5>CO-OP · JOINING YOUR FRIEND'S MISSION</h5><h1>${esc(def.name)}</h1><h2>${P.team ? 'DOMINION ENEMY' : 'UEN SQUADMATE'}</h2><p>${skirmish ? 'You join a skirmish already under way.' : esc(def.brief)}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · E interact · TAB roster · ESC leave</p><div class="go">CLICK TO JOIN</div></div>`);
-  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
+  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
   else { const nw = Object.keys(UNLOCK).filter(k=>UNLOCK[k]===def.index).map(k=>`<p class="acc">NEW ISSUE — ${esc(WEAPONS[k].name)}</p>`).join('');
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
-<p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
+<p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
   raf = nextFrame(frame);
   if (fast) { const rr = () => { if (!finished) { try { render(.016); } catch (e) { console.warn('[fps] RENDER ERROR', P.weapons[P.cur].key, e.message); } raf2 = requestAnimationFrame(rr); } }; raf2 = requestAnimationFrame(rr); } // lets a headless screenshot see the timer-driven sim
   if (auto) begin();
