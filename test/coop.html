@@ -17,7 +17,7 @@ const mission = new Promise(res => B.on('mission', res));
 const o = q.has('sk') ? { mode: 'skirmish', map: q.get('map') || 'deck', allies: 3, enemies: 5, difficulty: 1, scoreLimit: 999 } : { mode: 'campaign', level: num('level', 0) };
 const hp = start(hroot, { ...o, autoplay: true, god: true, quality: 'low', timerLoop: true, timeScale: num('ts', 1), peer: A, onReady: d => { H = d } });
 const m = await mission; out('mission msg', JSON.stringify(m.o), m.name);
-const jp = start(jroot, { ...m.o, client: true, team, peer: B, quality: 'low', timerLoop: true, name: 'Pat', onReady: d => { J = d } });
+const jp = start(jroot, { ...m.o, client: true, team, peer: B, quality: 'low', timerLoop: true, noLock: true, name: 'Pat', onReady: d => { J = d } });
 await sleep(500); if (!J) fail('joiner did not start');
 if (J.L.t.join() !== H.L.t.join() || J.L.w !== H.L.w) fail('levels differ'); out('level match', J.L.w + 'x' + J.L.h);
 jroot.querySelector('.ov').click(); t0 = performance.now(); // JOIN
@@ -26,10 +26,12 @@ const R = H.actors.find(a => a.remote); if (!R) fail('host never spawned the rem
 // scripted joiner: face the nearest foe (team 1 joiner: the nearest UEN actor), walk toward it, hold fire when close
 const d2 = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
 const bot = setInterval(() => { const P = J.P; if (!P.alive) { J.keys.KeyW = false; return } const foes = J.actors.filter(a => a !== P && a.alive && a.team !== P.team && !a.static && a.kind !== 'limpet').sort((a, b) => d2(a, P) - d2(b, P)), t = foes[0]; if (!t) return;
-  const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z, d = Math.hypot(dx, dz); P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(t.pos.y + t.aimY - P.pos.y - P.eye, d); J.keys.KeyW = d > 7; J.setMouse(d < 35); }, 100);
-let minHp = 1e9, respawns = 0, wasDead = false;
+  const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z, d = Math.hypot(dx, dz); P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(t.pos.y + t.aimY - P.pos.y - P.eye, d); if (d > 14) { P.pos.x += dx / d * 5; P.pos.z += dz / d * 5 } /* test shortcut: hop (<8 m per input message) instead of path-finding */ J.keys.KeyW = d > 7; J.setMouse(d < 35); }, 100);
+let minHp = 1e9, respawns = 0, wasDead = false; // respawns counted by the 100 ms watcher below
 const watch = setInterval(() => { const r = H.actors.find(a => a.remote); if (!r) return; minHp = Math.min(minHp, r.hp + r.shield); if (!r.alive) wasDead = true; else if (wasDead) { wasDead = false; respawns++ } }, 100);
-await sleep(run * 1000);
+await sleep(run * 1000); clearInterval(bot); J.keys.KeyW = false; J.setMouse(false); // stand still so positions can be compared
+for (let i = 0; i < 100 && !(R.alive && J.P.alive); i++) await sleep(100); // a death near the end: let the respawn (4 s) and its `tp` land before comparing positions
+await sleep(300);
 const sec = (performance.now() - t0) / 1000, rate = snaps / sec;
 const hostN = H.actors.length, cliN = J.actors.length, hostFoes = H.actors.filter(a => a.team === 1 && a.alive && !a.remote).length, cliFoes = J.actors.filter(a => a.team === 1 && a.alive && a !== J.P).length;
 out(`snapshots ${snaps} in ${sec.toFixed(1)}s = ${rate.toFixed(1)}/s, avg ${(snapBytes / Math.max(1, snaps)) | 0} bytes, events`, JSON.stringify(evKinds));
