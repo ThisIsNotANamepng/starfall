@@ -51,7 +51,8 @@ const CSS = `
 .sfc .score small{font:500 10px "Inter","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.24em;color:#8a8a8a;margin:0 6px;vertical-align:middle}
 .sfc .boss{position:absolute;left:50%;top:64px;width:40%;transform:translateX(-50%);display:none;text-align:center}
 .sfc .boss span{font-size:11px;letter-spacing:.3em;color:#ff3b30}.sfc .boss div{height:2px;background:rgba(255,255,255,.16);margin-top:6px}.sfc .boss i{display:block;height:100%;background:#ff3b30}
-.sfc .map{position:absolute;right:20px;top:20px;width:180px;height:180px;border:1px solid rgba(255,255,255,.16);overflow:hidden}
+.sfc .map{position:absolute;right:20px;top:20px;width:180px;height:180px;border:1px solid rgba(255,255,255,.16);overflow:hidden}.sfc .map canvas{display:block;width:100%;height:100%}
+.sfc .map.big{right:50%;top:50%;transform:translate(50%,-50%);width:min(80vh,80vw);height:min(80vh,80vw);background:rgba(8,8,8,.9);z-index:30}
 .sfc .feed{position:absolute;right:20px;top:212px;text-align:right;font-size:12px;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
 .sfc .feed div{background:rgba(8,8,8,.6);padding:3px 10px;color:#8a8a8a}.sfc .c0{color:#f2f2f2}.sfc .c1{color:#ff3b30}
 .sfc .vit{position:absolute;left:20px;bottom:20px;width:260px;padding:10px 14px}
@@ -97,7 +98,8 @@ function run(root, opts, resolve) {
   const $ = s => root.querySelector(s), wrap = $('.sfc'), canvas = $('canvas.v'), ov = $('.ov');
   const el = { x: $('.x'), hm: $('.hm'), chg: $('.chg'), chgI: $('.chg i'), vig: $('.vig'), obj: $('.obj p'), radio: $('.radio'), score: $('.score'), boss: $('.boss'), bossI: $('.boss i'), bossN: $('.boss span'), timer: $('.timer'),
     feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
-  const mapCtx = $('.map canvas').getContext('2d');
+  const mapCtx = $('.map canvas').getContext('2d'); let bigMap = false;
+  const toggleMap = () => { bigMap = !bigMap; $('.map').classList.toggle('big', bigMap); mapCtx.canvas.width = mapCtx.canvas.height = bigMap ? 720 : 180; mapT = 0; };
 
   // ------------------------------------------------------------ renderer / scenes / quality
   // LOW = forward render only (no shadows/post). MEDIUM adds shadows + bloom + lens finish. HIGH adds GTAO, bigger shadow map, up to ~1440p.
@@ -806,14 +808,18 @@ function run(root, opts, resolve) {
     el.sb.innerHTML = `<table><tr><th>${skirmish ? `CONCORD — ${score[0]}` : 'CONCORD'}</th><th>KILLS</th><th>DEATHS</th><th></th></tr>${tm(0)}<tr><th>${skirmish ? `DOMINION — ${score[1]}` : 'DOMINION'}</th><th></th><th></th><th></th></tr>${tm(1)}</table>`;
   }
   function drawMap() {
-    const g = mapCtx, k = 5 / CELL; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 180, 180); g.fillStyle = 'rgba(8,8,8,.6)'; g.fillRect(0, 0, 180, 180);
-    g.translate(90, 90); g.rotate(P.yaw); g.translate(-P.pos.x * k, -P.pos.z * k); g.drawImage(mapImg, 0, 0);
-    const dot = (x, z, c, r = 3) => { g.fillStyle = c; g.beginPath(); g.arc(x * k, z * k, r, 0, 7); g.fill(); };
+    const g = mapCtx, k = 5 / CELL, S = g.canvas.width, z = bigMap ? Math.min(S / mapImg.width, S / mapImg.height) : 1;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.fillStyle = 'rgba(8,8,8,.6)'; g.fillRect(0, 0, S, S);
+    if (bigMap) g.setTransform(z, 0, 0, z, (S - mapImg.width * z) / 2, (S - mapImg.height * z) / 2);
+    else { g.translate(S / 2, S / 2); g.rotate(P.yaw); g.translate(-P.pos.x * k, -P.pos.z * k); }
+    g.drawImage(mapImg, 0, 0);
+    const dot = (x, z2, c, r = 3) => { g.fillStyle = c; g.beginPath(); g.arc(x * k, z2 * k, r * (bigMap ? 1.3 / z : 1), 0, 7); g.fill(); };
     if (stage && stage.t === 'use') for (const c of world.consoles) if (!c.used && c.tag === stage.tag) dot(c.wx, c.wz, '#ff5a1f', 4.5);
     if (reachAt) dot(reachAt.x, reachAt.z, '#ff5a1f', 5);
     for (const p of world.pads) if (!p.read) dot(p.wx, p.wz, '#8a8a8a', 2);
     for (const a of actors) { if (!a.alive || a === P) continue; if (a.team === 0) dot(a.pos.x, a.pos.z, '#ffffff'); else if (a.kind === 'core') dot(a.pos.x, a.pos.z, '#ff5a1f', 4.5); else if (dist(a, P) < 26) dot(a.pos.x, a.pos.z, '#ff3b30'); }
-    g.setTransform(1, 0, 0, 1, 90, 90); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.fill();
+    if (bigMap) { g.translate(P.pos.x * k, P.pos.z * k); g.rotate(-P.yaw); g.scale(1.6 / z, 1.6 / z); } else g.setTransform(1, 0, 0, 1, S / 2, S / 2);
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.fill();
   }
   function render(dt) {
     const sh = shake * .035, w = P.weapons[P.cur], bobK = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5) * (onGround ? 1 : 0);
@@ -860,7 +866,7 @@ function run(root, opts, resolve) {
   function showOv(html, cls = '') { ov.className = 'ov ' + cls; ov.innerHTML = html; ov.style.display = 'flex'; }
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
-    if (p) { showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button><p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div></div>`); ov.style.cursor = 'default'; }
+    if (p) { showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button><p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div></div>`); ov.style.cursor = 'default'; }
     else ov.style.display = 'none';
   }
   function finish(won, why) {
@@ -908,6 +914,7 @@ function run(root, opts, resolve) {
     else if(e.code==='KeyG')prepareGrenade();
     else if(e.code==='KeyH'){for(let i=1;i<=GRENADES.length;i++){const n=(grenadeI+i)%GRENADES.length;if(issued.includes(GRENADES[n])){grenadeI=n;break;}}}
     else if(e.code==='KeyV'&&issued.includes('hookaxe')&&P.fireCd<=0)shoot(P,{key:'hookaxe',def:WEAPONS.hookaxe});
+    else if (e.code === 'KeyT') toggleMap();
     else if (e.code === 'KeyR') reload(P); else if (e.code === 'KeyE') interact();
   });
   on(window, 'keyup', e => { keys[e.code] = false; if(e.code==='KeyG'&&grenadeHeld)throwGrenade(); if (e.code === 'Tab') el.sb.style.display = 'none'; });

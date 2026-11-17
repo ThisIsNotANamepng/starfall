@@ -4,7 +4,11 @@ const menu = document.getElementById('menu'), game = document.getElementById('ga
 const save = {
   get unlocked() { try { return +localStorage.sfcUnlocked2 /* 24-mission campaign; old key held 12-mission progress */ || 0 } catch { return 0 } },
   set unlocked(v) { try { localStorage.sfcUnlocked2 = v } catch {} },
+  get textScale() { try { return Math.min(1.6, Math.max(.8, +localStorage.sfcTextScale || 1)) } catch { return 1 } },
+  set textScale(v) { try { localStorage.sfcTextScale = v } catch {} },
 };
+const applyTextScale = v => document.documentElement.style.setProperty('--ui', v);
+applyTextScale(save.textScale);
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
 const DIFF = '<option value=0>Cadet<option value=1 selected>Officer<option value=2>Admiral';
 
@@ -41,6 +45,7 @@ function home() {
   btn(p, 'CAMPAIGN', 'First-person story missions against the Vharek Dominion', campaign);
   btn(p, 'SKIRMISH', 'First-person team battle with CPU squadmates and enemies', skirmish);
   btn(p, 'FLEET COMMAND', 'Command starships in tactical fleet battles', fleet);
+  btn(p, 'SETTINGS', 'Text size', settings);
   btn(p, 'CODEX', 'The Starfall, the Concord, the Dominion — the world so far', codex);
   p.querySelector('button').focus();
   menu.append(h('<div id=tele><span>KESSAR DRIFT · T+300Y STARFALL</span><span>ALL SYSTEMS NOMINAL</span></div>'));
@@ -55,6 +60,15 @@ async function campaign() {
       campaign();
     }), i > save.unlocked);
   }));
+}
+
+function settings() {
+  screen('SETTINGS', p => {
+    const v = Math.round(save.textScale * 100);
+    p.append(h(`<label>Text size <span style="white-space:nowrap"><input id=ts type=range min=80 max=160 step=5 value=${v} aria-label="Text size"> <output>${v}%</output></span></label>`));
+    const r = p.querySelector('#ts');
+    r.oninput = () => { r.nextElementSibling.value = r.value + '%'; save.textScale = r.value / 100; applyTextScale(r.value / 100); };
+  });
 }
 
 function codex() {

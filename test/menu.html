@@ -11,6 +11,7 @@ f.onload=async()=>{const w=f.contentWindow,d=f.contentDocument;
     console.log('click',label,!!b,b&&b.disabled);
     if(!b||b.disabled){console.log('PAGEERR','Menu option unavailable:',label);return}
     b.click();await sleep(1500)}
+  if(q.has('range')){const r=d.querySelector('input[type=range]');r.value=q.get('range');r.dispatchEvent(new Event('input'));await sleep(300);console.log('UI',getComputedStyle(d.documentElement).getPropertyValue('--ui'));for(const label of (q.get('then')||'').split(',').filter(Boolean)){const b=[...d.querySelectorAll('#menu button')].find(b=>b.textContent.includes(label));b&&b.click();await sleep(1500)}}
   const title=d.querySelector('#menu h2')?.textContent;
   if(d.getElementById('menu').style.display!=='none'){
     if(title==='CAMPAIGN'){
