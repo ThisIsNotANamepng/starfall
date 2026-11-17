@@ -40,7 +40,7 @@
 - Portrait uniforms for `concord`/`fleet` are already navy/gold (`src/portraits.js`).
 
 ## Integration pass (coordinator, after streams land)
-`npm test`; menu paths CAMPAIGN / CODEX / SKIRMISH,DEPLOY / FLEET,ENGAGE; autoplay all 24 missions (+ finale variant) and 6 skirmish maps with `god` (`test/fps.html?levels=…&ts=60&q=low`, ≤4 parallel); fleet `test/fleet.html?auto…` and `fleet-systems.html`; screenshots of each new theme and of humans/aliens/frames; then update `CLAUDE.md`, merge `earth` → `main`.
+`npm test`; menu paths CAMPAIGN / CODEX / SKIRMISH,DEPLOY / FLEET,ENGAGE; autoplay all 24 missions (+ finale variant) and 6 skirmish maps with `god` (`test/fps.html?levels=…&ts=60&q=low`, ONE at a time, nice -n 10); fleet `test/fleet.html?auto…` and `fleet-systems.html`; screenshots of each new theme and of humans/aliens/frames; then update `CLAUDE.md`, merge `earth` → `main`.
 
 ## Log (coordinator; newest first)
 - 14:50 — User asked to fix all 6 audit findings → done in `94f87c0` (sky renderOrder 1, loadHumans fallback unit test, footer in flow, tag 2.3*scale, run.sh name, comment); screenshots sk_k/sk_m15/tele_* unchanged or fixed. User reported 99% CPU → it was the 3-parallel headless regression; stopped it (killed only `--headless` chromes). From now on headless runs go ONE AT A TIME with `nice -n 10`. Regression result before stop: missions 1–19, 21–24 and the take finale all won, rootChildren 0. M20 Black Helm timed out: real bug — boss stage `actors.find(kind==='warden')` picked ally Warden Vrax as Marshal Mor (only when Vrax survives; HOB made that likely) → fixed `team===1` in fps.js. Sequential re-run running (`regress2.sh`: M20, M15, M13, 6 skirmish maps).
