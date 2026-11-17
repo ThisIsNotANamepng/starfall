@@ -1,8 +1,8 @@
-// Starfall Concord — between-mission story scenes, the finale choice and both epilogues.
+// Starfall (United Earth Navy) — between-mission story scenes, the finale choice and both epilogues.
 // Story bible: story/STORY.md. Mission script: story/campaign.js.
 //
 // CAST[speaker]      — portrait data for every radio speaker in campaign.js and every speaker below.
-//   faction: 'concord' | 'fleet' | 'assembly' | 'vharek' | 'ai' (ai = waveform, no look)
+//   faction: 'concord' (= UEN crew) | 'fleet' (= UEN brass/marines) | 'assembly' | 'vharek' | 'ai' (ai = waveform, no look)
 //   look: { tone 0..5, hair 'crop'|'bun'|'long'|'bald'|'helm'|'braid'|'shaved', grey, beard, scar, glasses, build 'slim'|'broad' }
 // INTERLUDES[i]      — scene played after mission i (0-based) is won, after its debrief. [23] is null (ENDINGS replace it).
 //   { title, place, time, lines: [[SPEAKER, text, stageDirection?], …] }
@@ -15,32 +15,32 @@ const M = 'CAPT. MARROW', O = 'CHIEF OKOYE', T = 'DR. THESSALY', V = 'SGT. TORV'
   VH = 'VHAREK COMMS', TS = 'TESSA CONTROL';
 
 export const CAST = {
-  [M]: { name: 'Capt. Ilse Marrow', role: 'Commanding officer, CSV Meridian', faction: 'concord',
+  [M]: { name: 'Capt. Ilse Marrow', role: 'Commanding officer, UES Meridian', faction: 'concord',
     look: { tone: 2, hair: 'bun', grey: true, beard: false, scar: false, glasses: false, build: 'slim' } },
-  [O]: { name: 'Chief Imani Okoye', role: 'Chief engineer, CSV Meridian', faction: 'concord',
+  [O]: { name: 'Chief Imani Okoye', role: 'Chief engineer, UES Meridian', faction: 'concord',
     look: { tone: 5, hair: 'braid', grey: true, beard: false, scar: false, glasses: false, build: 'broad' } },
-  [T]: { name: 'Dr. Thessaly', role: 'Science officer, Lattice scholar (Selu)', faction: 'concord',
+  [T]: { name: 'Dr. Thessaly', role: 'Science officer, Lattice scholar, UEN Survey Command', faction: 'concord',
     look: { tone: 3, hair: 'long', grey: false, beard: false, scar: false, glasses: true, build: 'slim' } },
-  [V]: { name: 'Sgt. Bram Torv', role: 'Security squad leader (Torvan)', faction: 'concord',
+  [V]: { name: 'Sgt. Bram Torv', role: 'Security squad leader, UEN Marines (Atlas frame HOB attached)', faction: 'concord',
     look: { tone: 4, hair: 'shaved', grey: false, beard: true, scar: true, glasses: false, build: 'broad' } },
-  [I]: { name: 'Ens. Dario Ilyan', role: 'Security detail, CSV Meridian', faction: 'concord',
+  [I]: { name: 'Ens. Dario Ilyan', role: 'Security detail, UES Meridian', faction: 'concord',
     look: { tone: 2, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
-  'HOB': { name: 'HOB', role: 'UEN Atlas combat frame, serial H0-B', faction: 'ai' },
-  [H]: { name: 'Cpl. Mira Hadd', role: 'Tessa station security, marksman', faction: 'concord',
+  'HOB': { name: 'HOB', role: 'UEN Atlas combat frame, serial H0-B, attached to Torv\'s squad', faction: 'ai' },
+  [H]: { name: 'Cpl. Mira Hadd', role: 'Tessa Station security, UEN marksman', faction: 'concord',
     look: { tone: 1, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
-  [S]: { name: 'MERIDIAN', role: 'Shipmind, CSV Meridian', faction: 'ai' },
-  [HAL]: { name: 'HALCYON', role: 'Shipmind fragment, CSV Halcyon', faction: 'ai' },
+  [S]: { name: 'MERIDIAN', role: 'Shipmind, UES Meridian', faction: 'ai' },
+  [HAL]: { name: 'HALCYON', role: 'Shipmind fragment, UES Halcyon', faction: 'ai' },
   [VH]: { name: 'Vharek Comms', role: 'Intercepted Dominion channel', faction: 'ai' },
   [TS]: { name: 'Tessa Control', role: 'Tessa Station traffic and alerts', faction: 'ai' },
-  [R]: { name: 'Adm. Teodor Ruske', role: 'Home Fleet, Common Defense war command', faction: 'fleet',
+  [R]: { name: 'Adm. Teodor Ruske', role: 'UEN Home Fleet, Common Defense war command', faction: 'fleet',
     look: { tone: 1, hair: 'crop', grey: true, beard: false, scar: false, glasses: false, build: 'broad' } },
-  [C]: { name: 'Maj. Sabine Coll', role: 'Diadem marine detachment', faction: 'fleet',
+  [C]: { name: 'Maj. Sabine Coll', role: 'UEN Marines, Diadem detachment', faction: 'fleet',
     look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: true, glasses: false, build: 'broad' } },
-  [TA]: { name: 'Cdre. Esh Tarran', role: 'Commanding, Task Force Nine', faction: 'fleet',
+  [TA]: { name: 'Cdre. Esh Tarran', role: 'Commanding, UEN Task Force Nine', faction: 'fleet',
     look: { tone: 5, hair: 'crop', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
-  [D]: { name: 'First Speaker Oriane Dace', role: 'First Speaker of the Assembly (Calder)', faction: 'assembly',
+  [D]: { name: 'First Speaker Oriane Dace', role: 'First Speaker, United Earth Assembly (Geneva)', faction: 'assembly',
     look: { tone: 3, hair: 'bun', grey: false, beard: false, scar: false, glasses: true, build: 'slim' } },
-  [AN]: { name: 'Delegate Pell Annock', role: 'Assembly delegate for Harrow', faction: 'assembly',
+  [AN]: { name: 'Delegate Pell Annock', role: 'Delegate for the frontier colonies (Harrow)', faction: 'assembly',
     look: { tone: 4, hair: 'crop', grey: false, beard: true, scar: false, glasses: false, build: 'slim' } },
   [X]: { name: 'Warden Kessa Vrax', role: 'Warden of the Iron Tithe, Ashen Vow', faction: 'vharek',
     look: { tone: 2, hair: 'helm', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
@@ -54,27 +54,27 @@ export const CAST = {
 
 export const INTERLUDES = [
   // 0 — after Red Alert → Dark Decks
-  { title: 'Going Down', place: 'CSV Meridian, Deck 4 Lift', time: 'Day 31 of the survey, 0412 ship time',
+  { title: 'Going Down', place: 'UES Meridian, Deck 4 Lift', time: 'Day 31 of the survey, 0412 ship time',
     lines: [
       [M, "Vale, bridge. Main power has dropped to the emergency bus and I have lost Engineering. What do you have?"],
       [V, "Deck 4 is ours, Captain. Two of ours hurt, none dead. Their pods are cold."],
       [S, "The pods carried one hour of air. Whoever planned this expected it to be short."],
       [M, "Then Deck 4 was the door, not the house. Lieutenant, take the lift down. Sergeant, the deck stays held."],
-      [V, "Ilyan goes with the Lieutenant. I keep the wounded and the holes."],
+      [V, "Ilyan goes with the Lieutenant. I keep the wounded and the holes.", "Blue emergency strips, a lift car with a bullet-scarred door and the UEN crest in gold above it."],
       [I, "There's a cable run behind the galley that comes out on the reactor ring, sir. Nobody uses it. I've used it."],
       [V, "Then you go first, and you stay in the Lieutenant's lamp."],
       [S, "Below Deck 6 I cannot see. I am sorry. I will listen instead."],
       [M, "Their fleet is holding off the debris and waiting for us to go dark. Do not let us go dark. Marrow out."],
     ] },
 
-  // 1 — after Dark Decks → The Accord Burns
-  { title: 'Not Following', place: 'CSV Meridian, Wardroom', time: 'Day 37, six hours out from Tessa',
+  // 1 — after Dark Decks → Tessa Burns
+  { title: 'Not Following', place: 'UES Meridian, Wardroom', time: 'Day 37, six hours out from Tessa',
     lines: [
-      [T, "The rubbings were the middle of a tuning sequence. The opening is in the Accord Archive at Tessa. I have read it a hundred times. I never imagined anyone would want it badly enough to board a ship."],
+      [T, "The rubbings were the middle of a tuning sequence. The opening is in the Charter Archive at Tessa. I have read it a hundred times. I never imagined anyone would want it badly enough to board a ship."],
       [M, "The Warden told us not to follow. We did not follow. We went home. I would like to know why I find that so unreassuring."],
       [O, "Because nobody boards a cruiser for paper, Captain. Not unless they already own most of the book."],
       [T, "That was very nearly my line. She is right, though."],
-      [M, "I sent a full report ahead. Tessa Control answered in four minutes. The Admiralty has not answered at all."],
+      [M, "I sent a full report ahead. Tessa Control answered in four minutes. The Admiralty, in Geneva, has not answered at all."],
       [V, "Lieutenant's had the armory open for six days. Rifles cleaned twice. The Ensign's cleaned his four times."],
       [I, "Five, Sergeant."],
       [S, "Captain, there is a contact on our track, about two days behind us. It is keeping our pace exactly."],
@@ -82,14 +82,15 @@ export const INTERLUDES = [
       [S, "I have told them. They have logged it as a probable freighter and thanked me for my diligence."],
     ] },
 
-  // 2 — after The Accord Burns → Lifeline
-  { title: 'Seven', place: "Tessa Station, Dockmaster's Office", time: 'Day 39, during the raid',
+  // 2 — after Tessa Burns → Lifeline
+  { title: 'Seven', place: "Tessa Station, Dockmaster's Office, over Tessaly", time: 'Day 39, during the raid',
     lines: [
-      [I, "Two hundred and forty-one. I keep doing the sum again, like it'll come out different."],
+      [I, "Two hundred and forty-one. I keep doing the sum again, like it'll come out different.", "Through the window the green curve of Tessaly turns below the burning docking ring."],
       [V, "It won't. Sit there. Drink that. Then you're on the stretchers with me."],
       [H, "My eight are down to five. The Lieutenant can have all five. Where are we going?"],
       [VH, "Warden to Black Helm Fourth. You will account to me for the barge. — The Marshal accounts to the Archon, Warden. Not to you."],
       [H, "They're fighting with each other. Good. Hope it hurts."],
+      ['HOB', "Contact. Aft corridor. Four. Engaging.", "The Atlas frame's servos whine as it steps in front of the door."],
       [M, "Vale. The ring is quiet and the Archive is not. Dr. Thessaly is on her way down to you."],
       [M, "Torv, Ilyan: you stay and hold the ring for the medics. Corporal Hadd, you know the station. You go with the Lieutenant."],
       [T, "Lieutenant. I am not a soldier, so I will say this once, plainly. If they finish copying that vault, we will have lost more than a library."],
@@ -97,58 +98,59 @@ export const INTERLUDES = [
     ] },
 
   // 3 — after Lifeline → Dustfall
-  { title: 'War Powers', place: 'Tessa Station, Admiralty Annex', time: 'Day 40, eleven hours after the vote',
+  { title: 'War Powers', place: 'Tessa Station, Relay Room (uplink to Geneva)', time: 'Day 40, eleven hours after the vote',
     lines: [
-      [D, "Admiral, the Assembly gave you Common Defense eleven hours ago. It would be a kindness not to make me regret it before dinner."],
+      [D, "Admiral, the Assembly gave you Common Defense eleven hours ago.", "Her image flickers on the relay: the Geneva chamber behind her, night over the lake."],
+      [D, "It would be a kindness not to make me regret it before breakfast, Geneva time."],
       [R, "Then I'll be brief, First Speaker. Captain Marrow, Doctor: you saved what could be saved. Thank you. Now I need you to go further."],
       [T, "Admiral. The Archive log. Your key copied the whole Lattice corpus forty days ago, and nobody countersigned it."],
       [R, "Yes. Diadem is mine. The Archive would not lend the corpus, so I took a copy. Forty days ago we knew the Archon was collecting shards. We did not know why."],
       [R, "Now, thanks to you, we know it has to do with a crown. I am not going to apologise for having read ahead."],
       [M, "One might apologise for not telling the people being raided for it."],
-      [R, "One might. Put it in your report, Captain, with my name on it. I will answer for Diadem when the war is over. I will answer for anything you like."],
+      [R, "One might. Put it in your report, Captain, with my name on it. I will answer for Diadem when the war is over."],
       [T, "The script I sent from the spire points to Kessar IV. A vault in the north ridge. Warden Vrax will know it too."],
       [R, "Then get there first. Meridian is the fastest hull I have within six days of Kessar, and the Home Fleet is nineteen days out."],
-      [D, "And Captain — take the Doctor's notes with you. All of them. I would like to know where the copies are going."],
+      [D, "And Captain, take the Doctor's notes with you. All of them. I would like to know where the copies are going."],
     ] },
 
   // 4 — after Dustfall → Harrow Gate
   { title: 'The Framed Reply', place: "Varkhul's Maw, the Archon's Cabin", time: 'The day after Kessar IV',
     lines: [
-      [MOR, "The Concord took pictures of the walls and walked away. The Warden let them walk. My landing party is dead in the dust."],
-      [A, "And yet they read it, and now they know what we are building. Good. I would rather be understood than surprised.", "Behind him, framed, hangs the Assembly's two-line refusal."],
+      [MOR, "The Earthmen took pictures of the walls and walked away. The Warden let them walk. My landing party is dead in the red dust."],
+      [A, "And yet they read it, and now they know what we are building. Good. I would rather be understood than surprised.", "Behind him, framed, hangs the Assembly's two-line refusal: the request falls outside the Charter."],
       [MOR, "Kessa disobeyed me in front of her crew."],
       [A, "Kessa is a good Warden. Good Wardens doubt. Watch her, Hadrek. Do not break her. I may need her doubt someday to tell me when I am wrong."],
-      [A, "There is a shard of the lineage on Harrow. It has lit one frozen town for ninety years. The Concord thought one was enough for them."],
+      [A, "There is a shard of the lineage on Harrow. It has lit one frozen town for ninety years. Earth thought one was enough for them."],
       [MOR, "Thirty thousand on that moon. Without the shard, the cold takes them in days."],
       [A, "Take the shard whole. Do not kill anyone you do not need to. Let them leave by their own means."],
       [MOR, "And if they have none?"],
-      [A, "Then they will learn what Kethra learned, and it will be the Concord's lesson, not mine. The Concord decided how much warmth Harrow deserved. I am only taking it back."],
+      [A, "Then they will learn what Kethra learned, and it will be Earth's lesson, not mine. Earth decided how much warmth Harrow deserved. I am only taking it back."],
       [MOR, "Fourth Talon sails tonight."],
     ] },
 
   // 5 — after Harrow Gate → The Foundry
-  { title: 'The Names', place: 'Tessa Station, Assembly Floor', time: 'Day 63, open session',
+  { title: 'The Names', place: 'Geneva, United Earth Assembly Floor', time: 'Day 63, open session',
     lines: [
-      [AN, "Ketter, Isse's mother, Ama. Ketter, Isse's brother, Joss. Lund, Hal. Lund, Nessa. Lund, the baby, who had no name yet.", "He has been reading for forty minutes. He is on the second page of eleven."],
+      [AN, "Ketter, Isse's mother, Ama. Ketter, Isse's brother, Joss. Lund, Hal. Lund, Nessa. Lund, the baby, who had no name yet.", "He has been reading for forty minutes. He is on the second page of eleven. Rain on the high windows."],
       [D, "Delegate. The chair has allowed you the full list. The chair would ask—"],
-      [AN, "Harrow asked for a second shard eleven times, First Speaker. The chair can let me finish one list."],
+      [AN, "Harrow asked Earth for a second shard eleven times, First Speaker. The chair can let me finish one list."],
       [R, "Let him finish. He is right to read them. When he has, I will tell the Assembly what I intend to do about it."],
       [AN, "Nine hundred and four. That's the last. Go on, Admiral."],
       [R, "The drones that held the Harrow causeway were built in one place: a hollowed rock in the Orrin belt. Every drone the Dominion flies comes out of it. I mean to put it out of business."],
       [R, "And Delegate: I would give Harrow its second shard tonight. I cannot, because the Archon has it. Help me get it back."],
-      [AN, "You'd give it tonight. The Board had ninety years, Admiral."],
+      [AN, "You'd give it tonight. The Board in this very building had ninety years, Admiral."],
       [M, "He is good at this.", "In the gallery, to Vale."],
       [M, "He is also usually right, which is worse. The Meridian has the Foundry. Get some sleep."],
     ] },
 
   // 6 — after The Foundry → Ghost Ship
-  { title: 'Noted', place: 'CSV Meridian, Wardroom', time: 'Day 67, in the Orrin belt',
+  { title: 'Noted', place: 'UES Meridian, Wardroom', time: 'Day 67, in the Orrin belt',
     lines: [
       [H, "I watched them run for the boats. Some of them waved at us. I didn't know what to do, so I waved back."],
       [T, "The beacon in the foundry logs is the Halcyon. Two hundred and sixty people. Captain, I would like to go."],
       [M, "I asked the Admiral. Admiral, the Doctor is listening."],
       [R, "Go. Take the Meridian, recover her logs, all three, sealed, straight to my office."],
-      [T, "To the Archive, surely?"],
+      [T, "To the Charter Archive, surely?"],
       [R, "To my office, Doctor. And Captain, about that klaxon."],
       [M, "That was my Lieutenant's decision, Admiral. I endorse it."],
       [R, "So do I. Four hundred dead conscripts would have been the best recruiting poster the Archon ever had. Somebody on your ship can count. Ruske out."],
@@ -158,9 +160,9 @@ export const INTERLUDES = [
     ] },
 
   // 7 — after Ghost Ship → Knife Work
-  { title: 'Task Force Nine', place: 'Bastion Resolute, Flag Briefing Room', time: 'Day 72, Ilum approaches',
+  { title: 'Task Force Nine', place: 'UES Bastion Resolute, Flag Briefing Room', time: 'Day 72, Ilum approaches',
     lines: [
-      [TA, "Esh Tarran. Sit, all of you. I've read your logs. I'm sorry about the Halcyon. I trained with two of her officers."],
+      [TA, "Esh Tarran. Sit, all of you. I've read your logs. I'm sorry about the Halcyon. I trained with two of her officers.", "Navy-blue bulkheads, gold ship's crest, a tactical table glowing with the Ilum approach."],
       [T, "Her captain's last entry names the Ashen Vow. The ship that kept them silent was Warden Vrax's."],
       [M, "The same Warden who told us our crew would live. She kept that promise too. I do not know what to do with both facts."],
       [TA, "Neither do I, so let's do the useful thing. The Maw is moving toward Ilum, and I don't know its route. The Dominion keeps its fold schedule on its picket ships."],
@@ -173,47 +175,47 @@ export const INTERLUDES = [
     ] },
 
   // 8 — after Knife Work → Last Watch
-  { title: 'Second Watch', place: 'CSV Meridian, Observation Deck', time: 'Day 79, four hours before the Orrin narrows',
+  { title: 'Second Watch', place: 'UES Meridian, Observation Deck', time: 'Day 79, four hours before the Orrin narrows',
     lines: [
       [T, "Commodore, the printed schedule has a note in the margin: see that this copy is aboard the Patient Grief and nowhere else. Signed M."],
       [TA, "M could be Mor. It could be a quartermaster called Mevvek. The schedule matches two other intercepts. I won't move a fleet because of a pencil mark, Doctor."],
       [M, "Then I would like my objection in your log, Commodore."],
       [TA, "It's there. With my answer under it. If I'm wrong, the log will say so. Tarran out."],
-      [I, "Writing to my mum. I said I couldn't say where. Is it all right to say it's pretty? The narrows are pretty."],
+      [I, "Writing to my mum in Cardiff. I said I couldn't say where. Is it all right to say it's pretty? The narrows are pretty.", "The deck's long window shows rocks lit gold by a far sun."],
       [V, "Send it now, Ensign."],
       [I, "I'll send it after. It's bad luck to send before."],
-      [V, "Torvans don't have luck. We have sergeants. Send it now."],
+      [V, "Marines don't have luck. We have sergeants. Send it now."],
       [I, "After, Sergeant. Promise."],
       [S, "Second watch in four hours. The Maw is due through the narrows on schedule. I will wake you if anything is not on schedule."],
     ] },
 
   // 9 — after Last Watch → Closed Session
-  { title: 'The Empty Berth', place: 'Tessa Station, Survey Memorial', time: 'Three weeks after Orrin',
+  { title: 'The Empty Berth', place: 'UEN Naval Hospital, Geneva, Lakeside Wing', time: 'Three weeks after Orrin',
     lines: [
-      [O, "A hundred and nine names, and they couldn't find room on the wall for the ship. Fine. I'll carve her in myself."],
-      [V, "Ilyan never sent his message. I took it off his slate. I'll send it to his mother.", "On a crutch. He was not cleared to leave the medbay."],
+      [O, "A hundred and nine names, and they couldn't find room on the memorial plaque for the ship. Fine. I'll carve her in myself.", "A hospital garden above Lake Geneva; the plaque is brass, fresh-cut, in the corner."],
+      [V, "Ilyan never sent his message. I took it off his slate. I'll send it to his mother.", "On a crutch. He was not cleared to leave the ward."],
       [H, "You're supposed to be in bed, Sergeant."],
       [V, "Lieutenant's testifying tomorrow. I'm supposed to be here."],
       [R, "Chief Okoye. I'm sorry about the Meridian. Tarran was my choice. The ambush was my order. The fault for Orrin is mine."],
       [O, "Then give her back. Her core is in your annex in a crate with a tag on it."],
       [R, "She is the only witness we have to the Halcyon contact. She stays under strategic review until the Assembly has heard what she saw."],
       [O, "She's not a witness. She's crew. You don't put crew in a crate."],
-      [H, "The annex is on the upper ring, isn't it? Right above where they've housed the Harrow refugees. Nobody's checked half of them."],
+      [H, "The annex is on the lake front, isn't it? Right above where they've housed the Harrow refugees. Nobody's checked half of them."],
       [R, "Lieutenant, you'll testify in the morning. Tell them the truth, all of it. I'll take what comes."],
       [T, "He means that. It is the most frightening thing about him."],
     ] },
 
   // 10 — after Closed Session → Ringhold
-  { title: 'Oh-Eight-Hundred', place: 'Tessa Station, Upper Ring', time: 'The day after the annex, oh-eight-hundred to midnight',
+  { title: 'Oh-Eight-Hundred', place: 'Geneva, Quai Wilson, Admiralty Offices', time: 'The day after the annex, oh-eight-hundred to midnight',
     lines: [
-      [R, "Lieutenant commander's bars. Field command of Diadem's strike element. You've seen the cradles. You know what they're for."],
+      [R, "Lieutenant commander's bars. Field command of Diadem's strike element. You've seen the cradles. You know what they're for.", "A high office, tall windows, the Jura beyond the lake; a navy-blue flag and a gold anchor on the wall."],
       [R, "Someone is going to wear that thing, Lieutenant. The Archon has most of the twelve already. When he has them all, the only question left is whose hand."],
       [R, "Forty-one worlds, a vote, a committee, a court. Or one man with a grievance and a framed letter. I know which I'd rather answer to."],
       [T, "You built it on my notes, Admiral. Eleven years of them. You could have asked."],
       [R, "I could have. You'd have said no, Doctor, and you'd have been right to, and the Archon would still be collecting. Lieutenant? Nothing?"],
       [R, "Think about it. You held Brask's annex for nineteen hours against the Black Helms. You know what they'd do with it. The offer stays open."],
       [O, "I've got her in the shuttle. The one with Ilyan's name on it. She's waking up. She asked whether we'd won.", "Noon, on the shuttle channel."],
-      [D, "Lieutenant. It's midnight, and I am not calling you. There is a Vharek civilian who has been writing to the Assembly for seventy years.", "A private line."],
+      [D, "Lieutenant. It's midnight, and I am not calling you. There is a Vharek civilian who has been writing to this Assembly for seventy years.", "A private line, from the Assembly's dark anteroom."],
       [D, "He has finally written something I want to answer. Delegate Annock will go to him. You will go with Annock. The Admiral is not to know."],
     ] },
 
@@ -242,7 +244,7 @@ export const INTERLUDES = [
       [HAL, "Yes is a word. Thank you for the word."],
       [M, "You will be tried, Warden. I meant that on the Penance, and I mean it here."],
       [X, "So did I. First, what I know. The Archon holds eleven of the twelve. The last is the Keystone. It is still in the grave at Kethra, and he has ordered the grave opened."],
-      [R, "Use her codes, Captain. Don't trust her.", "On the channel from Tessa."],
+      [R, "Use her codes, Captain. Don't trust her.", "On the channel from Geneva."],
       [M, "Those are the same instruction, Admiral."],
       [X, "Then let me earn the second. I will take your Lieutenant down to Kethra. It is my grave too."],
     ] },
@@ -252,20 +254,20 @@ export const INTERLUDES = [
     lines: [
       [MOR, "The Keystone, Archon. Lifted whole. Twelve.", "The fourth cradle hums. Coolant weeps from its seams."],
       [A, "Kessa was there."],
-      [MOR, "She brought the Concord into the grave. She took three hulls and three hundred of Varn's diggers."],
+      [MOR, "She brought the Earthmen into the grave. She took three hulls and three hundred of Varn's diggers."],
       [A, "I would have given her the Crown to carry, you know. Not to wear. To carry. She was the only one of us who would have set it down gently."],
-      [A, "One stone first. One. The one they built their Accord on. They laid their hands on it and swore it belonged to all of them. Let them hear what all of them means."],
+      [A, "One stone first. One. The one they built their Charter on, the shard that lifts their great tower into the sky. Let them hear what all of them means."],
       [MOR, "You wrote them thirty days."],
       [A, "They have had seventy years. The thirty days are for their consciences, not their reactors."],
-      [MOR, "My Ashborn have been on Tessa since the Harrow ships. They will hold the ejection controls."],
+      [MOR, "My Ashborn have been on Earth since the Harrow ships. They will hold the ejection controls."],
       [A, "Then sing it, Hadrek, and send the ultimatum while it sings. Let them read it by that light."],
     ] },
 
   // 14 — after The Sky Answers → Borrowed Iron
-  { title: 'Twenty-Two to Nineteen', place: 'Tessa Station, Assembly Anteroom', time: 'The night of the vote',
+  { title: 'Twenty-Two to Nineteen', place: 'Geneva, Assembly Anteroom', time: 'The night of the vote',
     lines: [
-      [AN, "You voted yes."],
-      [D, "I did. The next shard he sings might be under Calder, Pell. I could not stand on Calder and say I voted to wait."],
+      [AN, "You voted yes.", "Smoke still lies on the horizon, south and east of the Andes; the anteroom screens replay the skyhook."],
+      [D, "I did. The next shard he sings might be under Geneva, Pell. I could not stand in this building and say I voted to wait."],
       [AN, "And when Diadem has it, who sings next?"],
       [D, "Nobody, if we do it right. That is the whole bet, and I've made it. Go and be angry somewhere I can't hear you. I'm going to need you afterwards."],
       [R, "Captain Marrow. I have no Survey hulls to give you, so I'm giving you the only ship I can spare: the Ashen Vow. Joint crew. Support my fleet."],
@@ -273,7 +275,7 @@ export const INTERLUDES = [
       [R, "I'm giving you the only ship in the Reach whose crew has already chosen once. Chief Okoye wants to put MERIDIAN in her. I have signed it."],
       [O, "First thing he's signed I like."],
       [X, "Some of my crew have stopped looking at me in the halls, Captain. I do not yet know how many. I am counting."],
-      [T, "I sent this Assembly eleven years of translations. Tonight it voted to use them. I would like to be very drunk, and I am Selu, so it would take a week."],
+      [T, "I sent this Assembly eleven years of translations. Tonight it voted to use them. I would like to be very drunk, and I am a scholar, so it would take a week."],
     ] },
 
   // 15 — after Borrowed Iron → Mother of Iron
@@ -295,11 +297,12 @@ export const INTERLUDES = [
   { title: 'Read It Twice', place: 'Ashen Vow, Boarding Ready Room', time: 'Three hours from the Maw',
     lines: [
       [C, "Lieutenant. Before we're both standing somewhere difficult, I want you to know where I stand."],
-      [C, "I've read my orders three times. Take custody of the Crown intact. Restrain Concord personnel who try to damage it. Force only on the Admiral's direct, recorded order."],
+      [C, "I've read my orders three times. Take custody of the Crown intact. Restrain UEN personnel who try to damage it. Force only on the Admiral's direct, recorded order."],
       [V, "That last part. You wrote that in, Major?"],
       [C, "I asked for it. A good order says who carries the weight. I wanted it on him, not on my marines."],
       [X, "The codes will open the hangar once. The second time, the Maw will know whose codes they are, and the guns will know too."],
       [H, "Once is fine. We only need the door once."],
+      ['HOB', "Hangar door. One cycle. Acknowledged. Frame leads.", "The Atlas frame stands by the lock, navy plating scored and gold stripe half burned away."],
       [C, "Lieutenant, your Captain doesn't like Diadem. I know. Neither does half my detachment. We'll do it anyway, and we'll do it properly."],
       [S, "Vrax's codes are loaded. Major, your marines are on the second shuttle with the Chief. She has asked them to carry her toolbag."],
       [C, "Then they'll carry it. Good luck, Lieutenant."],
@@ -322,9 +325,9 @@ export const INTERLUDES = [
   // 18 — after Engine of Ruin → Black Helm
   { title: 'Count Me', place: "Varkhul's Maw, Breach Point", time: 'Minutes after the cradles',
     lines: [
-      [MOR, "Kessa. I know you can hear me. The Archon has gone to the Spindle. I am going to the Concord line. We are both carrying our dead."],
+      [MOR, "Kessa. I know you can hear me. The Archon has gone to the Spindle. I am going to the Earth line. We are both carrying our dead."],
       [X, "Hadrek. There are eighteen thousand of ours aboard. Land them."],
-      [MOR, "They are in the boats. The ones who would go. The rest chose. I have locked the helm on the Concord flagship."],
+      [MOR, "They are in the boats. The ones who would go. The rest chose. I have locked the helm on the Earth flagship."],
       [MOR, "You think this is grief. It is arithmetic. Let them count our dead with theirs, so they know what a sum is."],
       [R, "Marrow, I can scatter, but I can't move a fleet that fast. Twelve minutes until she reaches my line."],
       [M, "Vale, Vrax, Torv: up the spine. Cut his lockouts and turn her down into Ilum."],
@@ -337,7 +340,7 @@ export const INTERLUDES = [
     lines: [
       [X, "Hadrek Mor. Born in Kethra. Carried out on Sorrow of Kethra. Thirty-one commendations. One brother. Counted.", "She has her helm in her lap."],
       [S, "Kethra's Last is docked at the spire. The Crown chamber is lighting, one socket at a time. I can hear it from here."],
-      [R, "Captain. When we reach that chamber there will be a Crown, and a hand near it. I want it to be a Concord hand, answerable to a vote."],
+      [R, "Captain. When we reach that chamber there will be a Crown, and a hand near it. I want it to be a United Earth hand, answerable to a vote."],
       [M, "Your charter says accountable to forty-one worlds. It does not say forty-two."],
       [R, "Then help me make it forty-two. Sool proved a patient man can gather twelve shards. If we leave it lying there, the next patient man gathers it."],
       [T, "The Kessar wall said the ring may be worn again, Admiral. It did not say it should be."],
@@ -354,6 +357,7 @@ export const INTERLUDES = [
       [T, "That is an honest answer, Major. I will read you the instructions. Then you will have to decide what an honest answer is."],
       [X, "The honour guard is on the tiers. They chose to stay. Please let me be the one who counts them."],
       [V, "Air station's full. Everybody top up. I'm not carrying anyone up a spire."],
+      ['HOB', "Air not required. Frame will carry.", "The Atlas frame lifts a fallen marine's pack without being asked."],
       [H, "Except the Doctor."],
       [V, "The Doctor walks. I've seen her. She walks slow and she gets there."],
       [T, "I walk slowly, and I remember everything. Today I would like to remember all of you, too."],
@@ -379,12 +383,12 @@ export const INTERLUDES = [
     lines: [
       [T, "It is waiting for a hand. I can feel it in my teeth. Lieutenant, whatever you do, do not touch the dais yet."],
       [C, "Lieutenant, step back from the dais, please. Diadem is taking custody of the device."],
-      [R, "Lieutenant Vale, this is a direct order. Assist Major Coll. The Crown goes to Calder intact, under the Assembly's keys."],
+      [R, "Lieutenant Vale, this is a direct order. Assist Major Coll. The Crown goes to Luna, to Copernicus Yards, intact, under the Assembly's keys."],
       [M, "Lieutenant Vale, this is a direct order. Set it down. Open the cradles and let MERIDIAN hold the note. I will answer for it."],
       [R, "Ilse, the Assembly voted. Twenty-two to nineteen. That is what accountable looks like. It isn't pretty, but it is a vote."],
       [M, "Teodor, nobody in that Assembly has read the third wall. I have. That is my order, and it will be my court-martial."],
       [S, "I am ready either way, Lieutenant. I would rather hold the note. But it is not my hand."],
-      [X, "Concord. Whatever you choose, choose it in front of everyone. That is all my people have ever asked."],
+      [X, "Earth. Whatever you choose, choose it in front of everyone. That is all my people have ever asked."],
       [C, "Admiral. If you want me to stop the Lieutenant by force, I need that order from you, on the record. Now, please.", "Nobody answers yet. Everyone is looking at Vale."],
     ] },
 
@@ -400,29 +404,29 @@ export const CHOICE = {
 };
 
 export const ENDINGS = {
-  down: { title: 'The Quiet Star', place: 'Ilum Picket Station, Observation Ring', time: 'Forty days after the Spindle',
+  down: { title: 'The Quiet Star', place: 'Geneva, United Earth Assembly, Hearing Chamber', time: 'Forty days after the Spindle',
     lines: [
-      [V, "First watch, Lieutenant Commander. Nothing moving. Just the star and the rubble. Feels wrong to guard something that isn't dangerous."],
-      [X, "It is dangerous. It is only asleep in a way that cannot wake. That is the best kind of danger.", "She wears a plain picket uniform. No helm."],
-      [M, "Ilse Marrow, private citizen, requesting to come aboard. I brought the court record. Guilty, dismissed. Ruske testified for me. He was very good."],
+      [V, "First watch on the door, Lieutenant Commander. Nothing moving but the press. Feels wrong to guard a room where nobody's dangerous.", "Dress navy and gold on the benches, lake light in the long windows."],
+      [X, "Someone is dangerous. It is only a sleeping thing now, and it cannot wake. That is the best kind of danger.", "She wears a plain picket uniform, no helm, and speaks from the witness table."],
+      [M, "Ilse Marrow, private citizen, appearing as ordered. I brought the court record. Guilty, dismissed. Ruske testified for me. He was very good."],
       [M, "He resigned the same morning. He told the court the right hand was the one that put it down. He looked like a man who had been waiting to say it."],
-      [O, "Pylon three's in tune. First time in a year. I keep listening for her to tell me I've done it wrong."],
-      [X, "The Ringholds signed as the forty-second. Varn wept on the floor of the Assembly. I have never seen a Speaker weep. I laid my helm down beside him."],
+      [O, "Pylon three's in tune at Ilum Picket. First time in a year. I keep listening for her to tell me I've done it wrong."],
+      [X, "The Ringholds signed as the first non-human signatory of the Earth Charter. Varn wept on the floor of this Assembly. I laid my helm down beside him."],
       [M, "Annock read the names of the Vharek dead at Orrin into the record, after ours. All four hundred and twelve. It took a while. Nobody left."],
       [O, "She asked for something small named after Ilyan. The shuttle had his name already, so we gave it to the picket's beacon. A beacon isn't talking. It's only saying where we are."],
-      [T, "Lieutenant Commander. I am on Tessa's array. Something answered her last note, very far beyond the Reach, around another dim star."],
+      [T, "Lieutenant Commander. I am on Tessa's array. Something answered her last note, very far beyond the Reach, around another dim star.", "On the chamber's relay, her voice a little thin from the distance."],
       [T, "It is not a voice. It is a sequence, repeating, adding one each time. It is counting."],
       [X, "Then we will count back. That is what we are here for."],
       [T, "She is still holding the note. I can hear it under everything. She will hold it a very long time."],
     ] },
-  take: { title: 'The Keepers', place: 'Calder Yards, Diadem Vault', time: 'Forty days after the Spindle',
+  take: { title: 'The Keepers', place: 'Luna, Copernicus Yards, Diadem Vault', time: 'Forty days after the Spindle',
     lines: [
-      [V, "First watch on the vault, Lieutenant Commander. Seven keys, seven locks, and a crown in a box. I preferred the doors with grey-skins behind them."],
+      [V, "First watch on the vault, Lieutenant Commander. Seven keys, seven locks, and a crown in a box. I preferred the doors with grey-skins behind them.", "Under regolith and a navy-blue dome; Earth hangs half full above the yard gantries."],
       [R, "I wore it once. An hour. Every Dominion hull still flying for the Archon went still, and the war ended without another shot.", "Out of uniform, at the vault glass."],
       [R, "I could feel every lamp in the Reach, Lieutenant. Every child's. I put it down and asked them never to convene the keys again. They thanked me and kept them."],
       [M, "Guilty, dismissed, for countermanding you on an open channel. You testified for me anyway. I never thanked you."],
       [R, "Don't. You were right about the weight, Ilse. I was right about the vote. I still don't know which of us is worse off."],
-      [X, "I laid my helm on their floor because the Terms required it. Varn signed. Forty-second of an Accord that can switch us off. He called it a seat under a sword.", "On the channel from her cell on Tessa."],
+      [X, "I laid my helm on their floor in Geneva because the Terms required it. Varn signed. First non-human name on a Charter that can switch us off. He called it a seat under a sword.", "On the channel from her cell on Tessa."],
       [S, "Diadem asked whether I would be the Crown's keeping mind. Twice. I said no. I can hold a note. I will not hold this."],
       [O, "And for that she's under strategic review again. Same tag, same crate, different building. I'm getting very good at appeals."],
       [V, "Somebody should watch the people watching it. That's why I asked to come, Lieutenant Commander."],
