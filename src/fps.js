@@ -8,6 +8,7 @@ import { makeModels, TEAM_COL } from './fps-models.js';
 import { makeFx } from './fps-fx.js';
 import { makePost } from './fps-post.js';
 import { createAudio } from './fps-audio.js';
+import { textSlider, bindTextSlider } from './text-scale.js';
 import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts, isRobot, headMult, stunFor, repairRate, ROBOT } from './fps-arsenal.js';
 
 export const CAMPAIGN = CAMPAIGN_DEFS.map(m => ({ name: m.name, brief: m.brief, act: m.act, place: m.place }));
@@ -93,7 +94,7 @@ function run(root, opts, resolve) {
   const L = opts.testLevel || buildLevel(def, skirmish), W = L.w, H = L.h;
   const dlev = skirmish ? [0, .5, 1][clamp(opts.difficulty ?? 1, 0, 2)] : clamp((def.index || 0) / Math.max(1, CAMPAIGN_DEFS.length - 1), 0, 1);
   const foeDmg = skirmish ? .45 + .55 * dlev : .3 + .3 * dlev, foeErr = skirmish ? 5 - 3.2 * dlev : 5 - 2 * dlev, foeReact = skirmish ? .7 - .45 * dlev : .6 - .25 * dlev;
-  const scoreLimit = Math.max(1, opts.scoreLimit | 0 || 20), score = [0, 0];
+  const scoreLimit = opts.scoreLimit === Infinity ? Infinity : Math.max(1, opts.scoreLimit | 0 || 20), score = [0, 0]; // Infinity = endless skirmish (quit from the pause menu)
   const log = (...a) => { if (auto || opts.debug) console.log('[fps]', ...a); };
 
   // ------------------------------------------------------------ DOM
@@ -418,7 +419,7 @@ function run(root, opts, resolve) {
     for (const b of actors) { if (!b.alive || (b.team === owner.team && b !== owner)) continue;
       const dx = b.pos.x - pos.x, dy = b.pos.y + b.aimY - pos.y, dz = b.pos.z - pos.z, d = Math.hypot(dx, dy, dz); if (d > R) continue;
       if (d > .6 && rayGrid(pos.x, Math.max(.1, pos.y), pos.z, dx / d, dy / d, dz / d, d) < d - .3) continue;
-      if(def.effect==='stun'){if(isRobot(b))b.stunT=stunFor(def,b);if(b.slab){b.slabT=4;log('slab disabled');}if(b.kind==='limpet'){kill(b,owner,false);continue;}}
+      if(def.effect==='stun'){if(isRobot(b))b.stunT=Math.max(b.stunT,stunFor(def,b));if(b.slab){b.slabT=4;log('slab disabled');}if(b.kind==='limpet'){kill(b,owner,false);continue;}}
       damage(b, def.dmg * dmgScale(owner, b) * Math.max(.15, 1 - d / R) * (b === owner ? .5 : 1), owner, false, def); }
   }
   function updateProjs(dt) {
@@ -644,7 +645,7 @@ function run(root, opts, resolve) {
   }
   function missionTick(dt) {
     if (failT > 0) { failT -= dt; if (failT <= 0) finish(false, failWhy); return; }
-    if (skirmish) { objText = `Team deathmatch — first to <em>${scoreLimit}</em>`; if (score[0] >= scoreLimit || score[1] >= scoreLimit) finish(score[0] >= scoreLimit); return; }
+    if (skirmish) { objText = scoreLimit === Infinity ? 'Team deathmatch — <em>no score limit</em>' : `Team deathmatch — first to <em>${scoreLimit}</em>`; if (score[0] >= scoreLimit || score[1] >= scoreLimit) finish(score[0] >= scoreLimit); return; }
     if (!stage) return;
     const active=stage;
     if(st.vip&&!st.vip.alive)return finish(false,st.vip.name+' was lost.');
@@ -886,13 +887,8 @@ function run(root, opts, resolve) {
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
     if (p) {
-      let textScale = +document.documentElement.style.getPropertyValue('--ui');
-      if (!textScale) { try { textScale = +localStorage.sfcTextScale; } catch {} }
-      textScale = Math.min(1.6, Math.max(.8, textScale || 1));
-      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="text-scale">Text size <span><input type="range" min="80" max="160" step="5" value="${Math.round(textScale * 100)}" aria-label="Text size"> <output>${Math.round(textScale * 100)}%</output></span></label></div>`);
-      const r = ov.querySelector('input[type=range]');
-      r.oninput = () => { r.nextElementSibling.value = r.value + '%'; };
-      r.onchange = () => { document.documentElement.style.setProperty('--ui', r.value / 100); try { localStorage.sfcTextScale = r.value / 100; } catch {} };
+      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="text-scale">Text size ${textSlider()}</label></div>`);
+      bindTextSlider(ov.querySelector('input[type=range]'));
       ov.style.cursor = 'default';
     }
     else ov.style.display = 'none';
@@ -962,7 +958,7 @@ function run(root, opts, resolve) {
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
   applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
-  if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>First side to ${scoreLimit} kills holds the field.</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
+  if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
   else { const nw = Object.keys(UNLOCK).filter(k=>UNLOCK[k]===def.index).map(k=>`<p class="acc">NEW ISSUE — ${esc(WEAPONS[k].name)}</p>`).join('');
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
 <p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }

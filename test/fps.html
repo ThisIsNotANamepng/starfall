@@ -20,7 +20,7 @@ if(q.has('manual')){ // no autoplay: exercise briefing card, input handlers, pau
   for(const n of ['low','medium','high']){ root.querySelector('[data-q='+n+']').click(); await sleep(150); console.log('QUALITY',n,'active',root.querySelector('.qrow .on').textContent, 'stored', localStorage.getItem('sfcQuality')); }
   root.querySelector('[data-a=quit]').click(); console.log('RESULT manual',JSON.stringify(await pr),'rootChildren',root.childNodes.length); console.log('ALLDONE');
 } else if(q.has('shot')){ // just run so a screenshot shows live gameplay
-  const o=q.has('map')?{mode:'skirmish',map:q.get('map'),allies:4,enemies:6,difficulty:1,scoreLimit:999}:{mode:'campaign',level:+(q.get('level')||0)};
+  const o=q.has('map')?{mode:'skirmish',map:q.get('map'),allies:4,enemies:6,difficulty:1,scoreLimit:q.get('sl')==='inf'?Infinity:999}:{mode:'campaign',level:+(q.get('level')||0)};
   const pose=q.get('pose'); start(root,{...o,autoplay:true,god:true,timeScale:ts,quality,idle:q.has('idle'),pose:pose?pose.split(',').map(Number):null,weapon:q.get('w')});
 } else {
   const levels=(q.get('levels')||'0').split(',').filter(s=>s!=='').map(Number);

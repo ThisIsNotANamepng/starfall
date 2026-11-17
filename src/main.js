@@ -4,19 +4,17 @@ import { CODEX, ACTS } from './lore.js';
 let CAST = {}, INTERLUDES = [], CHOICE = null, ENDINGS = {};
 import('../story/interludes.js').then(m => ({ CAST, INTERLUDES, CHOICE, ENDINGS } = m), e => console.warn('[menu] story scenes unavailable:', e.message));
 import { portrait } from './portraits.js';
+import { textScale, setTextScale, textSlider, bindTextSlider } from './text-scale.js';
 const menu = document.getElementById('menu'), game = document.getElementById('game');
 const save = {
   get unlocked() { try { return +localStorage.sfcUnlocked2 /* 24-mission campaign; old key held 12-mission progress */ || 0 } catch { return 0 } },
   set unlocked(v) { try { localStorage.sfcUnlocked2 = v } catch {} },
-  get textScale() { try { return Math.min(1.6, Math.max(.8, +localStorage.sfcTextScale || 1)) } catch { return 1 } },
-  set textScale(v) { try { localStorage.sfcTextScale = v } catch {} },
   get ending() { try { return localStorage.sfcEnding || '' } catch { return '' } },
   set ending(v) { try { localStorage.sfcEnding = v } catch {} },
 };
 let keyFn = null; // the interlude's key handler; cleared whenever another screen is drawn
 addEventListener('keydown', e => keyFn?.(e));
-const applyTextScale = v => document.documentElement.style.setProperty('--ui', v);
-applyTextScale(save.textScale);
+setTextScale(textScale());
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
 const DIFF = '<option value=0>Cadet<option value=1 selected>Officer<option value=2>Admiral';
 
@@ -118,11 +116,7 @@ function interlude(sc, end) {
 
 function settings() {
   screen('SETTINGS', p => {
-    const v = Math.round(save.textScale * 100);
-    p.append(h(`<label>Text size <span style="white-space:nowrap"><input id=ts type=range min=80 max=160 step=5 value=${v} aria-label="Text size"> <output>${v}%</output></span></label>`));
-    const r = p.querySelector('#ts');
-    r.oninput = () => { r.nextElementSibling.value = r.value + '%'; };
-    r.onchange = () => { save.textScale = r.value / 100; applyTextScale(r.value / 100); };
+    p.append(h(`<label>Text size ${textSlider('ts')}</label>`)); bindTextSlider(p.querySelector('#ts'));
   });
 }
 
@@ -143,10 +137,12 @@ async function skirmish() {
       h('<label>CPU teammates <input id=allies type=number min=0 max=8 value=3></label>'),
       h('<label>CPU enemies <input id=enemies type=number min=1 max=12 value=4></label>'),
       h(`<label>Difficulty <select id=diff>${DIFF}</select></label>`),
-      h('<label>Score limit <input id=score type=number min=5 max=100 step=5 value=20></label>'));
+      h('<label>Score limit <input id=score type=number min=5 max=100 step=5 value=20></label>'),
+      h('<label>Infinite <input id=inf type=checkbox aria-label="No score limit"></label>'));
+    p.querySelector('#inf').onchange = e => { p.querySelector('#score').disabled = e.target.checked; };
     const v = id => p.querySelector('#' + id).value, n = (id, lo, hi) => Math.min(hi, Math.max(lo, +v(id) || lo));
     btn(p, 'DEPLOY', '', () => play('./fps.js', { mode: 'skirmish', map: v('map'), allies: n('allies', 0, 8),
-      enemies: n('enemies', 1, 12), difficulty: +v('diff'), scoreLimit: n('score', 5, 100) }, skirmish));
+      enemies: n('enemies', 1, 12), difficulty: +v('diff'), scoreLimit: p.querySelector('#inf').checked ? Infinity : n('score', 5, 100) }, skirmish));
   });
 }
 

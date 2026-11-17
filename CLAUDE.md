@@ -27,6 +27,7 @@ FPS **Campaign** (24 story missions with between-mission story scenes and a two-
 |---|---|
 | `index.html` | Importmap, all menu CSS, `#menu` + `#game` roots, file:// notice. |
 | `src/main.js` | Menu shell. Screens: home, campaign, settings (text-size slider 80–160% → CSS var `--ui`, stored in `localStorage.sfcTextScale`; `index.html` applies it as `zoom` to the menu and the DOM HUD panels of both modes, never to canvases), (act headings, unlock via `localStorage.sfcUnlocked2` (old 12-mission key `sfcUnlocked` is ignored)), skirmish setup, fleet builder, codex. Campaign flow (`launch`): win mission i → `interlude(INTERLUDES[i])` (portrait strip, one line per click/Space, Esc skips) → CONTINUE to i+1; the last mission always opens `choose()` first (`CHOICE` → `localStorage.sfcEnding`, passed as `opts.variant`) and ends on `ENDINGS[variant]`. `story/interludes.js` is imported lazily so a broken story file can't take the menu down. Codex replays won scenes; codex entries with `ending` show only for that finale. `play(file, opts, after)` dynamically imports a mode, awaits `start(game, opts)`, restores the menu. Errors surface in `#err`. |
+| `src/text-scale.js` | Text size shared by Settings and both pause menus: `textScale()`, `setTextScale(v)` (CSS `--ui` + `localStorage.sfcTextScale`, 0.8–1.6), `textSlider(id?)` markup, `bindTextSlider(input)` (label on input, apply on change). |
 | `src/lore.js` | **World bible exports, assembled from `story/`.** `CODEX` (story + hardware entries), `ACTS`. Campaign missions come from `story/campaign.js` via `src/fps-layouts.js`. |
 | `src/portraits.js` | `portrait(speakerKey, CAST)` → SVG bust string (faction uniform, skin tone, hair/helm, beard, scar, glasses; `ai` faction = waveform). Preview all: `test/portraits.html`. |
 | `src/fps.js` | FPS engine + game loop, weapons, AI, HUD. Exports `CAMPAIGN`, `MAPS`, `start`. |
@@ -58,7 +59,7 @@ export async function start(root, opts) -> Promise<{won:boolean, quit?:boolean}>
 ```
 `root` is the empty full-screen `#game` div. A mode builds its own canvas + DOM HUD inside it, and before resolving must stop its RAF loop, remove every window/document listener, exit pointer lock, dispose the renderer, close its AudioContext and empty `root`.
 
-- FPS opts: `{mode:'campaign', level:0..23, variant?:'take'}` or `{mode:'skirmish', map:<MAPS id>, allies:0..8, enemies:1..12, difficulty:0|1|2, scoreLimit}`. Debug: `autoplay`, `god`, `timeScale`.
+- FPS opts: `{mode:'campaign', level:0..23, variant?:'take'}` or `{mode:'skirmish', map:<MAPS id>, allies:0..8, enemies:1..12, difficulty:0|1|2, scoreLimit}` (`scoreLimit: Infinity` = endless skirmish, ended from the pause menu). Debug: `autoplay`, `god`, `timeScale`.
 - Fleet opts: `{player:[classId…], allies:[…], enemy:[…], difficulty:0|1|2}`. Same role ids on all sides; the enemy side is mapped to Dominion hulls/names with a stat tilt (`fleet.js`, ship spawn: hull ×1.05, shield ×0.85, torpedo ×1.08; global pacing ×1.7 HP). Debug: `autoplay`, `timeScale`, `warmup`, `zoom`, `yaw`, `pitch`, `camTeam`, `quality`, `noAutoQuality`, `debug` (exposes `window.__sfcFleet = {cam, ships, sel, gq, quality}`).
 - Menu also needs `CAMPAIGN[i] = {name, brief, act, place}`, `MAPS[i] = {id, name}`, `SHIP_TYPES[i] = {id, name, role, cost, desc}`.
 

@@ -25,6 +25,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 
 ## Recent (2026-11-17, Claude review)
 - Text-size slider fix (`63f4b81`, by another agent) re-checked by Claude: `menu.html?path=SETTINGS&scalecheck=settings`, `path=SKIRMISH,DEPLOY&scalecheck=fps&quit`, `path=FLEET,ENGAGE&scalecheck=fleet&quit` all `SCALE … 160 ui 1.6 stored 1.6`, `err none`. Code correct (label on input, apply+save on change, fleet keys ignored while menu open, FPS overlay click only resumes on the button).
+- Text-size code merged into `src/text-scale.js` (was copied in main/fps/fleet); arc-grenade stun keeps the longer stun (`Math.max`); **endless skirmish**: Skirmish setup has an "Infinite" checkbox → `scoreLimit: Infinity` (objective reads "no score limit", quit from the pause menu); `test/fps.html?shot&map=deck&sl=inf`.
 - Audit follow-ups done: unused metalness maps removed (10 files, -0.9 MB, LICENSE updated); height maps load only when the mission starts on high quality (`loadThemeMaterials(..., {disp})`); `fps.js` passes `quality: qName`; `fps-world.js` header updated.
 
 ## Rules that matter (single source: `CLAUDE.md` imports this file)
