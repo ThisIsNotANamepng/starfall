@@ -23,4 +23,5 @@
 | world-realism | Sonnet | `src/fps-world.js`, `test/vis.html`, `src/fps-post.js` | started |
 
 ## Log (coordinator; newest first)
-- 2026-11-17 15:40 — branch + interface stub + this journal; 2 Sonnet agents launched.
+- 2026-11-17 15:45 — 2 Sonnet agents running (materials, world-realism). Shared brief = Earth-rewrite brief with: branch realism, assets CC0 under assets/ only, headless ONE at a time with `nice -n 10`. If this session dies: check each agent journal status line + `git log realism`; relaunch unfinished stream with the task text in this file's Streams table.
+- 2026-11-17 15:40 — branch + interface stub (`e609603`) + this journal.
