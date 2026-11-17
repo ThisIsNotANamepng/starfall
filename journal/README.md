@@ -1,3 +1,5 @@
+> **HISTORY (reference only).** Current state and todos: `AGENTS.md`. Read this only for the details of past work.
+
 # Journal — "Earth" rewrite (started 2026-11-17)
 
 **If you are a new session picking this up (e.g. after a usage-limit cut-off), read in this order:**

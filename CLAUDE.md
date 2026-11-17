@@ -3,7 +3,7 @@
 Browser game, original sci-fi universe, 2190s CE: the **United Earth Navy (UEN)** against the invading alien **Vharek Dominion** (design source of truth: `story/EARTH.md`; internal ids still say `concord` = UEN, team 0). Three modes behind one menu:
 FPS **Campaign** (24 story missions with between-mission story scenes and a two-way finale choice), FPS **Skirmish** (team deathmatch with CPU allies/enemies), and **Fleet Command** (real-time-with-pause starship tactics).
 
-**Keep this file updated whenever you add a module, change a contract below, or learn a gotcha.**
+**Keep this file updated whenever you add a module, change a contract below, or learn a gotcha.** Current state and the todo queue live in `AGENTS.md`, not here.
 
 ## Run / test
 - Play: `./run.sh` (serves the folder on http://127.0.0.1:8137 and opens the browser). ES modules do **not** load from `file://`; index.html shows a notice if opened directly.
@@ -15,6 +15,7 @@ FPS **Campaign** (24 story missions with between-mission story scenes and a two-
   - `test/menu.html?ls=sfcUnlocked2:24&path=CODEX,Scene 10&space=3` seeds localStorage, opens a story scene and advances 3 lines; `path=CAMPAIGN,24. Set` shows the finale choice. `test/fps.html?levels=23&variant=take` autoplays the alternate finale.
   - `test/menu.html?path=FLEET,ENGAGE` loads the real `index.html` in an iframe and clicks menu buttons whose text contains each comma-separated label; logs `MENU ... err ...`.
   - `test/fleet.html?auto&ts=400&d=1&warm=30` runs a whole CPU-vs-CPU fleet battle (headless: big fleets log `battle over` but exhaust the virtual-time budget before the 1.2 s end timer, so no `RESOLVED`; use `&fleet=frigate&d=0` with budget 600000 to check the end/cleanup path); `?input=quit` runs a synthetic input test.
+  - Fleet: `test/fleet-systems.html` (10 integration checks, prints `SYSTEMS PASS 10`), `test/fleet-shot.html?id=<class>&team=0|1&d=<zoom>&yaw=&pitch=&q=` (hull close-ups; set `cam.gx/gz/gd` — `cam.x/z/d` are smoothed), `test/balance.sh "0 1 2" N` (mirrored CPU battles; 2026-11-17: Cadet 9/10, Officer 5/10, Admiral 1/10 player wins).
   - `test/fps.html?levels=0,1&ts=4` autoplays campaign levels; `?sk=<mapId>` a skirmish; `?shot&level=N` / `?shot&map=<id>` just runs for a screenshot.
   - Always Read a screenshot after visual changes. Headless = software rendering: real-GPU fps and audio can't be verified there.
 
@@ -105,24 +106,6 @@ Say plainly in your report what you could not verify (real-GPU fps, audio, mouse
 - **Performance target**: laptop with Intel Iris Xe + RTX 3050 Ti on a 4K panel. Renderers use `powerPreference:'high-performance'` and cap internal resolution (~1600×900 worth of pixels, CSS-upscaled). Pool projectiles/particles, instance/merge static geometry, few dynamic lights, avoid shadows and post-processing outside the quality levels: both fleet and FPS keep them behind `sfcQuality` tiers with automatic step-down, and the lowest tier stays forward-only.
 - Fleet key quirks: A/S are attack-move/stop when ships are selected and pan only with nothing selected; Shift+N assigns control groups too (browsers eat Ctrl+1–8).
 
-## Roadmap / work in flight (update or delete entries as they land)
-1. ~~FPS graphics realism pass~~ — landed (`25b9050`).
-2. ~~Fleet hardware expansion~~ — landed (10 classes/side, armor, rail/missile/flak/mine/ew/boarding, abilities mines/blackout/driver/board). Tests: `test/fleet-systems.html` (10 integration checks, prints `SYSTEMS PASS 10`), `test/fleet-shot.html?id=<class>&team=0|1&d=<zoom>&yaw=&pitch=&q=` (hull close-ups; set `cam.gx/gz/gd` — `cam.x/z/d` are smoothed), `test/balance.sh "0 1 2" N` (mirrored CPU battles, ~7 s each — run in background). Balance 2026-11-17 (10 runs each, 10-class mirror): Cadet 9/10, Officer 5/10, Admiral 1/10 player wins.
-3. ~~Campaign integration~~ — landed: 24 missions from `story/campaign.js`, purpose-built layouts, new mechanics/themes.
-4. ~~New infantry weapons and enemies~~ — landed.
-5. ~~Earth rewrite~~ — landed 2026-11-17 (branch `earth` merged): UEN vs alien Vharek, navy/gold, CC0 glTF + procedural humans with faces, organic aliens, Atlas `frame` robots (HOB) with robot rules, Earth/Skyhook/Luna themes, fleet navy/gold. Plan, per-stream logs and review notes: `journal/` (`journal/README.md` first); design: `story/EARTH.md`.
-6. **Future (user request): photorealistic people** — revisit after the CC0 glTF/procedural human pass (realistic faces, sculpted/scanned models, mocap-quality animation).
-7. **Next**: human playtest (feel, balance, mission length 12–20 min target, real-GPU fps); hook-axe door prying; plainer hulls (missile frigates) could use more detail.
-- Naming note: the cruiser class "Reaver" was flagged by both writers as also a faction name in *Firefly*; kept as an ordinary English word unless the user asks to rename.
-
-## Working with several agents at once
-- File ownership so far: one agent on `src/fps*.js`, one on `src/fleet*.js`; the menu (`index.html`, `src/main.js`), `src/lore.js`, `story/` and this guide belong to the coordinating session. Edit this guide with small targeted changes to your own section — others edit it concurrently.
-- Commit with `git add <specific paths>`, never `git add -A`: other agents usually have uncommitted work in the tree.
-- A static server may already be running on port 8124 (project root). Reuse it; don't kill servers you didn't start.
-
-## Status / known gaps
-- 2026-11-17 (branch `story-delivery`): story scenes with portraits after every mission, finale choice with two endings, comms log in pause, length-scaled radio, continuity/readability pass over campaign + codex (codex spoiler gating).
-- 2026-11-17 (Earth rewrite, merged to `main`): full regression by the coordinator — all 24 missions + the take finale + all 6 skirmish maps autoplay to `{"won":true}` with `rootChildren 0` and no PAGEERR/WARN (god, ts=60, q=low, run one at a time); menu paths CAMPAIGN / CODEX / scene / finale choice / SKIRMISH,DEPLOY / FLEET,ENGAGE / SETTINGS `err none`; fleet `SYSTEMS PASS 10` and 1v1 autoplay RESOLVED rootChildren 0; `npm test` (incl. missing-human-asset fallback). Bug found and fixed by the regression: boss stages took any alive actor of the boss kind, so Black Helm could turn ally Warden Vrax into Marshal Mor (now team 1 only).
-- Earlier state (2026-11-17, before the Earth rewrite): 24-mission campaign, 6 skirmish maps, 12 weapons + 3 grenades, 11 enemy kinds, 13 themes; fleet with 10 classes per side. Full regression by the coordinator: all 24 missions and all 6 skirmish maps autoplay to `{"won":true}` with `rootChildren 0` and no console errors (`god`, ts=60, q=low); menu paths CAMPAIGN / CODEX / SKIRMISH,DEPLOY / FLEET,ENGAGE give `err none`; `selfCheck` clean; fleet `SYSTEMS PASS 10`.
-- The user played an earlier build on the target machine and called it "pretty good".
-- Never verified (needs a human): pointer-lock mouse feel, real-GPU frame rate at each quality level (incl. the heavier Earth/Andes/Luna sky shaders and skinned glTF allies), how the Vharek and glTF humans read up close in play, audio by ear, difficulty balance and mission length, fleet "medium" visuals. Fleet Admiral difficulty wins only 1/10 mirrored CPU battles — may be too hard.
+## Current state, todo queue, working rules
+See **`AGENTS.md`** (kept current; read it first). History of past work streams: `journal/` (reference only, don't load by default).
+- Naming note: the cruiser class "Reaver" is also a faction name in *Firefly*; kept as an ordinary English word unless the user asks to rename.

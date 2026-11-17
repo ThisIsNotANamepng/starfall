@@ -1,3 +1,5 @@
+> **HISTORY (reference only).** Current state and todos: `AGENTS.md`. Read this only for the details of past work.
+
 # Realism pass — photo-scanned surfaces (started 2026-11-17)
 
 **New session taking over? Read:** CLAUDE.md → this file → `journal/realism-materials.md` and `journal/realism-world.md` (each agent's log) → `git log --oneline realism`.
