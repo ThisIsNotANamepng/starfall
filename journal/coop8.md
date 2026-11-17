@@ -1,6 +1,6 @@
 # Stream: coop8 — multiplayer step 4b+ (up to 8 players)
 
-Status (2026-11-17, written by the Claude Opus coordinator before a usage-limit cut-off): **IN PROGRESS**, Sonnet subagent started ~end of session.
+Status (2026-11-17, last coordinator check at ~96% of the usage limit): **IN PROGRESS**, no commits yet; uncommitted edits in the worktree (net.js, fps-net.js, more as it goes). The coordinator session may end before the agent reports — the agent keeps working; whatever it commits is on `coop8`.
 - Branch `coop8`, cut from `main` at `507c699`. Worktree: `.claude/worktrees/agent-a23226a3d2b46c196` (git worktree, locked while the agent runs; `node_modules` there is an untracked symlink to the main checkout's).
 - Ports it uses: http.server 8138, `test/slow.py` 8139.
 
@@ -25,3 +25,4 @@ Up to 8 players (host + 7) in FPS co-op (campaign mission or skirmish), still co
 - Skirmish: friends take bot slots.
 - If cheap: friends get normal ammo rules + ammo/health pickups (else leave for 4c).
 - Tests: `coop.html?friends=N` (N joiners via `net.pair()`), N=3 mixed teams campaign L0 + skirmish deck → `COOP PASS`; N=7 measurement run; regressions above; update CLAUDE.md rows + AGENTS.md (keep it compact; details go to `journal/features-2026-11-17.md`).
+- Players: any number from 2 to 8 (host + 1–7 friends), invited one at a time; 8 is only the cap (user confirmed this is the intent).
