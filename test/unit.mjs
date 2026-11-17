@@ -64,14 +64,72 @@ for (const s of SYSTEMS) {
   for (const b of v.bodies) assert.ok(PLANETS[b.k], `${s.name}: unknown planet kind ${b.k}`);
 }
 
-// Net codes (src/net.js): round trip, whitespace tolerance, and clear errors for bad / wrong-kind / damaged codes
+// Net codes (src/net.js): compact SF2 codes round-trip real-looking Chrome/Firefox SDP (host/srflx/mDNS/IPv6), clear errors for bad / wrong-kind / old / damaged codes
 { const { encodeCode, decodeCode } = await import('../src/net.js');
-  const sdp = 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\na=ice-ufrag:abcd\r\na=max-message-size:262144\r\na=candidate:1 1 tcp 1 1.2.3.4 9 typ host\r\na=candidate:2 1 udp 1 1.2.3.4 9 typ host\r\n';
-  const code = await encodeCode('O', sdp);
-  assert.match(code, /^SF1O\.[A-Za-z0-9_-]+$/);
-  const back = await decodeCode('O', ' ' + code.slice(0, 20) + '\n  ' + code.slice(20) + ' ');
-  assert.ok(back.includes('a=candidate:2 1 udp') && !back.includes(' tcp ') && !back.includes('max-message-size') && back.endsWith('\r\n'), 'slimmed SDP survives');
-  for (const [k, c, re] of [['O', '', /Paste/], ['O', 'hello', /not a Starfall code/], ['A', code, /host's code/], ['O', 'SF1A.abc', /reply code/], ['O', code.slice(0, 30), /damaged/], ['O', 'SF1O.@@@', /not a Starfall code/]])
+  const CR = s => s.trim().split('\n').map(l => l.trim()).join('\r\n') + '\r\n';
+  const chrome = CR(`v=0
+    o=- 5284149112715601929 2 IN IP4 127.0.0.1
+    s=-
+    t=0 0
+    a=group:BUNDLE 0
+    a=extmap-allow-mixed
+    a=msid-semantic: WMS
+    m=application 54400 UDP/DTLS/SCTP webrtc-datachannel
+    c=IN IP4 203.0.113.7
+    a=candidate:2846283410 1 udp 2113937151 3f2c8a6e-6b0c-4b4e-9b8e-0d1b6e6a5c11.local 54400 typ host generation 0 network-cost 999
+    a=candidate:1418493466 1 udp 2113939711 5a7c1e2d-1f3b-4c5d-8e9f-a0b1c2d3e4f5.local 54401 typ host generation 0 network-cost 999
+    a=candidate:842163049 1 udp 1677729535 203.0.113.7 54400 typ srflx raddr 0.0.0.0 rport 0 generation 0 network-cost 999
+    a=candidate:842163049 1 udp 1677729535 203.0.113.7 54400 typ srflx raddr 0.0.0.0 rport 0 generation 0 network-cost 999
+    a=candidate:3132465034 1 tcp 1518283007 3f2c8a6e-6b0c-4b4e-9b8e-0d1b6e6a5c11.local 9 typ host tcptype active generation 0 network-cost 999
+    a=ice-ufrag:gmvx
+    a=ice-pwd:B9Pbv93tSnk++3RStHv3d5Fs
+    a=ice-options:trickle
+    a=fingerprint:sha-256 16:34:CF:EB:E8:96:CB:AA:04:2E:20:B3:31:AE:79:3F:4C:6D:23:44:93:93:92:2E:71:E4:27:6D:73:28:E5:2E
+    a=setup:actpass
+    a=mid:0
+    a=sctp-port:5000
+    a=max-message-size:262144`);
+  const firefox = CR(`v=0
+    o=mozilla...THIS_IS_SDPARTA-128.0 4471231337338512455 0 IN IP4 0.0.0.0
+    s=-
+    t=0 0
+    a=sendrecv
+    a=fingerprint:sha-256 8A:1F:00:3C:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:8F:90:A1:B2:C3:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:FF
+    a=group:BUNDLE 0
+    a=ice-options:trickle
+    a=msid-semantic:WMS *
+    m=application 52011 UDP/DTLS/SCTP webrtc-datachannel
+    c=IN IP4 198.51.100.9
+    a=candidate:0 1 UDP 2122252543 9c1a5b2f-0d55-4a8e-b3f4-6c2d1e7a8b90.local 52011 typ host
+    a=candidate:3 1 UDP 2122187007 2001:db8:85a3::8a2e:370:7334 52012 typ host
+    a=candidate:4 1 UDP 2122187007 fe80::1 52013 typ host
+    a=candidate:5 1 UDP 2122187006 192.168.1.20 52014 typ host
+    a=candidate:2 1 TCP 2105524479 9c1a5b2f-0d55-4a8e-b3f4-6c2d1e7a8b90.local 9 typ host tcptype active
+    a=candidate:1 1 UDP 1686052863 198.51.100.9 52011 typ srflx raddr 192.168.1.20 rport 52014
+    a=candidate:6 1 UDP 92217087 relay.example.org 3478 typ relay raddr 198.51.100.9 rport 52011
+    a=sendrecv
+    a=end-of-candidates
+    a=ice-pwd:3a1b2c3d4e5f60718293a4b5c6d7e8f9
+    a=ice-ufrag:9f8e7d6c
+    a=mid:0
+    a=setup:active
+    a=sctp-port:5000
+    a=max-message-size:1073741823`);
+  const field = (sdp, re) => [...sdp.matchAll(re)].map(m => m[1]).join('|');
+  const cands = sdp => [...sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+ \d+ typ \w+)/gi)].map(m => m[1]);
+  for (const [name, sdp, kind, want] of [['chrome', chrome, 'O', ['3f2c8a6e-6b0c-4b4e-9b8e-0d1b6e6a5c11.local 54400 typ host', '5a7c1e2d-1f3b-4c5d-8e9f-a0b1c2d3e4f5.local 54401 typ host', '203.0.113.7 54400 typ srflx']],
+    ['firefox', firefox, 'A', ['9c1a5b2f-0d55-4a8e-b3f4-6c2d1e7a8b90.local 52011 typ host', '2001:db8:85a3::8a2e:370:7334 52012 typ host', '192.168.1.20 52014 typ host', '198.51.100.9 52011 typ srflx', 'relay.example.org 3478 typ relay']]]) {
+    const code = await encodeCode(kind, sdp), back = await decodeCode(kind, ' ' + code.slice(0, 20) + '\n  ' + code.slice(20) + ' ');
+    assert.match(code, new RegExp(`^SF2${kind}\\.[A-Za-z0-9_-]+$`)); console.log(`net code ${name}: ${code.length} chars (${sdp.length} chars of SDP)`);
+    assert.ok(code.length < 200, name + ' code too long: ' + code.length);
+    for (const re of [/a=ice-ufrag:(\S+)/g, /a=ice-pwd:(\S+)/g, /a=fingerprint:(.+)\r/g]) assert.equal(field(back, re), field(sdp, re), name + ' ' + re);
+    assert.equal(field(back, /a=setup:(\w+)/g), kind === 'O' ? 'actpass' : 'active');
+    assert.deepEqual(cands(back), want, name + ' candidates (udp only, no duplicates / link-local)');
+    assert.ok(back.startsWith('v=0\r\n') && back.endsWith('\r\n') && back.includes('m=application 9 UDP/DTLS/SCTP webrtc-datachannel') && back.includes('a=mid:0'), name + ' template');
+  }
+  const code = await encodeCode('O', chrome), flip = code.slice(0, -3) + (code.at(-3) === 'A' ? 'B' : 'A') + code.slice(-2);
+  for (const [k, c, re] of [['O', '', /Paste/], ['O', 'hello', /not a Starfall code/], ['A', code, /host's code/], ['O', 'SF2A.abc', /reply code/], ['O', code.slice(0, 30), /damaged/], ['O', flip, /damaged/],
+    ['O', 'SF2O.@@@', /not a Starfall code/], ['O', 'SF1O.abcdef', /older version/]])
     await assert.rejects(decodeCode(k, c), re);
 }
 { // in-memory peer pair: roles, delayed JSON delivery, off(), close on both sides
