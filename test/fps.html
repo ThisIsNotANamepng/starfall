@@ -24,7 +24,7 @@ if(q.has('manual')){ // no autoplay: exercise briefing card, input handlers, pau
   const pose=q.get('pose'); start(root,{...o,autoplay:true,god:true,timeScale:ts,quality,idle:q.has('idle'),pose:pose?pose.split(',').map(Number):null,weapon:q.get('w')});
 } else {
   const levels=(q.get('levels')||'0').split(',').filter(s=>s!=='').map(Number);
-  for(const l of levels){ const r=await start(root,{mode:'campaign',level:l,autoplay:true,god,timeScale:ts,quality}); console.log('RESULT campaign',l,JSON.stringify(r),'rootChildren',root.childNodes.length,'lock',!!document.pointerLockElement); }
+  for(const l of levels){ const r=await start(root,{mode:'campaign',level:l,variant:q.get('variant')||undefined,autoplay:true,god,timeScale:ts,quality}); console.log('RESULT campaign',l,JSON.stringify(r),'rootChildren',root.childNodes.length,'lock',!!document.pointerLockElement); }
   if(q.has('sk')){ const r=await start(root,{mode:'skirmish',map:q.get('sk'),allies:4,enemies:6,difficulty:1,scoreLimit:8,autoplay:true,timeScale:ts,quality}); console.log('RESULT skirmish',JSON.stringify(r),'rootChildren',root.childNodes.length); }
   console.log('ALLDONE');
 }

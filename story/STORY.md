@@ -204,14 +204,25 @@ The player character never speaks. Vale's arc is shown through how other charact
 | 288–290 | CSV Meridian built at the Calder Yards. |
 | 292 | CSV Halcyon finds the Spindle sockets and is held silent by the Ashen Vow (Warden Vrax) until her crew dies. |
 | 297 | Black Helm raid on Brask Picket; Vale survives. |
-| 301, ~40 days before mission 1 | Diadem copies the Accord Archive's Lattice corpus. |
+| 301, ~40 days before the Tessa raid | Diadem copies the Accord Archive's Lattice corpus. |
 | 301 | **Campaign.** Missions 1–2 on day 31 of the Kessar survey; Tessa raid 8 days later; war declared; Orrin about 6 weeks in; mission 11 three weeks after Orrin; Ilum about 4 months after mission 1. The Ilum Terms are signed 11 days after the Crown is set down. |
 
 ## Ending and epilogue
 
+The player chooses at the end of mission 23 (`story/interludes.js`: `INTERLUDES[22]` sets up the two orders, `CHOICE` asks, `ENDINGS.down|take` play after mission 24). Both paths keep Sool and Mor dead, Vrax tried, Marrow dismissed and the cosmic hook; they differ in what is done with the Crown and what the peace means. The synopsis, Act V summary and continuity tracker above describe the **down** path, which is the canonical ending for the codex (`The Ilum Terms`).
+
+### Ending A — "Set It Down" (obey Marrow; mission 24 as written)
+Coll asks Ruske for the order to use force on the record; he will not give it. Vale opens the cradles, MERIDIAN holds the stilling-note and is kept by the net, the Crown goes inert and the spire falls. Epilogue scene (`ENDINGS.down`, Ilum Picket, forty days later): Vrax without her helm on the picket, Marrow as a civilian with the court record, Okoye with Pylon three in tune and a beacon named for Ilyan, Annock's reading of the Vharek dead at Orrin into the record, and Thessaly hearing something far away answer the last note by counting.
+
+### Ending B — "Take It Up" (obey Ruske; `CAMPAIGN[23].variants.take`)
+Same map and fights. Vale fits Diadem's containment clamps and locks the four cradles; MERIDIAN holds a temporary *hush* (not the stilling-note) so the Crown can be moved, and comes back. The Crown is carried off on Kethra's Last and the spire, its heart removed, collapses. At Calder it sits under a committee of seven Assembly keys. Ruske wears it once, by vote, for one hour: every Dominion warship still loyal to the Archon goes still and the war ends without another shot. That is the case for it, and it works. The cost: Vrax lays down her helm because the Terms require it, not as an offer; the Ringholds sign as the forty-second people of an Accord that can now switch them off (Varn: "a seat under a sword"). Marrow is court-martialled for countermanding the Admiral on an open channel and dismissed. Ruske testifies for her, gives up command of the Crown and asks that the keys never be used again; the committee keeps them. MERIDIAN refuses to become the Crown's keeping mind and is put back under "strategic review". Vale commands the vault guard at Calder; Torv comes "to watch the people watching it". The answer from beyond the Reach hears a Crown that is kept and ready, and it is counting toward whoever holds it.
+
+Neither ending is a cartoon. Ruske's argument (someone will gather the twelve again; better a vote than a grievance) is seeded in interludes after missions 4, 6, 11, 18, 20, 22 and 23; Marrow's and Thessaly's (the Makers' only pride was not using it) in those after 11, 15, 16, 20, 22 and 23. Sool's and Mor's reasoning gets its own scenes after missions 5, 12, 14 and 19.
+
+### Notes common to the down path
 The ending is a public act with a known cost, not a victory celebration.
 - Sool dies believing nobody grieved his people properly. Vrax counts him, which is what he wanted.
-- MERIDIAN holds the note. Her last log asks the crew to "name something small after Ensign Ilyan" and "keep Pylon three in tune".
+- MERIDIAN holds the note. Her last log asks the crew to "give Ensign Ilyan's name to something that stays where it is" and "keep Pylon three in tune".
 - Ruske's restraint matters. He could have ordered marines to fire on Concord crew, and he does not. Coll's refusal to do it without that order is equally important.
 - Vrax removes her helm before the Assembly and gives up her rank. That is the image the war ends on.
 - The Ringholds become the 42nd signatory, which redeems the forty-second line once scratched into the Accord plaque (mission 3 datapad) and the "Not all of us" scratched on the Accord Shard's glass (mission 4).
@@ -219,7 +230,7 @@ The ending is a public act with a known cost, not a victory celebration.
 
 **Hooks.**
 1. *Cosmic:* something around another dim star, beyond the Reach, answers the Crown's last note, and it is counting. There were other nets around other stars.
-2. *Political:* the Diadem cradles at Calder are still intact. Sool told the Concord that every shard is a stone from a grave, and the Assembly now has to decide whether to believe him.
+2. *Political:* the full Diadem cradles at Calder (the Tessa annex holds only a prototype pair) are still intact. Sool told the Concord that every shard is a stone from a grave, and the Assembly now has to decide whether to believe him.
 
 ## New content introduced (for the engine team)
 

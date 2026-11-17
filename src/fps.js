@@ -77,11 +77,14 @@ const CSS = `
 .sfc .ov .acc{color:#ff5a1f;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
 .sfc .ov button{display:block;width:100%;font:inherit;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#f2f2f2;background:transparent;border:1px solid rgba(255,255,255,.16);padding:13px 18px;margin:8px 0 0;cursor:pointer;text-align:left}.sfc .ov button:hover{border-color:#ff5a1f;color:#ff5a1f}
 .sfc .ov.bad h1{color:#ff3b30}
+.sfc .ov .clog{max-height:30vh;overflow:auto;font-size:13px;line-height:1.45;color:#c8c8c8;border-top:1px solid rgba(255,255,255,.16);margin-top:6px}.sfc .ov .clog div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}.sfc .ov .clog b{color:#8a8a8a;font-size:10px;letter-spacing:.2em;font-weight:500;margin-right:6px}
 .sfc .ov .qrow{display:flex;gap:8px}.sfc .ov .qrow button{text-align:center}.sfc .ov .qrow button.on{border-color:#ff5a1f;color:#ff5a1f}`;
 
 function run(root, opts, resolve) {
   const skirmish = opts.mode === 'skirmish';
-  const def = opts.testDef || (skirmish ? (MAP_DEFS.find(m => m.id === opts.map) || MAP_DEFS[0]) : CAMPAIGN_DEFS[clamp(opts.level | 0, 0, CAMPAIGN_DEFS.length - 1)]);
+  const base = opts.testDef || (skirmish ? (MAP_DEFS.find(m => m.id === opts.map) || MAP_DEFS[0]) : CAMPAIGN_DEFS[clamp(opts.level | 0, 0, CAMPAIGN_DEFS.length - 1)]);
+  const vr = !skirmish && opts.variant && base.variants && base.variants[opts.variant]; // finale choice: same layout and stage mechanics, new words
+  const def = vr ? { ...base, ...vr, stages: base.stages.map((s, j) => ({ ...s, ...(vr.stages && vr.stages[j]) })) } : base;
   const auto = !!opts.autoplay || /[?&]bot\b/.test(location.search), tscale = Math.max(1, opts.timeScale | 0);
   const L = opts.testLevel || buildLevel(def, skirmish), W = L.w, H = L.h;
   const dlev = skirmish ? [0, .5, 1][clamp(opts.difficulty ?? 1, 0, 2)] : clamp((def.index || 0) / Math.max(1, CAMPAIGN_DEFS.length - 1), 0, 1);
@@ -259,7 +262,7 @@ function run(root, opts, resolve) {
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
   let swingT = 0, mouse0 = false, pressed = false, aiming = false, onGround = true, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, lastLog = 0, failT = 0, failWhy = '', ventT = 0;
   let nearLimpet = null, stageI = -1, stage = null, st = {}, reachAt = null, objText = '', nearCon = null, nearPad = null;
-  const radioQ = []; let radioT = 0; const radioEls = [], feedEls = [];
+  const radioQ = [], comms = []; let radioT = 0; const radioEls = [], feedEls = [];
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), vO = new THREE.Vector3(), vD = new THREE.Vector3(), vM = new THREE.Vector3(), vE = new THREE.Vector3();
 
   function sfx(name, pos, vol = 1) {
@@ -784,7 +787,7 @@ function run(root, opts, resolve) {
     if (tscale < 3 && (ventT -= dt) <= 0) { ventT = .09; for (const v of world.vents) if (Math.random() < .5 && Math.abs(v.x - P.pos.x) + Math.abs(v.z - P.pos.z) < 26) fx.smoke(v.x, .12, v.z, v.nx * .5 + (Math.random() - .5) * .2, .7 + Math.random() * .4, v.nz * .5 + (Math.random() - .5) * .2, 1.5 + Math.random(), .55, .11, 0xb4bcc4); }
     for (const p of pickups) { if (p.on) { p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .9 + Math.sin(time * 2 + p.x) * .08; } else if ((p.t -= dt) <= 0 && !p.temp) { p.on = true; p.mesh.visible = true; } }
     missionTick(dt);
-    if (radioQ.length && (radioT -= dt) <= 0) { const [who, text] = radioQ.shift(), d = document.createElement('div'); if (/VRAX|SOOL/.test(who)) d.className = 'foe'; d.innerHTML = `<b>${esc(who)}</b>${esc(text)}`; el.radio.append(d); radioEls.push({ d, t: time + 7 }); radioT = 3; sfx('radio'); if (radioEls.length > 3) radioEls.shift().d.remove(); }
+    if (radioQ.length && (radioT -= dt) <= 0) { const [who, text] = radioQ.shift(), d = document.createElement('div'); if (/VRAX|SOOL/.test(who)) d.className = 'foe'; d.innerHTML = `<b>${esc(who)}</b>${esc(text)}`; el.radio.append(d); radioEls.push({ d, t: time + 4 + text.length * .045 }); radioT = 1.5 + text.length * .02; comms.push([who, text]); sfx('radio'); if (radioEls.length > 3) radioEls.shift().d.remove(); }
     recoil *= Math.exp(-9 * dt); vmKick *= Math.exp(-13 * dt); shake *= Math.exp(-7 * dt); dmgFlash *= Math.exp(-2.5 * dt);
     if (auto && time > (opts.maxTime || 900)) { log('autoplay timeout', objText, 'near', nearCon && nearCon.label, 'path', P.ai.path && P.ai.path.length, 'target', P.ai.target && P.ai.target.name); finish(false, 'autoplay timeout'); }
     if (auto && time - lastLog > 10) { lastLog = time; let a0 = 0, a1 = 0; for (const a of actors) if (a.alive) a.team ? a1++ : a0++;
@@ -867,7 +870,7 @@ function run(root, opts, resolve) {
   function showOv(html, cls = '') { ov.className = 'ov ' + cls; ov.innerHTML = html; ov.style.display = 'flex'; }
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
-    if (p) { showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button><p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div></div>`); ov.style.cursor = 'default'; }
+    if (p) { showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div></div>`); ov.style.cursor = 'default'; }
     else ov.style.display = 'none';
   }
   function finish(won, why) {

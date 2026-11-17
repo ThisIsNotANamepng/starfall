@@ -2,6 +2,13 @@
 
 Read this together with `CLAUDE.md` (the codebase guide). This file is the running "where are we, what's next" log for whoever (human, Claude, Codex) picks the work up. Newest entry first; keep it short.
 
+## 2026-11-17 afternoon — coordinator: story delivery (branch `story-delivery`)
+
+- User asked to write the story into the game more (scenes with portraits, real finale choice, readability). Opus writer agent wrote `story/interludes.js` (19-speaker CAST, 23 scenes, CHOICE, two ENDINGS) + `variants.take` for mission 24; Sonnet auditor listed 40 continuity/readability issues; Sonnet fixer applied them to campaign.js/codex.js/STORY.md (mechanics unchanged, verified by diffing stage signatures).
+- Coordinator: `src/portraits.js`, menu flow (`launch`/`choose`/`interlude` in main.js), variant merge + comms log + length-scaled radio in fps.js, unit checks.
+- Gotcha hit: a static import of a not-yet-written story file blanked the menu for the user → story scenes are now imported lazily.
+- Next: user playtest of scene pacing/readability; skipped audit item: Torv/Vrax as M23 arena allies (conflicts with scene 22).
+
 ## 2026-11-17 ~11:30 — coordinator (Claude Opus 5.5): expansion landed, merged to main
 
 - Four Sonnet 5.5 agents finished (fleet: already complete in WIP, verified; visuals: 4 themes, 6 enemy models, props, 7 viewmodels, fx, sounds; levels: 24 room-graph layouts + 3 new arenas, selfCheck; engine: full stage vocabulary, stealth, oxygen, defend/limpets, escort VIP, 12 weapons + 3 grenades, damage rules). Each was reviewed (screenshots read, checks re-run) and committed separately.

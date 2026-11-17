@@ -1,0 +1,6 @@
+<!doctype html><body style="background:#000;color:#ccc;font:12px sans-serif;display:flex;flex-wrap:wrap;gap:10px;margin:10px">
+<script type="module">
+import { CAST } from '../story/interludes.js'; import { portrait } from '../src/portraits.js';
+for (const k in CAST) document.body.insertAdjacentHTML('beforeend', `<figure style="margin:0;width:180px">${portrait(k, CAST).replace('<svg', '<svg width="180" height="225"')}<figcaption>${k}</figcaption></figure>`);
+console.log('PORTRAITS', Object.keys(CAST).length);
+</script>

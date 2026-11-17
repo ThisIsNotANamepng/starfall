@@ -3,6 +3,7 @@
 <script>
 const q=new URLSearchParams(location.search),path=(q.get('path')||'').split(',').filter(Boolean),f=document.getElementById('f');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+for(const kv of (q.get('ls')||'').split(',').filter(Boolean)){const[k,v]=kv.split(':');localStorage[k]=v} // e.g. ls=sfcUnlocked2:24,sfcEnding:take
 f.onload=async()=>{const w=f.contentWindow,d=f.contentDocument;
   w.addEventListener('error',e=>console.log('PAGEERR',e.message,e.filename,e.lineno));
   w.addEventListener('unhandledrejection',e=>console.log('REJECT',e.reason&&e.reason.stack||e.reason));
@@ -11,6 +12,7 @@ f.onload=async()=>{const w=f.contentWindow,d=f.contentDocument;
     console.log('click',label,!!b,b&&b.disabled);
     if(!b||b.disabled){console.log('PAGEERR','Menu option unavailable:',label);return}
     b.click();await sleep(1500)}
+  for(let i=+(q.get('space')||0);i--;){w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'Space'}));await sleep(150)} // advance story-scene lines
   if(q.has('range')){const r=d.querySelector('input[type=range]');r.value=q.get('range');r.dispatchEvent(new Event('input'));await sleep(300);console.log('UI',getComputedStyle(d.documentElement).getPropertyValue('--ui'));for(const label of (q.get('then')||'').split(',').filter(Boolean)){const b=[...d.querySelectorAll('#menu button')].find(b=>b.textContent.includes(label));b&&b.click();await sleep(1500)}}
   const title=d.querySelector('#menu h2')?.textContent;
   if(d.getElementById('menu').style.display!=='none'){

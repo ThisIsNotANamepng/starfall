@@ -1,19 +1,27 @@
 // Menu shell: picks a mode, hands a full-screen root to src/fps.js or src/fleet.js, returns to menu when it resolves.
 import { CODEX, ACTS } from './lore.js';
+// Story scenes load lazily: a missing or broken story/interludes.js must never take the menu down with it.
+let CAST = {}, INTERLUDES = [], CHOICE = null, ENDINGS = {};
+import('../story/interludes.js').then(m => ({ CAST, INTERLUDES, CHOICE, ENDINGS } = m), e => console.warn('[menu] story scenes unavailable:', e.message));
+import { portrait } from './portraits.js';
 const menu = document.getElementById('menu'), game = document.getElementById('game');
 const save = {
   get unlocked() { try { return +localStorage.sfcUnlocked2 /* 24-mission campaign; old key held 12-mission progress */ || 0 } catch { return 0 } },
   set unlocked(v) { try { localStorage.sfcUnlocked2 = v } catch {} },
   get textScale() { try { return Math.min(1.6, Math.max(.8, +localStorage.sfcTextScale || 1)) } catch { return 1 } },
   set textScale(v) { try { localStorage.sfcTextScale = v } catch {} },
+  get ending() { try { return localStorage.sfcEnding || '' } catch { return '' } },
+  set ending(v) { try { localStorage.sfcEnding = v } catch {} },
 };
+let keyFn = null; // the interlude's key handler; cleared whenever another screen is drawn
+addEventListener('keydown', e => keyFn?.(e));
 const applyTextScale = v => document.documentElement.style.setProperty('--ui', v);
 applyTextScale(save.textScale);
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
 const DIFF = '<option value=0>Cadet<option value=1 selected>Officer<option value=2>Admiral';
 
 function screen(title, build) {
-  menu.replaceChildren(h(`<h2>${title}</h2>`));
+  keyFn = null; menu.replaceChildren(h(`<h2>${title}</h2>`));
   const p = h('<div class=panel></div>'); menu.append(p); build(p);
   if (title) { const b = h('<button>← Back</button>'); b.onclick = home; p.append(b) }
   p.querySelector('button')?.focus();
@@ -40,6 +48,7 @@ async function play(file, opts, after) {
 }
 
 function home() {
+  keyFn = null;
   menu.replaceChildren(h('<h1>STARFALL<small><b>CONCORD</b> · SURVEY FLEET · CSV MERIDIAN</small></h1>'));
   const p = h('<div class=panel></div>'); menu.append(p);
   btn(p, 'CAMPAIGN', 'First-person story missions against the Vharek Dominion', campaign);
@@ -55,11 +64,56 @@ async function campaign() {
   const { CAMPAIGN } = await import('./fps.js');
   screen('CAMPAIGN', p => CAMPAIGN.forEach((m, i) => {
     if (m.act != null && m.act !== CAMPAIGN[i - 1]?.act) p.append(h(`<h3>${ACTS[m.act]}</h3>`));
-    btn(p, `${i + 1}. ${m.name}${m.place ? ` <small>${m.place}</small>` : ''}`, m.brief, () => play('./fps.js', { mode: 'campaign', level: i }, r => {
-      if (r.won) save.unlocked = Math.max(save.unlocked, i + 1);
-      campaign();
-    }), i > save.unlocked);
+    btn(p, `${i + 1}. ${m.name}${m.place ? ` <small>${m.place}</small>` : ''}`, m.brief, () => launch(CAMPAIGN, i), i > save.unlocked);
   }));
+}
+
+// Win → story scene → next mission. The finale always asks the choice first; its epilogue depends on the answer.
+function launch(C, i, variant) {
+  const last = i === C.length - 1;
+  if (last && !variant && CHOICE) return choose(C, i);
+  return play('./fps.js', { mode: 'campaign', level: i, variant }, r => {
+    if (!r.won) return campaign();
+    save.unlocked = Math.max(save.unlocked, i + 1);
+    const sc = last ? ENDINGS[variant] : INTERLUDES[i]; // undefined when scenes failed to load → straight back to the list
+    if (!sc) return campaign();
+    interlude(sc, p => {
+      if (last) btn(p, 'CAMPAIGN COMPLETE', variant === 'take' ? 'You took it up. Play the finale again to set it down.' : 'You set it down. Play the finale again to take it up.', campaign);
+      else btn(p, `CONTINUE — ${i + 2}. ${C[i + 1].name}`, C[i + 1].place, () => launch(C, i + 1));
+      btn(p, 'CAMPAIGN MENU', '', campaign);
+    });
+  });
+}
+
+function choose(C, i) {
+  screen('', p => {
+    p.before(h(`<div class=scene><h3>${ACTS[C[i].act]} · MISSION ${i + 1}</h3><p class=line>${CHOICE.prompt}</p></div>`));
+    for (const o of CHOICE.options) btn(p, o.label, o.sub, () => { save.ending = o.id; return launch(C, i, o.id); });
+    btn(p, '← Back', '', campaign);
+  });
+}
+
+// One scene: portraits of everyone who speaks, one line at a time. Click / Space / Enter advances, Esc skips to the end.
+function interlude(sc, end) {
+  const who = [...new Set(sc.lines.map(l => l[0]))];
+  menu.replaceChildren(h(`<div class=scene><h3>${sc.place}${sc.time ? ' · ' + sc.time : ''}</h3><h2>${sc.title}</h2>
+<div class=cast>${who.map(k => `<figure data-k="${k}">${portrait(k, CAST)}<figcaption>${CAST[k]?.name || k}</figcaption></figure>`).join('')}</div>
+<div class=say><b></b><span class=role></span><p></p><i></i><small>CLICK OR SPACE — CONTINUE · ESC — SKIP</small></div></div>`));
+  const box = menu.querySelector('.say'), figs = [...menu.querySelectorAll('figure')];
+  let n = -1;
+  const step = () => {
+    if (++n >= sc.lines.length) {
+      keyFn = null; box.onclick = null; box.querySelector('small').remove(); figs.forEach(f => f.classList.remove('on'));
+      const p = h('<div class=panel></div>'); menu.append(p); end(p); p.querySelector('button')?.focus(); return;
+    }
+    const [k, text, dir] = sc.lines[n];
+    figs.forEach(f => f.classList.toggle('on', f.dataset.k === k));
+    box.querySelector('b').textContent = CAST[k]?.name || k; box.querySelector('.role').textContent = CAST[k]?.role || '';
+    box.querySelector('p').textContent = text; box.querySelector('i').textContent = dir || '';
+  };
+  box.onclick = step;
+  keyFn = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); step(); } else if (e.code === 'Escape') { n = sc.lines.length - 1; step(); } };
+  step();
 }
 
 function settings() {
@@ -73,9 +127,11 @@ function settings() {
 
 function codex() {
   screen('CODEX', p => {
-    const open = CODEX.filter(c => c.after == null || save.unlocked > c.after);
+    const open = CODEX.filter(c => (c.after == null || save.unlocked > c.after) && (!c.ending || c.ending === save.ending)); // `ending`: entry belongs to one finale
     open.forEach(c => p.append(h(`<details><summary>${c.title}</summary><p>${c.text}</p></details>`)));
-    if (open.length < CODEX.length) p.append(h(`<label>${CODEX.length - open.length} entries locked — advance the campaign</label>`));
+    if (open.length < CODEX.filter(c => !c.ending || c.ending === save.ending).length) p.append(h(`<label>${CODEX.filter(c => !c.ending || c.ending === save.ending).length - open.length} entries locked — advance the campaign</label>`));
+    INTERLUDES.forEach((sc, i) => { if (sc && save.unlocked > i) btn(p, `Scene ${i + 1}: ${sc.title}`, sc.place, () => interlude(sc, q => btn(q, '← Back', '', codex))); });
+    if (save.ending && ENDINGS[save.ending] && save.unlocked >= INTERLUDES.length) btn(p, `Epilogue: ${ENDINGS[save.ending].title}`, ENDINGS[save.ending].place, () => interlude(ENDINGS[save.ending], q => btn(q, '← Back', '', codex)));
   });
 }
 

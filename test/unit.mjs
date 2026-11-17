@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { selfCheck as levels } from '../src/fps-levels.js';
 import { selfCheck as arsenal } from '../story/arsenal-data.js';
 import { WEAPONS, KINDS, damageParts } from '../src/fps-arsenal.js';
+import { CAMPAIGN } from '../story/campaign.js';
+import { CAST, INTERLUDES, CHOICE, ENDINGS } from '../story/interludes.js';
+import { portrait } from '../src/portraits.js';
 
 const L = levels();
 assert.equal(L.missions, 24); assert.equal(L.maps, 6); assert.equal(L.distinctLayouts, 30);
@@ -15,4 +18,16 @@ assert.ok(hit('rifle', 'walker') >= rifle * .25 - 1e-9, '25% of a hit always get
 assert.ok(hit('coil', 'walker') > hit('rifle', 'walker'), 'coil ignores armor');
 assert.equal(hit('rifle', 'walker', true), rifle * 2, 'walker rear vent takes double and skips armor');
 assert.equal(damageParts(10, { shield: 100 }, { shieldMult: 2 }).shield, 20, 'shield takes shieldMult x the hit');
+// Story delivery: every speaker has a portrait entry, one scene per mission, finale variants line up with the original stages.
+const barks = m => [m.intro, ...m.stages.flatMap(s => [s.start, s.each, s.done, ...(s.phases || []).map(p => p.say)])].flat().filter(Boolean);
+const speakers = new Set([...CAMPAIGN.flatMap(barks), ...INTERLUDES.filter(Boolean).flatMap(s => s.lines), ...Object.values(ENDINGS).flatMap(s => s.lines)].map(l => l[0]));
+for (const k of speakers) { assert.ok(CAST[k], 'no CAST entry for speaker ' + k); assert.match(portrait(k, CAST), /^<svg/); }
+assert.equal(INTERLUDES.length, CAMPAIGN.length); assert.equal(INTERLUDES.at(-1), null);
+for (const o of CHOICE.options) assert.ok(ENDINGS[o.id], 'no epilogue for choice ' + o.id);
+const fin = CAMPAIGN.at(-1);
+for (const [id, v] of Object.entries(fin.variants || {})) {
+  assert.equal(v.stages.length, fin.stages.length, id + ': stage count');
+  v.stages.forEach((s, j) => { if (s.each) assert.equal(s.each.length, fin.stages[j].each.length, `${id} stage ${j}: each count`); });
+  if (v.pads) assert.equal(v.pads.length, fin.pads.length, id + ': pad count');
+}
 console.log('unit ok', JSON.stringify(L));

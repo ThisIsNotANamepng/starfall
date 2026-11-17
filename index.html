@@ -41,6 +41,21 @@
   #game .sfc .pan,#game .sfc .radio,#game .sfc .feed,#game .sfc .prompt,#game .sfc .timer,#game .sfc .score,#game .sfc .boss,#game .sfc .ov .card,
   #game .sfc .pn:not(.mini),#game .sfc .pause,#game .sfc .log,#game .sfc .hint,#game .sfc .modal{zoom:var(--ui)}
   input[type=range]{width:220px;accent-color:var(--accent)}
+  /* story interludes (src/main.js interlude/choose) */
+  .scene{width:min(900px,calc(84vw / var(--ui)))}
+  .scene h2{margin:6px 0 18px}
+  .scene .cast{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  .scene h3{text-transform:uppercase}
+  .scene figure{margin:0;width:120px;opacity:.38;transition:opacity .2s;border-top:2px solid transparent}
+  .scene figure.on{opacity:1;border-top-color:var(--accent)}
+  .scene figure svg{display:block;width:120px;height:150px}
+  .scene figcaption{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:6px;line-height:1.3}
+  .scene .say{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 4px;cursor:pointer;min-height:120px}
+  .scene .say b{letter-spacing:.22em;text-transform:uppercase;font-weight:400;font-size:13px}
+  .scene .say .role{color:var(--dim);font-size:12px;margin-left:12px}
+  .scene .say p,.scene .line{font-size:19px;line-height:1.5;font-weight:300;margin:10px 0 4px;max-width:760px}
+  .scene .say i{display:block;color:var(--dim);font-size:13px}
+  .scene .say small{display:block;margin-top:12px;color:var(--accent);font:11px ui-monospace,monospace;letter-spacing:.2em}
   #err{color:#ff3b30;white-space:pre-wrap;max-width:900px;font:12px ui-monospace,monospace}
   #tele{position:fixed;left:8vw;right:8vw;bottom:3vh;display:flex;justify-content:space-between;color:var(--dim);font:11px ui-monospace,monospace;letter-spacing:.2em;pointer-events:none}
 </style>
