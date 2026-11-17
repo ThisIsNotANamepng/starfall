@@ -5,7 +5,7 @@ let CAST = {}, INTERLUDES = [], CHOICE = null, ENDINGS = {};
 import('../story/interludes.js').then(m => ({ CAST, INTERLUDES, CHOICE, ENDINGS } = m), e => console.warn('[menu] story scenes unavailable:', e.message));
 import { portrait } from './portraits.js';
 import { campaignMap } from './campaign-map.js';
-import { textScale, setTextScale, textSlider, bindTextSlider } from './text-scale.js';
+import { uiScale, uiSlider, bindUiSlider } from './text-scale.js';
 const menu = document.getElementById('menu'), game = document.getElementById('game');
 const save = {
   get unlocked() { try { return +localStorage.sfcUnlocked2 /* 24-mission campaign; old key held 12-mission progress */ || 0 } catch { return 0 } },
@@ -15,7 +15,7 @@ const save = {
 };
 let keyFn = null; // the interlude's key handler; cleared whenever another screen is drawn
 addEventListener('keydown', e => keyFn?.(e));
-setTextScale(textScale());
+document.documentElement.style.setProperty('--ui', uiScale()); // apply without saving (a defaulted size is not a choice)
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
 const DIFF = '<option value=0>Cadet<option value=1 selected>Officer<option value=2>Admiral';
 
@@ -54,7 +54,7 @@ function home() {
   btn(p, 'SKIRMISH', 'First-person team battle with CPU squadmates and enemies', skirmish);
   btn(p, 'FLEET COMMAND', 'Command starships in tactical fleet battles', fleet);
   btn(p, 'CO-OP', 'Connect to a friend (peer to peer, copy-paste codes)', coop);
-  btn(p, 'SETTINGS', 'Text size', settings);
+  btn(p, 'SETTINGS', 'UI size', settings);
   btn(p, 'CODEX', 'Earth, the colonies, the Vharek Dominion — the world so far', codex);
   p.querySelector('button').focus();
   menu.append(h('<div id=tele><span>KESSAR DRIFT · 2190 CE</span><span>ALL SYSTEMS NOMINAL</span></div>'));
@@ -166,7 +166,7 @@ async function coop() {
 
 function settings() {
   screen('SETTINGS', p => {
-    p.append(h(`<label>Text size ${textSlider('ts')}</label>`)); bindTextSlider(p.querySelector('#ts'));
+    p.append(h(`<label>UI size ${uiSlider('ts')}</label>`)); bindUiSlider(p.querySelector('#ts'));
   });
 }
 
