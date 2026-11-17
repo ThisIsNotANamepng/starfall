@@ -9,6 +9,16 @@ import { Level, CELL, CRATE, CONSOLE } from '../src/fps-levels.js';
 import { buildWorld, makeEnv, THEMES, disposeAll } from '../src/fps-world.js';
 import { makeModels } from '../src/fps-models.js';
 import { makeFx } from '../src/fps-fx.js';
+import { loadThemeMaterials } from '../src/fps-materials.js';
+// ?mats=0 procedural only | ?mats=fake canvas-noise stand-in scans (shader path test, no assets) | ?mats=<theme key> real loader for that theme (default = the level's theme; try mats=nosuchtheme for the fallback)
+async function getMats(th) {
+  const m = q.get('mats'); if (m === '0') return null; if (m !== 'fake') return await loadThemeMaterials(m || th, { maxAniso: 8 });
+  const mk = (base, v) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${v ? 255 : 0},${v ? 255 : 0},${v ? 255 : 0},${Math.random() * .12})`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 6, 1 + Math.random() * 3); } return c; };
+  const tx = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const nrm = () => { const c = mk('#8080ff', 1), g = c.getContext('2d'); for (let i = 0; i < 1500; i++) { g.fillStyle = `rgb(${100 + Math.random() * 56 | 0},${100 + Math.random() * 56 | 0},255)`; g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 4, 2); } return c; };
+  const set = tile => ({ map: tx(mk('#999', 1), true), normalMap: tx(nrm()), roughnessMap: tx(mk('#a0a0a0', 1)), aoMap: tx(mk('#e0e0e0', 0)), displacementMap: tx(mk('#808080', 1)), tile });
+  return { wall: set(2), floor: set(1.5), ceil: set(2), crate: set(1) };
+}
 const q = new URLSearchParams(location.search), M = q.get('m') || 'env', theme = q.get('t') || 'concord', W = +q.get('w') || 1280, Hh = +q.get('h') || 720;
 window.addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno));
 window.addEventListener('unhandledrejection', e => console.log('REJECT', e.reason && e.reason.stack || e.reason));
@@ -21,8 +31,8 @@ function room(th, wc, hc) { // a test level: one indoor room, one outdoor yard, 
   L.cr(8, 6, 9, 6); L.con(5, hc - 3, 'a', 'T'); L.d(wc - 13, 7); L.set(wc - 13, 6, 1); L.walls(); L.win(0, 0, wc, 1); L.win(0, 0, 1, hc); if (!outAll) { for (let y = 3; y < 9; y++) L.set(wc - 13, y, 3); L.set(wc - 13, 9, 5); }
   L.player = { x: 4, y: 4 }; return L;
 }
-function setup(th, L) {
-  const scene = new THREE.Scene(), world = buildWorld(L, { aniso: 4 }), t = world.th; scene.add(world.group);
+async function setup(th, L) {
+  const scene = new THREE.Scene(), world = buildWorld(L, { aniso: 4, mats: await getMats(L.theme), quality: q.get('q') || 'high' }), t = world.th; await world.ready; scene.add(world.group);
   scene.fog = new THREE.FogExp2(t.fog, t.fogD); renderer.toneMappingExposure = t.expo;
   const env = makeEnv(renderer, world); scene.environment = env.texture; scene.environmentIntensity = t.env;
   const lc = new THREE.Color(t.light[0], t.light[1], t.light[2]); lc.multiplyScalar(1 / Math.max(lc.r, lc.g, lc.b));
@@ -35,12 +45,12 @@ const cam = new THREE.PerspectiveCamera(+q.get('fov') || 70, W / Hh, .08, 400); 
 async function frames(draw, n = 6) { for (let i = 0; i < n; i++) { draw(); await new Promise(r => setTimeout(r, 60)); } }
 const clock0 = 1.3; // fixed animation time for stills
 if (M === 'env') {
-  const L = room(theme, 44, 26), S = setup(theme, L); const [cx, cz, yaw, pitch] = (q.get('cam') || '6,14,-1.2,0').split(',').map(Number);
+  const L = room(theme, 44, 26), S = await setup(theme, L); const [cx, cz, yaw, pitch] = (q.get('cam') || '6,14,-1.2,0').split(',').map(Number);
   cam.position.set(cx * CELL, +q.get('cy') || 1.65, cz * CELL); cam.rotation.set(pitch, yaw, 0, 'YXZ'); S.setKey(cx * CELL, cz * CELL);
   { const lc = new THREE.Color(S.t.light[0], S.t.light[1], S.t.light[2]); lc.multiplyScalar(1 / Math.max(lc.r, lc.g, lc.b)); const fl = L.lights.map(l => ({ l, d: Math.hypot(l.x - cx, l.y - cz) })).sort((a, b) => a.d - b.d).slice(0, 3); for (const { l } of fl) { const pl = new THREE.PointLight(lc, S.t.sky ? 0 : 24 * S.t.key, 14, 1.6); pl.position.set((l.x + .5) * CELL, 3.2, (l.y + .5) * CELL); S.scene.add(pl); } }
   await frames(() => { renderer.clear(); renderer.render(S.scene, cam); });
 } else if (M === 'models' || M === 'props') {
-  const L = new Level(44, 14, theme); L.r(1, 1, 42, 12); L.walls(); const S = setup(theme, L); const mod = makeModels(); mod.setClock?.(() => clock0);
+  const L = new Level(44, 14, theme); L.r(1, 1, 42, 12); L.walls(); const S = await setup(theme, L); const mod = makeModels(); mod.setClock?.(() => clock0);
   const kinds = (q.get('kinds') || (M === 'props' ? 'air,guard,guard-dmg,limpet,frag,arcgren,smoke,pickup-health,pickup-ammo' : 'officer,trooper,brute,warden,archon,sniper,bulwark,saboteur,breacher,mite,walker,drone')).split(',');
   const ay = q.has('a') ? +q.get('a') : Math.PI - .5, wp = +q.get('w2') || 0, ents = [];
   const step = +q.get('sp') || 2.6; let x = 22 * 2 - kinds.length * step / 2 + step / 2; const z = 14;
@@ -59,7 +69,7 @@ if (M === 'env') {
   for (const [lx, lz] of [[-4, 6], [4, 6]]) { const pl = new THREE.PointLight(0xffffff, 40, 20, 1.6); pl.position.set(cx + lx, 3, z + lz); S.scene.add(pl); }
   window.__ents = ents; await frames(() => { renderer.clear(); renderer.render(S.scene, cam); }, 8);
 } else if (M === 'vm') {
-  const L = new Level(24, 14, theme); L.r(1, 1, 22, 12); L.walls(); const S = setup(theme, L), mod = makeModels(); mod.setClock?.(() => clock0);
+  const L = new Level(24, 14, theme); L.r(1, 1, 22, 12); L.walls(); const S = await setup(theme, L), mod = makeModels(); mod.setClock?.(() => clock0);
   const vs = new THREE.Scene(); vs.environment = S.scene.environment; vs.environmentIntensity = Math.max(.45, S.t.env);
   vs.add(new THREE.HemisphereLight(0xffffff, 0x334050, .7)); const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-.4, 1, .6); vs.add(sun);
   const keys = (q.get('keys') || 'sidearm,rifle,scatter,lance,launcher,carbine,marksman,lmg,coil,arc,rivet,hookaxe').split(','), cols = +q.get('cols') || 4, rows = Math.ceil(keys.length / cols), tw = W / cols, th2 = Hh / rows;
@@ -74,7 +84,7 @@ if (M === 'env') {
     renderer.setScissorTest(false); };
   await frames(draw, 8);
 } else if (M === 'fx') {
-  const L = new Level(44, 14, theme); L.r(1, 1, 42, 12); L.walls(); const S = setup(theme, L), fx = makeFx(S.scene); const mod = makeModels();
+  const L = new Level(44, 14, theme); L.r(1, 1, 42, 12); L.walls(); const S = await setup(theme, L), fx = makeFx(S.scene); const mod = makeModels();
   fx.setScale(Hh, 60); const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const e = window.__fxe = {};
   cam.fov = 70; cam.updateProjectionMatrix(); cam.position.set(45, 1.6, 22); cam.lookAt(45, 1.4, 14); S.setKey(45, 14);

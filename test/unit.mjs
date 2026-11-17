@@ -7,6 +7,9 @@ import { CAMPAIGN } from '../story/campaign.js';
 import { CAST, INTERLUDES, CHOICE, ENDINGS } from '../story/interludes.js';
 import { portrait } from '../src/portraits.js';
 import { loadHumans } from '../src/fps-humans.js';
+import fs from 'node:fs';
+import { THEME_MATS, MATERIALS } from '../src/fps-materials.js';
+import { THEMES } from '../src/fps-world.js';
 
 const L = levels();
 assert.equal(L.missions, 24); assert.equal(L.maps, 6); assert.equal(L.distinctLayouts, 30);
@@ -43,4 +46,8 @@ for (const [id, v] of Object.entries(fin.variants || {})) {
 // Missing glTF asset must fall back to procedural figures (null), never throw
 { const warn = console.warn; let said = ''; console.warn = m => { said += m; };
   assert.equal(await loadHumans('file:///missing.glb'), null, 'missing human asset → null'); console.warn = warn; assert.match(said, /WARN humans/); }
+// Photo-scan materials: every theme mapped, every id known, every file on disk
+for (const t of Object.keys(THEMES)) assert.ok(THEME_MATS[t], `THEME_MATS has no entry for theme ${t}`);
+for (const [t, s] of Object.entries(THEME_MATS)) for (const k of ['wall', 'floor', 'ceil', 'crate']) assert.ok(MATERIALS[s[k]], `THEME_MATS.${t}.${k} -> unknown material ${s[k]}`);
+for (const e of Object.values(MATERIALS)) for (const f of Object.values(e.files)) assert.ok(fs.existsSync(new URL(`../assets/materials/${e.dir}/${f}`, import.meta.url)), `missing assets/materials/${e.dir}/${f}`);
 console.log('unit ok', JSON.stringify(L));

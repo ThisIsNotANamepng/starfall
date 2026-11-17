@@ -1,3 +1,5 @@
+> **HISTORY (reference only).** Superseded by `AGENTS.md` (current state + todos). Kept for the reasoning behind past decisions.
+
 # Saltline / Starfall Concord — work journal
 
 Read this together with `CLAUDE.md` (the codebase guide). This file is the running "where are we, what's next" log for whoever (human, Claude, Codex) picks the work up. Newest entry first; keep it short.

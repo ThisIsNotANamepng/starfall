@@ -18,18 +18,18 @@ export const THEMES = {
   dark: { style: 'clean', navy: 1, glow: .5, wall: '#a5a9ae', floor: '#47494f', ceil: '#76797e', crate: '#2a406c', accent: 0xc9a227, light: [1.1, .5, .22], amb: .07, hemi: .16, key: .35, env: .22, expo: 1.15, fog: 0x050608, fogD: .03, torch: 1, neb1: [.1, .25, .6], neb2: [.5, .15, .5], planet: [.25, .5, .8] },
   tessa: { style: 'clean', navy: 1, glow: .3, wall: '#d2cbbc', floor: '#4f5359', ceil: '#a8aaa4', crate: '#2f4678', accent: 0xc9a227, light: [1.08, 1.02, .88], amb: .3, hemi: .5, key: 1.45, env: .75, expo: 1.05, fog: 0x0e1016, fogD: .012, neb1: [.05, .4, .35], neb2: [.6, .35, .1], planet: [.8, .6, .4] },
   kessar: { style: 'sand', wall: '#a88d6c', floor: '#a47c54', ceil: '#6d5a48', crate: '#6f6248', accent: 0xffb060, light: [1.2, .9, .6], amb: .3, hemi: .4, key: 3.4, env: .6, expo: .9, fog: 0xc79a78, fogD: .0042, sky: 1 },
-  foundry: { style: 'iron', wall: '#5c4c44', floor: '#352b2b', ceil: '#2f2626', crate: '#6a3a22', accent: 0xff7a18, light: [1.3, .62, .28], amb: .22, hemi: .3, key: 1.25, env: .5, expo: 1.15, fog: 0x1a0a04, fogD: .022, neb1: [.6, .2, .05], neb2: [.3, .05, .05], planet: [.6, .3, .2] },
+  foundry: { scan: { all: { chr: 1 } }, style: 'iron', wall: '#5c4c44', floor: '#352b2b', ceil: '#2f2626', crate: '#6a3a22', accent: 0xff7a18, light: [1.3, .62, .28], amb: .22, hemi: .3, key: 1.25, env: .5, expo: 1.15, fog: 0x1a0a04, fogD: .022, neb1: [.6, .2, .05], neb2: [.3, .05, .05], planet: [.6, .3, .2] },
   derelict: { style: 'clean', navy: 1, glow: .5, wall: '#8c9096', floor: '#3c4046', ceil: '#5a5d63', crate: '#263a63', accent: 0xc9a227, light: [.5, .7, 1], amb: .035, hemi: .1, key: .16, env: .14, expo: 1.2, fog: 0x020305, fogD: .042, torch: 1, neb1: [.05, .1, .3], neb2: [.2, .1, .3], planet: [.9, .85, .7] },
-  brig: { style: 'iron', wall: '#514849', floor: '#2d2728', ceil: '#2a2426', crate: '#4a2a2a', accent: 0xff3b20, light: [1.2, .52, .42], amb: .22, hemi: .32, key: 1.25, env: .5, expo: 1.15, fog: 0x140606, fogD: .02, neb1: [.5, .08, .08], neb2: [.2, .1, .4], planet: [.5, .25, .2] },
-  maw: { style: 'iron', wall: '#463e46', floor: '#28232a', ceil: '#231f25', crate: '#3a2a3e', accent: 0xd040ff, light: [1.1, .5, .85], amb: .22, hemi: .3, key: 1.25, env: .5, expo: 1.15, fog: 0x10060f, fogD: .02, trim2: 0xff3b20, neb1: [.5, .08, .08], neb2: [.3, .05, .5], planet: [.95, .9, .75] },
-  ice: { style: 'ice', wall: '#cbd7e1', floor: '#68747f', ceil: '#a9b6c2', crate: '#4d7d99', accent: 0x7fd8ff, trim2: 0xff9a40, light: [.9, 1, 1.14], amb: .34, hemi: .52, key: 1.25, env: .85, expo: 1.0, fog: 0xa9bccd, fogD: .012, skyMode: 4, outCol: [.78, .88, 1], hemiSky: 0xd6e6ff, hemiGnd: 0x8ea4bc, keyCol: 0xe4f0ff, neb1: [0, 0, 0], neb2: [0, 0, 0], planet: [.8, .85, .95] },
+  brig: { scan: { all: { chr: 1 } }, style: 'iron', wall: '#514849', floor: '#2d2728', ceil: '#2a2426', crate: '#4a2a2a', accent: 0xff3b20, light: [1.2, .52, .42], amb: .22, hemi: .32, key: 1.25, env: .5, expo: 1.15, fog: 0x140606, fogD: .02, neb1: [.5, .08, .08], neb2: [.2, .1, .4], planet: [.5, .25, .2] },
+  maw: { scan: { all: { chr: 1 }, wall: { k: 1.2, nk: .8 }, ceil: { k: 1, nk: .6 }, floor: { k: 1.4 } }, style: 'iron', wall: '#463e46', floor: '#28232a', ceil: '#231f25', crate: '#3a2a3e', accent: 0xd040ff, light: [1.1, .5, .85], amb: .22, hemi: .3, key: 1.25, env: .5, expo: 1.15, fog: 0x10060f, fogD: .02, trim2: 0xff3b20, neb1: [.5, .08, .08], neb2: [.3, .05, .5], planet: [.95, .9, .75] },
+  ice: { scan: { all: { chr: .3 }, wall: { k: .7, nk: .5, con: .4, rm: 0 } }, style: 'ice', wall: '#cbd7e1', floor: '#68747f', ceil: '#a9b6c2', crate: '#4d7d99', accent: 0x7fd8ff, trim2: 0xff9a40, light: [.9, 1, 1.14], amb: .34, hemi: .52, key: 1.25, env: .85, expo: 1.0, fog: 0xa9bccd, fogD: .012, skyMode: 4, outCol: [.78, .88, 1], hemiSky: 0xd6e6ff, hemiGnd: 0x8ea4bc, keyCol: 0xe4f0ff, neb1: [0, 0, 0], neb2: [0, 0, 0], planet: [.8, .85, .95] },
   hull: { style: 'hull', wall: '#8b939c', floor: '#a2a9b1', ceil: '#555d66', crate: '#7a6a4a', accent: 0xffb040, trim2: 0xff3b30, light: [1.1, 1.1, 1.2], amb: .18, hemi: .1, key: 4.2, env: .6, expo: .95, fog: 0x000000, fogD: .0004, sky: 2, sunY: .42, noCeil: 1, outCol: [.62, .62, .68], hemiSky: 0x8fa8ff, hemiGnd: 0x30343c, keyCol: 0xfff1de, neb1: [0, 0, 0], neb2: [0, 0, 0], planet: [.3, .52, .92] },
-  ringhold: { style: 'ring', wall: '#8c7561', floor: '#3d352e', ceil: '#4a3d33', crate: '#6b5a3a', accent: 0xffb347, trim2: 0x74d86a, light: [1.3, 1, .62], amb: .27, hemi: .36, key: 1.2, env: .5, expo: 1.12, fog: 0x1b130b, fogD: .016, neb1: [.45, .22, .08], neb2: [.1, .3, .2], planet: [.55, .65, .45] },
-  ashfall: { style: 'ash', wall: '#6a5d56', floor: '#a29d9a', ceil: '#3a3230', crate: '#5a4a3a', accent: 0xff6a2a, light: [1.2, .7, .5], amb: .4, hemi: .55, key: 1.9, env: .32, expo: 1.05, fog: 0x7e6058, fogD: .008, sky: 3, sunY: .2, noCeil: 1, noTrim: 1, outCol: [.95, .9, .88], hemiSky: 0xb07a6c, hemiGnd: 0x5a4a44, keyCol: 0xffb08a, planet: [.8, .5, .4] },
-  earth: { style: 'earth', glow: .3, noTrim: 1, frame: 0x3a2c1e, wall: '#d9d3c5', floor: '#0f1b33', ceil: '#e7e4dc', crate: '#2f4678', accent: 0xc9a227, light: [1.06, 1.02, .93], amb: .42, hemi: .72, key: 1.25, env: .8, expo: 1.0, fog: 0x9ea6b0, fogD: .007, skyMode: 5, outCol: [.8, .84, .9], hemiSky: 0xe0e6f0, hemiGnd: 0x8c8678, keyCol: 0xf4f0e8, neb1: [0, 0, 0], neb2: [0, 0, 0] },
+  ringhold: { scan: { all: { chr: 1 } }, style: 'ring', wall: '#8c7561', floor: '#3d352e', ceil: '#4a3d33', crate: '#6b5a3a', accent: 0xffb347, trim2: 0x74d86a, light: [1.3, 1, .62], amb: .27, hemi: .36, key: 1.2, env: .5, expo: 1.12, fog: 0x1b130b, fogD: .016, neb1: [.45, .22, .08], neb2: [.1, .3, .2], planet: [.55, .65, .45] },
+  ashfall: { scan: { all: { chr: 1 } }, style: 'ash', wall: '#6a5d56', floor: '#a29d9a', ceil: '#3a3230', crate: '#5a4a3a', accent: 0xff6a2a, light: [1.2, .7, .5], amb: .4, hemi: .55, key: 1.9, env: .32, expo: 1.05, fog: 0x7e6058, fogD: .008, sky: 3, sunY: .2, noCeil: 1, noTrim: 1, outCol: [.95, .9, .88], hemiSky: 0xb07a6c, hemiGnd: 0x5a4a44, keyCol: 0xffb08a, planet: [.8, .5, .4] },
+  earth: { scan: { wall: { k: 3, nk: 2.2 }, ceil: { k: 3 } }, style: 'earth', glow: .3, noTrim: 1, frame: 0x3a2c1e, wall: '#d9d3c5', floor: '#0f1b33', ceil: '#e7e4dc', crate: '#5e3f27', accent: 0xc9a227, light: [1.06, 1.02, .93], amb: .42, hemi: .72, key: 1.25, env: .8, expo: 1.0, fog: 0x9ea6b0, fogD: .007, skyMode: 5, outCol: [.8, .84, .9], hemiSky: 0xe0e6f0, hemiGnd: 0x8c8678, keyCol: 0xf4f0e8, neb1: [0, 0, 0], neb2: [0, 0, 0] },
   skyhook: { style: 'skyhook', outFloor: 1, noTrim: 1, wall: '#a9a59b', floor: '#74716a', ceil: '#6f6d69', crate: '#4d6556', accent: 0xffc01a, trim2: 0xff5a1f, light: [1.05, 1.02, .95], amb: .28, hemi: .42, key: 2.2, env: .5, expo: .9, fog: 0xbccadb, fogD: .0012, sky: 1, skyMode: 6, sunY: .55, outCol: [1, .98, .94], hemiSky: 0x9ec4ff, hemiGnd: 0x8a8070, keyCol: 0xfff3e0, planet: [.5, .7, 1] },
-  luna: { style: 'luna', glow: .5, wall: '#9b9fa5', floor: '#5c5d60', ceil: '#686c72', crate: '#7c8793', accent: 0xff9a1a, trim2: 0xc9a227, light: [1, 1, 1.04], amb: .3, hemi: .45, key: 1.7, env: .55, expo: 1.0, fog: 0x05060a, fogD: .004, skyMode: 7, sunY: .42, outCol: [.9, .9, .92], keyCol: 0xfff4e6, planet: [.4, .75, 1.4] }, // indoor dry-dock lighting (no th.sky): ceilings do not cast shadows, a sun key would shine through them
-  lattice: { style: 'lattice', wall: '#655684', floor: '#3a3050', ceil: '#3c3156', crate: '#8a6a2a', accent: 0xffc840, light: [1.2, .95, .6], amb: .27, hemi: .38, key: 1.1, env: .65, expo: 1.1, fog: 0x150c26, fogD: .014, trim2: 0xa060ff, neb1: [.45, .2, .8], neb2: [.8, .55, .1], planet: [1, .95, .8] },
+  luna: { scan: { floor: { k: .9, rk: .8 } }, style: 'luna', glow: .5, wall: '#9b9fa5', floor: '#5c5d60', ceil: '#686c72', crate: '#7c8793', accent: 0xff9a1a, trim2: 0xc9a227, light: [1, 1, 1.04], amb: .3, hemi: .45, key: 1.7, env: .55, expo: 1.0, fog: 0x05060a, fogD: .004, skyMode: 7, sunY: .42, outCol: [.9, .9, .92], keyCol: 0xfff4e6, planet: [.4, .75, 1.4] }, // indoor dry-dock lighting (no th.sky): ceilings do not cast shadows, a sun key would shine through them
+  lattice: { scan: { wall: { k: 1.1, nk: .9, chr: .4 }, floor: { k: 1.2, nk: .8 }, ceil: { k: 1.2, nk: .8 } }, style: 'lattice', wall: '#655684', floor: '#3a3050', ceil: '#3c3156', crate: '#8a6a2a', accent: 0xffc840, light: [1.2, .95, .6], amb: .27, hemi: .38, key: 1.1, env: .65, expo: 1.1, fog: 0x150c26, fogD: .014, trim2: 0xa060ff, neb1: [.45, .2, .8], neb2: [.8, .55, .1], planet: [1, .95, .8] },
 };
 
 export const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -528,7 +528,92 @@ function decor(style, g, k) {
 }
 const col3 = new THREE.Color();
 
+// ---------------------------------------------------------------- photo-scan layer
+// A scanned material (journal/realism.md; src/fps-materials.js) is added on top of the procedural texture of the same slot, never instead of it:
+// the procedural painter keeps the theme identity (navy kick panels, gold rail, hazard stripes, stencils, emissive strips), the scan adds
+// photographic detail. Projection is world-space and axis-aligned (dominant axis of the face normal, `tile` metres per repeat) so walls, floors,
+// ceilings and crates never stretch. Per fragment: albedo *= scan/mean (detail around the theme colour), normal += scan normal (UDN), roughness
+// varies with the scan, scan AO + baked contact AO darken only the indirect light, optional parallax occlusion (high quality only).
+const SCAN_CFG = { k: 1.8, nk: 1.6, rk: 1.2, rm: .35, ao: 1, con: 1, pom: .03, macro: .22, chr: .6 }; // per-theme overrides in THEMES[x].scan
+const SCAN_VS = `varying vec3 vSwp;varying vec3 vSwn;`;
+const SCAN_VS_MAIN = `vec4 swp=vec4(transformed,1.);vec3 swn=objectNormal;
+#ifdef USE_INSTANCING
+swp=instanceMatrix*swp;swn=mat3(instanceMatrix)*swn;
+#endif
+vSwp=(modelMatrix*swp).xyz;vSwn=normalize(mat3(modelMatrix)*swn);`;
+const SCAN_FS_HEAD = `varying vec3 vSwp;varying vec3 vSwn;
+uniform sampler2D sMap,sNor,sRgh,uOcc;uniform vec3 sMean;uniform vec4 sK,sK2;uniform float sCon,sChr;uniform vec2 uOccXf;uniform float uPOM;
+#ifdef SCAN_AO
+uniform sampler2D sAo;
+#endif
+#ifdef SCAN_DISP
+uniform sampler2D sDisp;uniform float sPom;
+#endif
+float sH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float sN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sH(i),sH(i+vec2(1,0)),f.x),mix(sH(i+vec2(0,1)),sH(i+vec2(1,1)),f.x),f.y);}`;
+const SCAN_FS_SETUP = `vec3 sAb=abs(vSwn),sU,sV,sNn;vec2 suv;
+if(sAb.y>=sAb.x&&sAb.y>=sAb.z){sU=vec3(1,0,0);sV=vec3(0,0,1);sNn=vec3(0,sign(vSwn.y),0);suv=vSwp.xz;}
+else if(sAb.x>=sAb.z){sU=vec3(0,0,1);sV=vec3(0,1,0);sNn=vec3(sign(vSwn.x),0,0);suv=vSwp.zy;}
+else{sU=vec3(1,0,0);sV=vec3(0,1,0);sNn=vec3(0,0,sign(vSwn.z));suv=vSwp.xy;}
+vec2 sWorld=suv;suv/=sK2.x;vec2 sdx=dFdx(suv),sdy=dFdy(suv);
+#ifdef SCAN_DISP
+if(uPOM>.5){vec3 sVv=cameraPosition-vSwp;float sd=length(sVv);if(sd<9.){sVv/=sd;
+ vec2 dir=-vec2(dot(sVv,sU),dot(sVv,sV))/max(abs(dot(sVv,sNn)),.2)*sPom/sK2.x*(1.-sd/9.);
+ const int N=10;float ly=1./float(N),cd=0.,ph,pd=0.;vec2 uv=suv,st=dir*ly;float h=textureGrad(sDisp,uv,sdx,sdy).r;ph=h;
+ for(int i=0;i<N;i++){if(cd>=1.-h)break;pd=cd;ph=h;uv+=st;h=textureGrad(sDisp,uv,sdx,sdy).r;cd+=ly;}
+ float a=(1.-h)-cd,b=(1.-ph)-pd;suv=uv-st*clamp(a/(a-b-1e-5),0.,1.);}}
+#endif
+float sMac=sN(sWorld/6.5)*.65+sN(sWorld/2.3+7.)*.35;`;
+const SCAN_FS_ALBEDO = `{vec3 sr=clamp(texture2D(sMap,suv).rgb/sMean,.25,2.6);sr=mix(vec3(dot(sr,vec3(.2126,.7152,.0722))),sr,sChr);diffuseColor.rgb*=max(vec3(.2),vec3(1.)+(sr-1.)*sK.x)*(1.+(sMac-.5)*sK2.w);}`;
+const SCAN_FS_ROUGH = `float sRg=texture2D(sRgh,suv).g;roughnessFactor=clamp(mix(roughnessFactor,sRg,sK.w)+(sRg-sK2.y)*sK.z+(sMac-.5)*.12,.06,1.);`;
+const SCAN_FS_NORMAL = `{vec3 sNm=texture2D(sNor,suv).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(sU*sNm.x+sV*sNm.y,0.)).xyz*sK.y);}`;
+const SCAN_FS_AO = `{float sAoV=1.;
+#ifdef SCAN_AO
+sAoV=mix(1.,texture2D(sAo,suv).r,sK2.z);
+#endif
+float oc=texture2D(uOcc,(vSwp.xz+sNn.xz*.5)*uOccXf).r,con=1.;
+#if SCAN_KIND==0
+con=(1.-.5*oc)*(1.-.5*exp(-vSwp.y*2.4))*(1.-.4*exp(-(4.-vSwp.y)*2.6));
+#elif SCAN_KIND==1
+con=1.-.6*oc;
+#else
+con=(1.-.3*oc)*(1.-.4*exp(-vSwp.y*3.));
+#endif
+con=mix(1.,con,sCon);float ao=sAoV*con;
+reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=mix(1.,ao,.8);reflectedLight.directDiffuse*=mix(1.,con,.35);}`;
+// average colour (linear) / roughness of a loaded texture, from a 24x24 downscale; falls back to mid grey
+function texMean(tex, srgb) {
+  try { const c = cv(24, 24), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(tex.image, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data, m = [0, 0, 0], lin = v => srgb ? Math.pow(v / 255, 2.2) : v / 255;
+    for (let i = 0; i < 576; i++) for (let k = 0; k < 3; k++) m[k] += lin(d[i * 4 + k]); return m.map(v => Math.max(.02, v / 576)); } catch (e) { return [.5, .5, .5]; }
+}
+// blurred "how much solid is nearby" map (4 texels per cell, bilinear): contact darkening at wall/floor/ceiling junctions, inside corners and crate bases
+function occTexture(L) {
+  const S = 4, w = L.w * S, h = L.h * S; let a = new Float32Array(w * h), b = new Float32Array(w * h);
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const t = L.get(x, y), v = t === WALL ? 1 : t === CRATE ? .7 : t === WINDOW ? .35 : 0; if (v) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) a[x * S + i + (y * S + j) * w] = v; }
+  const R = 3; for (let pass = 0; pass < 2; pass++) { // two separable box blurs ~ gaussian, radius 3 texels = .75 m
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let k = -R; k <= R; k++) s += a[Math.min(w - 1, Math.max(0, x + k)) + y * w]; b[x + y * w] = s / (2 * R + 1); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let k = -R; k <= R; k++) s += b[x + Math.min(h - 1, Math.max(0, y + k)) * w]; a[x + y * w] = s / (2 * R + 1); } }
+  const u8 = new Uint8Array(w * h); for (let i = 0; i < u8.length; i++) u8[i] = Math.min(255, a[i] * 255 * 1.8 | 0);
+  const t = new THREE.DataTexture(u8, w, h, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t;
+}
+// patch a standard material with the scan layer. kind: 0 wall, 1 floor/ceiling, 2 crate. sh = uniforms shared by every scanned material of the level.
+function scanify(mat, S, kind, sh, cfg, high) {
+  const m = mat.userData.scan = { S, hasDisp: !!S.displacementMap, uni: { sMap: { value: S.map }, sNor: { value: S.normalMap }, sRgh: { value: S.roughnessMap }, sAo: { value: S.aoMap }, sDisp: { value: S.displacementMap }, sPom: { value: cfg.pom },
+    sMean: { value: new THREE.Vector3(...texMean(S.map, true)) }, sK: { value: new THREE.Vector4(cfg.k, cfg.nk, cfg.rk, cfg.rm) }, sK2: { value: new THREE.Vector4(S.tile || 2, texMean(S.roughnessMap)[1], S.aoMap ? cfg.ao : 0, cfg.macro) }, sCon: { value: cfg.con }, sChr: { value: cfg.chr }, uOcc: sh.uOcc, uOccXf: sh.uOccXf, uPOM: sh.uPOM } };
+  mat.defines = { ...mat.defines, SCAN_KIND: kind }; if (S.aoMap) mat.defines.SCAN_AO = ''; if (S.displacementMap && high) mat.defines.SCAN_DISP = '';
+  mat.onBeforeCompile = sh2 => {
+    Object.assign(sh2.uniforms, m.uni);
+    sh2.vertexShader = SCAN_VS + '\n' + sh2.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SCAN_VS_MAIN);
+    sh2.fragmentShader = SCAN_FS_HEAD + '\n' + sh2.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + SCAN_FS_SETUP)
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + SCAN_FS_ALBEDO).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + SCAN_FS_ROUGH)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + SCAN_FS_NORMAL).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + SCAN_FS_AO);
+  };
+  mat.addEventListener('dispose', () => { sh.uOcc.value && sh.uOcc.value.dispose(); for (const t of [S.map, S.normalMap, S.roughnessMap, S.aoMap, S.displacementMap, S.metalnessMap]) t && t.dispose(); });
+  return mat;
+}
+
 // ---------------------------------------------------------------- level
+// opt: { aniso, mats, quality }. world.ready resolves (true = scan layer applied) once materials are in; world.setQuality('low'|'medium'|'high') toggles parallax (high only).
 export function buildWorld(L, opt = {}) {
   ANISO = opt.aniso || 4;
   const th = THEMES[L.theme] || (console.warn('[fps-world] unknown theme "' + L.theme + '", falling back to concord'), THEMES.concord), g = new THREE.Group(), W = L.w, H = L.h, d = new THREE.Object3D(), col = new THREE.Color();
@@ -558,6 +643,15 @@ export function buildWorld(L, opt = {}) {
     P.r(0, .415, 1, .05, '#111', 120, .6, .3); P.em(.08, .43, .84, .014, acc); P.panel(.3, .1, .4, .1, -.8, 90, .1, .3); P.em(.33, .115, .34, .07, 'rgba(120,200,255,.25)');
     const gg = P.g; for (let i = 0; i < 5; i++) { gg.fillStyle = 'rgba(0,0,0,.5)'; gg.beginPath(); const y = 600 + i * 66; gg.moveTo(120, y); gg.lineTo(256, y + 50); gg.lineTo(392, y); gg.lineTo(392, y + 24); gg.lineTo(256, y + 74); gg.lineTo(120, y + 24); gg.fill(); }
     for (const x of [.035, .965]) for (let i = 0; i < 9; i++) P.bolt(x, .05 + i * .11, 5); P.scuffs(160); P.chips(30, 0, .8, 1, .2); P.streaks(8, 'rgba(20,14,10,.3)'); }, { grime: .4 }));
+  // photo-scan layer: opt.mats = loadThemeMaterials() result (fps.js may preload it); undefined = load it here and apply when it arrives; null = procedural only
+  const scanMats = [], hiQ = opt.quality === 'high' || (typeof location !== 'undefined' && /[?&]pom=1/.test(location.search)), shU = { uOcc: { value: null }, uOccXf: { value: new THREE.Vector2(1 / (W * CELL), 1 / (H * CELL)) }, uPOM: { value: hiQ ? 1 : 0 } };
+  const applyScan = mats => { if (!mats || scanMats.length) return false; shU.uOcc.value = occTexture(L);
+    const go = (ms, slot, kind) => { const S = mats[slot]; if (!S) return; const cfg = { ...SCAN_CFG, ...th.scan?.all, ...th.scan?.[slot] }; for (const m of ms) { scanify(m, S, kind, shU, cfg, hiQ); m.needsUpdate = true; scanMats.push(m); } };
+    if (!th.noTrim && !th.noCeil) { // extra relief where scanned walls would otherwise read flat: a ceiling duct with straps on every ~7th exposed face
+      const df = faces.filter(f => !f.win && !f.out && !pipeFaces.includes(f) && hash(f.x * 13 + f.i * 3, f.y * 7 + f.j * 5) % 7 === 0), dg = merge([[RB(CELL - .04, .3, .26, .045), T(0, 3.42, .25), 0x6e757d, .4, .85], ...[-.62, .62].map(x => [RB(.07, .36, .32, .02), T(x, 3.42, .25), 0x3a3f46, .5, .8]), [B(CELL - .1, .04, .1), T(0, 3.2, .1), 0x2c3036, .6, .7]]), dm = inst(dg, kitM, df.length, false);
+      for (const f of df) put(dm, f.px, 0, f.pz, cellLight(f.x, f.y), 1, 1, 1, f.ry); dm.instanceMatrix.needsUpdate = true; if (dm.instanceColor) dm.instanceColor.needsUpdate = true; }
+    go(wallM, 'wall', 0); go(floorM.slice(0, 2), 'floor', 1); go([ceilM], 'ceil', 1); go([crateM], 'crate', 2); return scanMats.length > 0; };
+  const setQuality = q => { const hi = q === 'high'; shU.uPOM.value = hi ? 1 : 0; for (const m of scanMats) if (hi && m.userData.scan.hasDisp && m.defines.SCAN_DISP === undefined) { m.defines.SCAN_DISP = ''; m.needsUpdate = true; } };
   const kitM = pbrMat({ envMapIntensity: 1 }), metalM = new THREE.MeshStandardMaterial({ color: 0x8a9098, roughness: .32, metalness: 1 });
 
   const cells = { wall: [[], []], win: [], floor: [[], [], []], ceil: [], crate: [] }, faces = [];
@@ -636,7 +730,10 @@ export function buildWorld(L, opt = {}) {
   const sky = makeSky(th); g.add(sky.mesh);
   // steam vents: a few floor-level emitters next to walls (fps.js feeds them to the smoke pool)
   const vents = faces.filter(f => !f.out && !f.win && hash(f.x * 3 + f.i, f.y * 5 + f.j) % 23 === 0).slice(0, 40).map(f => ({ x: f.px - f.i * .2, z: f.pz - f.j * .2, nx: -f.i, nz: -f.j }));
-  return { group: g, doors, consoles, pads, sky, th, fixtures, cones, vents };
+  const dbg = typeof location !== 'undefined' ? /[?&]mats=([^&]*)/.exec(location.search) : null; // test hook: ?mats=0 procedural only, ?mats=<themeKey> load that theme's set (e.g. a missing one = fallback test)
+  if (dbg) opt = { ...opt, mats: dbg[1] === '0' ? null : undefined, matKey: dbg[1] };
+  const ready = opt.mats !== undefined ? Promise.resolve(applyScan(opt.mats)) : import('./fps-materials.js').then(M => M.loadThemeMaterials(opt.matKey && opt.matKey !== '1' ? opt.matKey : L.theme, { maxAniso: ANISO })).then(applyScan).catch(e => { console.warn('[fps] WARN materials:', e.message); return false; });
+  return { group: g, doors, consoles, pads, sky, th, fixtures, cones, vents, ready, setQuality, get scanned() { return scanMats.length > 0; } };
 }
 
 export const disposeAll = (...roots) => { disposeTrees(roots); };

@@ -1,0 +1,43 @@
+# AGENTS.md — start here (any coding agent: Codex/ChatGPT, Claude, …)
+
+STARFALL is a browser game (three.js, no build step): a 24-mission first-person **Campaign** with story scenes, first-person **Skirmish**, and real-time **Fleet Command**. Setting: 2190s CE, the **United Earth Navy (UEN, navy `#14233f` + gold `#c9a227`)** against the invading alien **Vharek Dominion**. Internal ids still say `concord` = UEN (team 0).
+
+## What to read (keep context small)
+1. **This file** — current state, todo queue, rules. Enough to start work.
+2. **`CLAUDE.md`** — the codebase reference (file map, mode contract, FPS/fleet internals, test commands, gotchas). It is long: read the "Run / test" and "Layout" sections, then only the section for the files you touch. (Claude loads it automatically; it imports this file.)
+3. `story/EARTH.md` — names/places/colours for any story or visual work.
+4. **`journal/` is history only.** Per-stream logs of past work (who did what, review notes). Don't load it unless you need the reasoning behind a past decision; grep it instead.
+
+## Current state (2026-11-17, end of a Claude Opus session that hit its usage limit)
+- `main` = Earth rewrite (fully regression-tested at `98d5674`) **+ the realism pass, merged 2026-11-17** (see next bullet).
+- **Realism pass (merged into `main`)** = photo-scanned surfaces: 25 CC0 ambientCG material sets (`assets/materials/`, 24 MB, licences + sha256 in `assets/LICENSE.md`), `src/fps-materials.js` loader, scan layer in `src/fps-world.js` over the procedural textures, contact AO, ceiling ducts, parallax on high quality (`q.pom`, dropped first by the frame-rate watchdog). `npm test` passes; screenshots of 7 themes at q=high reviewed (clear improvement; rooms are still boxy).
+- Realism sample regression (q=low unless noted, god, one at a time): M1, M5, M7, M11, M15, M16, M22, M4 at q=high and skirmish `forge` all won with rootChildren 0, no PAGEERR/WARN. The other missions were last fully regressed before the realism pass (all green).
+- Known look issues on `realism`: Skyhook (M15) ceiling slightly overexposed; Ashfall walls near-black (as before); medium-quality look not checked; textures pop in a moment after mission start (hidden under the briefing card) — the loading-screen todo fixes this properly.
+- Never verified (needs the human on the real laptop: Iris Xe + RTX 3050 Ti, 4K panel): real-GPU fps (especially new sky shaders, scan layer, skinned glTF allies), audio, mouse feel, difficulty/mission length.
+
+## Todo queue (user's priorities, in order)
+0. ~~Finish `realism`~~ — merged. Still worth a check by the user on the laptop: look and fps of the photo-scanned surfaces at each quality level.
+1. **Text-size slider fix (small, do first after merge).** `src/main.js` `settings()`: `r.oninput` re-applies `--ui` zoom live, so the menu (and the slider under the cursor) rescales while dragging and flickers. Fix: update the % label on `input`, apply + save on `change` (release). Also add the same text-size control to the in-game pause menus: FPS (`src/fps.js`, pause overlay that has the quality buttons) and fleet (`src/fleet.js` Esc menu with the "Graphics" button). Storage key `localStorage.sfcTextScale` (0.8–1.6), applied via CSS var `--ui` (see `index.html`).
+2. **Loading screen** wherever loading takes a while: FPS `start()` awaits `loadHumans()` (1.5 MB glTF parse) and the scans load async (`world.ready`). Show a mission-control styled panel ("LOADING · <mission/map name>", 2px progress bar) in `root` during the awaits; preload `loadThemeMaterials(theme)` in `start()` and pass `{mats}` to `buildWorld` so there is no pop-in. Check skirmish and fleet start too. Follow the UI style rules.
+3. **Campaign level select as a map** of the Solar System and/or Earth: missions as locations that light up when unlocked (`localStorage.sfcUnlocked2`), click to play (`launch()` in `main.js`, keep interludes/finale choice). Mission places are in `story/campaign.js` (`place`): Earth (Geneva, Quito Skyhook), Luna, plus fictional Reach systems (Tessa/Tessaly, Kessar IV, Harrow, Orrin Belt, Varkhul/the Maw, Ilum). Probably a Reach star map with a Sol/Earth inset — confirm with the user.
+4. **Multiplayer** for campaign and the other modes. Campaign = drop-in co-op: while the user plays a campaign a friend joins mid-campaign; joiners may play **either team** (UEN or Vharek). Wording was ambiguous ("join me on another level") — **ask the user** about the join flow (invite code/link? join the current mission?) and hosting (WebRTC peer-to-peer vs a small relay server; the repo has no server and a no-new-dependencies rule) before designing. Engine note: player and bots share one actor system in `fps.js` (team 0/1), so remote players can be actors driven by network input; needs an authoritative host + state sync.
+5. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles).
+
+## Rules that matter (single source: `CLAUDE.md` imports this file)
+- **Test after every change:** `npm test` (seconds). Headless browser checks need `python3 -m http.server 8124 --bind 127.0.0.1` (localhost only) and `test/chrome.sh <name> "<page>?<query>" [budget_ms] [W,H]`; screenshots land in `test/shots/`.
+  - Examples: `nice -n 10 test/chrome.sh m5 "fps.html?levels=5&ts=60&q=low" 900000 320,180 1100 | grep RESULT` (autoplay a mission; expect `{"won":true} rootChildren 0`), `fps.html?shot&level=N&q=high` (screenshot), `menu.html?path=CAMPAIGN` (menu path, expect `err none`), `fleet-systems.html` (expect `SYSTEMS PASS 10`), `fleet.html?auto&ts=400&d=0&fleet=frigate` with budget 600000 (fleet end/cleanup). More in `CLAUDE.md` "Run / test".
+  - **Run headless browsers ONE at a time with `nice -n 10`.** Three in parallel pinned the user's CPU at 99%. Never kill the user's own browser; only `--headless` processes you started.
+- **Definition of done (every change):**
+  1. `npm test` passes.
+  2. `test/menu.html?path=...` reaches the screen/mode you touched with `err none` and no `PAGEERR`/`REJECT` console lines.
+  3. Touched a mode: one autoplay run (`test/fleet.html?auto...` or `test/fps.html?...`) ends with a resolved result and `rootChildren 0` (cleanup worked).
+  4. Touched visuals/UI: take a screenshot and look at it.
+  5. Update `CLAUDE.md` if a contract, file, recipe or gotcha changed; update this file's state/todos.
+  6. Commit with a message saying what changed and what was verified. Work on a branch for anything large.
+  Say plainly what you could not verify (real-GPU fps, audio, mouse-look feel always need a human).
+- **Git:** commit small steps with `git add <paths>` (never `git add -A`); never push unless asked.
+- **Original IP only.** Never use Star Trek (or any existing franchise) names, terms, ship designs, or copy another game's levels. Universe terms come from `story/` (`src/lore.js` assembles them); add new lore there first.
+- **Everything procedural**: geometry, canvas/shader textures, WebAudio sound. No new dependencies. The single exception is `assets/` (CC0 only, each file listed in `assets/LICENSE.md`; today one glTF human and 25 ambientCG material sets, ~26 MB); the game must still run if an asset fails to load.
+- **UI style ("mission control")**: black / near-black translucent panels `rgba(8,8,8,.6)`, 1px hairline borders `rgba(255,255,255,.16)`, sharp corners, no glows or text-shadows, no blue/teal chrome. Text `#f2f2f2`, secondary `#8a8a8a`; Inter/Helvetica stack; labels uppercase with wide letter-spacing; numbers in `ui-monospace`. One accent `#ff5a1f` (orange); hostile `#ff3b30`; friendly white. 2px bars. The 3D scenes may use their own palettes. Faction colours: UEN deep navy `#14233f` + royal gold `#c9a227` (uniforms, hulls, portraits), team-0 in-game accents gold `#e0b43a` (`TEAM_COL[0]`, tracers, fleet markers); Vharek dark iron + red.
+- **Performance target**: laptop with Intel Iris Xe + RTX 3050 Ti on a 4K panel. Renderers use `powerPreference:'high-performance'` and cap internal resolution (~1600×900 worth of pixels, CSS-upscaled). Pool projectiles/particles, instance/merge static geometry, few dynamic lights, avoid shadows and post-processing outside the quality levels: both fleet and FPS keep them behind `sfcQuality` tiers with automatic step-down, and the lowest tier stays forward-only.
+- **Working style the user expects:** keep this file current as you go so another agent can take over at any moment; if you delegate to sub-agents, verify their work yourself (own screenshots/tests) before accepting.

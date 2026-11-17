@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>materials preview</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}</style>
+<!-- ?t=<theme>&tint=0 (hide the theme-colour multiply)  Lit sample panels wall / floor / ceil / crate for one theme's scanned set; prints "MATS ok <theme>" or the WARN. -->
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadThemeMaterials, THEME_MATS } from '../src/fps-materials.js';
+import { THEMES } from '../src/fps-world.js';
+const q = new URLSearchParams(location.search), t = q.get('t') || 'concord';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping;
+const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 50);
+cam.position.set(0, 1.6, 6.2); cam.lookAt(0, 1.2, 0);
+sc.add(new THREE.AmbientLight(0xffffff, .5));
+sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; sc.environmentIntensity = .6; // metals need something to reflect
+const L = new THREE.PointLight(0xffffff, 60, 20); sc.add(L);
+const m = await loadThemeMaterials(t, { maxAniso: r.capabilities.getMaxAnisotropy() });
+if (!m) console.log('MATS FAIL ' + t);
+else {
+  const th = THEMES[t] || {}, mk = (s, slot) => {
+    const o = m[slot]; if (!o) return new THREE.MeshStandardMaterial({ color: 0xff00ff });
+    const mat = new THREE.MeshStandardMaterial({ map: o.map, normalMap: o.normalMap, roughnessMap: o.roughnessMap, aoMap: o.aoMap || null, metalnessMap: o.metalnessMap || null, metalness: o.metalnessMap ? 1 : 0, roughness: 1 });
+    if (q.get('tint') !== '0' && th[slot]) mat.color.set(th[slot]).multiplyScalar(1.6); // theme colour as tint (preview only)
+    return mat;
+  };
+  const rep = (geo, o, w, h) => { const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / (o?.tile || 1), u.getY(i) * h / (o?.tile || 1)); return geo; };
+  const add = (slot, geo, x, y, z, rx, ry, w, h) => { const g = rep(geo, m[slot], w, h); g.setAttribute('uv1', g.attributes.uv); const me = new THREE.Mesh(g, mk(0, slot)); me.position.set(x, y, z); me.rotation.set(rx, ry, 0); sc.add(me); };
+  add('wall', new THREE.PlaneGeometry(5, 3), -2.6, 1.5, 0, 0, 0, 5, 3);
+  add('ceil', new THREE.PlaneGeometry(5, 3), 2.6, 3.4, 0, Math.PI / 2, 0, 5, 3);
+  add('floor', new THREE.PlaneGeometry(10, 6), 0, 0, 1.5, -Math.PI / 2, 0, 10, 6);
+  add('crate', new THREE.BoxGeometry(1.4, 1.4, 1.4), 2.6, .7, 1, 0, .5, 1.4, 1.4);
+  console.log('MATS ok ' + t + ' ' + JSON.stringify(THEME_MATS[t]));
+}
+let n = 0; const loop = () => { n++; L.position.set(Math.sin(n * .02) * 3, 2.4, 3 + Math.cos(n * .02)); r.render(sc, cam); requestAnimationFrame(loop); }; loop();
+</script>

@@ -111,7 +111,7 @@ function run(root, opts, resolve) {
 
   // ------------------------------------------------------------ renderer / scenes / quality
   // LOW = forward render only (no shadows/post). MEDIUM adds shadows + bloom + lens finish. HIGH adds GTAO, bigger shadow map, up to ~1440p.
-  const QUAL = { low: { px: 1600 * 900, post: 0, ao: 0, bloom: 0, shadow: 0, lights: 0 }, medium: { px: 1600 * 900, post: 1, ao: 0, bloom: 1, shadow: 1024, lights: 2 }, high: { px: 2560 * 1440, post: 1, ao: 1, bloom: 1, shadow: 2048, lights: 3 } };
+  const QUAL = { low: { px: 1600 * 900, post: 0, ao: 0, bloom: 0, shadow: 0, lights: 0 }, medium: { px: 1600 * 900, post: 1, ao: 0, bloom: 1, shadow: 1024, lights: 2 }, high: { px: 2560 * 1440, post: 1, ao: 1, bloom: 1, shadow: 2048, lights: 3, pom: 1 } };
   let qName = opts.quality; if (!QUAL[qName]) { try { qName = localStorage.getItem('sfcQuality'); } catch (e) { /* storage blocked */ } } if (!QUAL[qName]) qName = 'high';
   let q = { ...QUAL[qName], res: 1 }, post = null; // q is the live setting; the frame-time watchdog only ever lowers this copy
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
@@ -119,7 +119,7 @@ function run(root, opts, resolve) {
   const scene = new THREE.Scene(), vmScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, 1, .08, 400), vmCam = new THREE.PerspectiveCamera(52, 1, .01, 6);
   camera.rotation.order = 'YXZ'; camera.layers.enable(1); scene.add(camera);
-  const world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()) }), th = world.th; scene.add(world.group);
+  const world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), quality: QUAL[qName].pom ? 'high' : qName }), th = world.th; scene.add(world.group); // scans load async (world.ready); first frames sit under the briefing card
   renderer.toneMappingExposure = th.expo;
   scene.fog = new THREE.FogExp2(th.fog, th.fogD);
   const envRT = makeEnv(renderer, world); scene.environment = vmScene.environment = envRT.texture; scene.environmentIntensity = th.env; vmScene.environmentIntensity = Math.max(.45, th.env);
@@ -146,6 +146,7 @@ function run(root, opts, resolve) {
     camera.aspect = vmCam.aspect = w / h; camera.updateProjectionMatrix(); vmCam.updateProjectionMatrix();
   }
   function applyQuality() {
+    world.setQuality(q.pom ? 'high' : 'medium'); // scan parallax only while q.pom (high tier, first thing the watchdog drops)
     renderer.shadowMap.enabled = key.castShadow = q.shadow > 0;
     if (q.shadow && key.shadow.mapSize.x !== q.shadow) { key.shadow.mapSize.set(q.shadow, q.shadow); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
     fill.forEach((l, i) => { l.visible = i < q.lights; });
@@ -157,7 +158,7 @@ function run(root, opts, resolve) {
   // watchdog: under ~50 fps drop resolution first, then AO, shadows, bloom, and finally the whole post chain
   let fpsT = 0, fpsN = 0, fpsWarm = 2;
   function stepDown() {
-    if (q.res > .7) q.res *= .8; else if (q.ao) q.ao = 0; else if (q.shadow) q.shadow = 0; else if (q.bloom) q.bloom = 0; else if (q.post) { q.post = 0; q.lights = 0; } else return;
+    if (q.pom) q.pom = 0; else if (q.res > .7) q.res *= .8; else if (q.ao) q.ao = 0; else if (q.shadow) q.shadow = 0; else if (q.bloom) q.bloom = 0; else if (q.post) { q.post = 0; q.lights = 0; } else return;
     log('quality step down', JSON.stringify(q)); applyQuality(); fpsWarm = 1.5;
   }
   function updateLights() {
