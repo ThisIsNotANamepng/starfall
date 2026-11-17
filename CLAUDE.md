@@ -7,7 +7,7 @@ FPS **Campaign** (12 story missions), FPS **Skirmish** (team deathmatch with CPU
 
 ## Run / test
 - Play: `./run.sh` (serves the folder on http://127.0.0.1:8137 and opens the browser). ES modules do **not** load from `file://`; index.html shows a notice if opened directly.
-- No build step, no bundler. `three` (0.187) comes from `node_modules` via the importmap in `index.html`. No other runtime deps. `package.json` has `"type":"module"` only so `node --check src/*.js` works.
+- No build step, no bundler. `three` (0.187) comes from `node_modules` via the importmap in `index.html` (and every `test/*.html`), which also maps `three/addons/` → `node_modules/three/examples/jsm/` (EffectComposer, passes, RoundedBoxGeometry, BufferGeometryUtils…). No other runtime deps. `package.json` has `"type":"module"` only so `node --check src/*.js` works.
 - Syntax check: `for f in src/*.js; do node --check $f; done`
 - Headless smoke tests (need a static server on the project root, e.g. `python3 -m http.server 8124`):
   - Chromium is a **snap**: it cannot open `file://` or write screenshots outside `~/snap/chromium/common`. Recipe is in `test/run.sh` (writes there, copies into `test/shots/`). Flags that work: `--headless --no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader --virtual-time-budget=<ms> --enable-logging=stderr --v=0 --screenshot=...`; console output shows up as `CONSOLE` lines on stderr.
@@ -30,6 +30,7 @@ FPS **Campaign** (12 story missions), FPS **Skirmish** (team deathmatch with CPU
 | `src/fleet-data.js` | Ship class stats (`CLASSES`: frigate, destroyer, cruiser, battleship, carrier, support) and `SHIP_TYPES` for the menu. |
 | `src/fleet-gfx.js` | Fleet rendering: `buildWorld` (HDR sky cube + PMREM env map, point stars, planet with baked surface/cloud/city maps, PBR asteroids, sun light with one camera-following shadow map), shield shader, pooled `FX` (textured particles, beams, explosions, instanced bolts/fighters/turrets), `Post` (bloom → OutputPass ACES → FXAA → vignette/grain), `Sfx` synth, `disposeAll`. |
 | `src/fleet-ships.js` | Ship models: generated hull PBR texture sets per faction (`hullTextures`: albedo/normal/roughness-metal/emissive windows), per-class geometry (`concord`, `vharek` + greebles) merged into one body mesh + one glow mesh and cached per class+faction, box-projected UVs (`triplanar`, 1 tile = 32 units), turret hardpoints, `buildShip`, `buildArcs`. |
+| `story/` | **Design source, not loaded by the game yet.** `STORY.md` (story bible: synopsis, character arcs, factions, who-is-alive table), `campaign.js` (`ACTS` + 24-mission `CAMPAIGN` script: brief, layout description, allies, intro, stages, pads, debrief, `note:'NEW: …'` flags; field docs in its header), `codex.js` (30 entries, optional `after` = mission index that unlocks it), `arsenal.md` (weapons/units/ships design + programmer notes), `arsenal-data.js` (`INFANTRY_WEAPONS`, `ENEMY_KINDS`, `SHIP_WEAPONS`, `SHIP_CLASSES`, `STRIKE_CRAFT`, `selfCheck()`), `codex-hardware.js` (20 entries). |
 | `test/` | Scratch harness pages, `run.sh`, screenshots. Not shipped. |
 | `classic/index.html` | Unrelated earlier standalone 2D raycaster ("Cinder Vault"). Opens directly from disk. |
 
@@ -82,7 +83,21 @@ Say plainly in your report what you could not verify (real-GPU fps, audio, mouse
 - **Performance target**: laptop with Intel Iris Xe + RTX 3050 Ti on a 4K panel. Renderers use `powerPreference:'high-performance'` and cap internal resolution (~1600×900 worth of pixels, CSS-upscaled). Pool projectiles/particles, instance/merge static geometry, few dynamic lights, avoid shadows and post-processing — except the fleet mode, which has them behind its quality levels with automatic step-down.
 - Fleet key quirks: A/S are attack-move/stop when ships are selected and pan only with nothing selected; Shift+N assigns control groups too (browsers eat Ctrl+1–8).
 
+## Roadmap / work in flight (update or delete entries as they land)
+1. **FPS graphics realism pass** — PBR materials, env map, shadows, post-processing, detailed characters/weapons/props, quality levels via `localStorage.sfcQuality` (shared with fleet). New files `src/fps-models.js`, `src/fps-fx.js`, `src/fps-post.js`. In progress, uncommitted.
+2. **Fleet hardware expansion** — 4 new classes per side (MF missile frigate, EW command/jammer, AS assault/boarding, BC battlecruiser), armor rule, weapon types rail/missile/flak/mine/ew/boarding, abilities mines/blackout/driver/board, from `story/arsenal-data.js`. In progress.
+3. **Campaign integration (not started; do after 1)** — replace the 12-mission campaign with `story/campaign.js` (24 missions, 5 acts): `src/lore.js` `ACTS`/`MISSIONS`/`CODEX` should be derived from `story/` (codex = `story/codex.js` + `story/codex-hardware.js`, entries with `after` hidden until that mission is won); `src/fps-levels.js` needs a layout + `DEFS` entry per mission (currently assumes exactly 12, including `selfCheck`); new stage mechanics `alarm` (stealth, never fails), `air` (oxygen bar + refill stations), `t:'defend'`, `carry`; boss stage `kind` field, stage-level `allies`, `escort` on any stage; new themes `ice`, `hull`, `ringhold`, `ashfall`.
+4. **New infantry weapons and enemies (with 3)** — from `story/arsenal-data.js`: carbine, marksman rifle, squad gun, coil rifle, arc projector, captured rivet driver, hook-axe, 3 grenades; damage multipliers/armor/pierce/chain; smoke. **Name reconciliation between the two writers:** campaign `sniper` = arsenal Spotter, `saboteur` = Sapper, `walker` = Siege Strider, `bulwark` = Bulwark; arsenal-only extras: Breacher, Mite.
+- Naming note: the cruiser class "Reaver" was flagged by both writers as also a faction name in *Firefly*; kept as an ordinary English word unless the user asks to rename.
+
+## Working with several agents at once
+- File ownership so far: one agent on `src/fps*.js`, one on `src/fleet*.js`; the menu (`index.html`, `src/main.js`), `src/lore.js`, `story/` and this guide belong to the coordinating session. Edit this guide with small targeted changes to your own section — others edit it concurrently.
+- Commit with `git add <specific paths>`, never `git add -A`: other agents usually have uncommitted work in the tree.
+- A static server may already be running on port 8124 (project root). Reuse it; don't kill servers you didn't start.
+
 ## Status / known gaps
-- All modes launch through the real menu headless with no errors. Autoplay: all 12 missions winnable (with `god`), 3 skirmish maps run to score limit, fleet battles run to victory/defeat; every mode cleans up.
-- Never verified (needs a human): real pointer-lock mouse feel, real-GPU frame rate, audio, difficulty balance (FPS balance is a guess; the autoplay bot dies on mission 8 without god mode).
-- Visuals in the FPS are functional but blocky (box-built characters/weapons, dark interiors) — the obvious next polish target.
+- Last committed state (see `git log`): all modes launch through the real menu headless with no errors; all 12 current missions winnable under autoplay with `god`; 3 skirmish maps run to score limit; fleet battles run to victory/defeat on high and low quality; every mode cleans up. Fleet has the realism graphics pass and orbit camera.
+- The user has played the game on the target machine and called it "pretty good"; no specific bugs reported from that session.
+- Never verified (needs a human): real pointer-lock mouse feel, real-GPU frame rate at each quality level, audio, difficulty balance (FPS balance is a guess — the autoplay bot dies on mission 8 without god mode; fleet mirrored battles should be re-checked after the hardware expansion), fleet "medium" quality visuals.
+- The committed FPS visuals are blocky box-built models; the realism pass (roadmap 1) replaces them.
+- Story, arsenal and codex in `story/` are written but not wired into the game (roadmap 3–4).
