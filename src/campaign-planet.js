@@ -125,9 +125,10 @@ export function planetView(host, { sys, C, unlocked, go, onClose }) {
   const state = i => (next(i) ? 'next' : done(i) ? 'done' : i > unlocked ? 'lock' : 'open');
   const btn = (i, extra = '') => `<button class="${state(i)}" data-i=${i} ${i > unlocked ? 'disabled' : ''}><span>${i + 1}. ${esc(C[i].name)}</span>${extra}</button>`;
   const ms = V.sites.flatMap(s => s.m), cleared = ms.filter(done).length;
-  const side = Object.assign(document.createElement('aside'), { className: 'pside', innerHTML: `<button class=pback>← Star map</button><h4>${esc(sys.name)}</h4><p>${cleared}/${ms.length} cleared</p>${ms.map(i => btn(i, `<small>${esc(C[i].place || '')}</small>`)).join('')}` });
+  const side = Object.assign(document.createElement('aside'), { className: 'pside', innerHTML: `<h4>${esc(sys.name)}</h4><p>${cleared}/${ms.length} cleared</p>${ms.map(i => btn(i, `<small>${esc(C[i].place || '')}</small>`)).join('')}` });
   const labels = sites.map(o => Object.assign(document.createElement('div'), { className: 'psite', innerHTML: `<span>${esc(o.S.n)}</span>${o.S.m.map(i => btn(i)).join('')}` }));
-  root.append(...labels, side);
+  const back = Object.assign(document.createElement('button'), { className: 'pback', textContent: '← Star map' }); // bottom-left, where the star map's own Back sits
+  root.append(...labels, side, back);
   root.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.i) { close(true); go(+b.dataset.i); } else if (b.className === 'pback') close(); };
 
   // camera: orbit params; swoop = ease from far/high/side to the resting view

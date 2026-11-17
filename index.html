@@ -112,8 +112,9 @@
   .pside h4{margin:0;padding:10px 12px 0;font-weight:400;font-size:11px;letter-spacing:.35em;text-transform:uppercase;color:var(--accent)}
   .pside p{margin:0;padding:2px 12px 10px;font:10px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--line)}
   .pside button{display:flex;flex-wrap:wrap;align-items:center;width:100%;box-sizing:border-box;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.16em}
-  .pside button.pback{display:block;border-bottom:1px solid var(--line);color:var(--dim);font-size:11px;letter-spacing:.22em}
-  .pside button.pback::before{content:none}
+  .pview button.pback{position:absolute;left:24px;bottom:18px;z-index:3;padding:6px 10px;border:1px solid var(--line);background:rgba(8,8,8,.6);font-size:11px;letter-spacing:.22em}
+  .pview button.pback::before{content:none}
+  .pview button.pback:hover,.pview button.pback:focus-visible{background:rgba(255,255,255,.07)}
   .pside button>span{flex:1;min-width:0}
   .pside{scrollbar-width:thin;scrollbar-color:#555 transparent}
   .pside button small{display:block;flex:0 0 calc(100% - 15px);margin:2px 0 0 15px;font-size:10px;letter-spacing:.06em;color:var(--dim)}
