@@ -24,6 +24,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 5. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles).
 
 ## Rules that matter (single source: `CLAUDE.md` imports this file)
+- **Time/usage:** user flagged excessive coordination and repeated browser retries on the slider fix. Delegate only useful independent work; keep verification bounded to relevant checks and document known harness limitations rather than repeatedly retrying them. Keep journals and context current.
 - **Test after every change:** `npm test` (seconds). Headless browser checks need `python3 -m http.server 8124 --bind 127.0.0.1` (localhost only) and `test/chrome.sh <name> "<page>?<query>" [budget_ms] [W,H]`; screenshots land in `test/shots/`.
   - Examples: `nice -n 10 test/chrome.sh m5 "fps.html?levels=5&ts=60&q=low" 900000 320,180 1100 | grep RESULT` (autoplay a mission; expect `{"won":true} rootChildren 0`), `fps.html?shot&level=N&q=high` (screenshot), `menu.html?path=CAMPAIGN` (menu path, expect `err none`), `fleet-systems.html` (expect `SYSTEMS PASS 10`), `fleet.html?auto&ts=400&d=0&fleet=frigate` with budget 600000 (fleet end/cleanup). More in `CLAUDE.md` "Run / test".
   - **Run headless browsers ONE at a time with `nice -n 10`.** Three in parallel pinned the user's CPU at 99%. Never kill the user's own browser; only `--headless` processes you started.

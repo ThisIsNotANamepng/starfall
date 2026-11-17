@@ -5,6 +5,8 @@
 Read this together with `CLAUDE.md` (the codebase guide). This file is the running "where are we, what's next" log for whoever (human, Claude, Codex) picks the work up. Newest entry first; keep it short.
 
 ## 2026-11-17 — text-size controls (Codex)
+- Completed in `63f4b81`; no work or browser checks remain running. Loading screens have not been started.
+- User feedback: this small fix consumed far too much time/usage. Excessive agent coordination and repeated attempts around a known fleet headless timing issue were the cause. Keep future delegation proportional to independent work; agree a bounded verification pass, stop after relevant checks pass, and document known harness limits instead of repeatedly retrying them. Keep journals and context current throughout.
 - Three implementation agents owned `src/main.js`, `src/fps.js`, and `src/fleet.js` separately; a fourth owns browser verification and `test/menu.html`. Coordinator owns shared CSS, documentation, review and commit.
 - Settings updates the percentage during dragging and applies/saves on release. FPS and fleet pause menus now offer the same 80–160% control. FPS permits native keyboard navigation while paused; storage access remains guarded.
 - Coordinator reviewed implementation and Settings/fleet screenshots at 160%. FPS screenshot exposed clipped heading at 960×540; shared CSS now bounds the card to the viewport and enables scrolling. Top and scrolled-bottom screenshots inspected and accepted. FPS wheel handler now permits native overlay scrolling.
