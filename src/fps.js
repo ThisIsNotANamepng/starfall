@@ -33,6 +33,7 @@ const CSS = `
 .sfc .x i:nth-child(1){left:var(--g);top:0;width:8px;height:1px}.sfc .x i:nth-child(2){right:var(--g);top:0;width:8px;height:1px}
 .sfc .x i:nth-child(3){top:var(--g);left:0;width:1px;height:8px}.sfc .x i:nth-child(4){bottom:var(--g);left:0;width:1px;height:8px}
 .sfc .x b{position:absolute;left:0;top:0;width:1px;height:1px;background:#fff}
+.sfc .x.ads i{opacity:0}.sfc .x.ads b{left:-2px;top:-2px;width:5px;height:5px;border-radius:50%;background:#ff5a1f;box-shadow:0 0 0 1px rgba(0,0,0,.7)}
 .sfc .hm{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;opacity:0;--c:#fff;background:linear-gradient(45deg,transparent 47%,var(--c) 47%,var(--c) 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,var(--c) 47%,var(--c) 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 5px,#000 6px);mask:radial-gradient(circle,transparent 5px,#000 6px)}
 .sfc .hm.on{animation:sfchm .25s ease-out}.sfc .hm.hd{--c:#ff5a1f}.sfc .hm.kl{--c:#ff3b30;width:30px;height:30px;margin:-15px}
 @keyframes sfchm{0%{opacity:1;transform:scale(1.35)}100%{opacity:0;transform:scale(1)}}
@@ -841,7 +842,7 @@ function run(root, opts, resolve) {
     if (post && q.post) post.render(dt, time); else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
     // crosshair / overlays
     const spread = w.def.spread + P.heat + Math.hypot(P.vel.x, P.vel.z) * .22 + (onGround ? 0 : 2);
-    el.x.style.setProperty('--g', (4 + spread * (aiming ? 2 : 4.5)) + 'px'); el.x.style.opacity = P.alive && !(aiming && w.key !== 'lance') ? 1 : 0;
+    el.x.style.setProperty('--g', (4 + spread * (aiming ? 2 : 4.5)) + 'px'); el.x.style.opacity = P.alive ? 1 : 0; el.x.classList.toggle('ads', aiming && w.key !== 'lance');
     el.vig.style.opacity = Math.min(1, dmgFlash + (P.hp < 35 && P.alive ? .35 + .15 * Math.sin(time * 6) : 0));
     el.chg.style.display = P.charge > 0 ? 'block' : 'none'; if (P.charge > 0) el.chgI.style.width = P.charge / w.def.charge * 100 + '%';
   }
