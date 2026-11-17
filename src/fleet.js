@@ -2,7 +2,7 @@
 // Sim lives on the XZ plane; heading a => forward (cos a, sin a); meshes use rotation.y = -a.
 import * as THREE from 'three';
 import { CLASSES, SHIP_TYPES } from './fleet-data.js';
-import { FACTION, makeMats, buildShip, buildArcs, buildWorld, FX, Sfx, disposeAll } from './fleet-gfx.js';
+import { FACTION, makeMats, buildShip, buildArcs, buildWorld, FX, Post, Sfx, disposeAll } from './fleet-gfx.js';
 
 export { SHIP_TYPES };
 
@@ -77,8 +77,8 @@ function runBattle(root, opts, done) {
 <div class="pn top"></div><div class="pause">Tactical Pause</div>
 <div class="pn mini"><canvas width="230" height="156"></canvas></div>
 <div class="pn sel"></div><div class="log"></div>
-<div class="hint">LMB select · RMB move/attack · Shift queue · A attack-move · S stop · Q ability · X stance · F focus · Space pause · 1-9 groups (Ctrl/Shift+N assign) · Esc menu</div>
-<div class="modal menu"><h1>PAUSED</h1><button data-act="resume">Resume</button><button data-act="quit">Quit battle</button></div>
+<div class="hint">LMB select · RMB click move/attack · RMB drag orbit · Wheel zoom · MMB pan · Shift queue · A attack-move · S stop · Q ability · X stance · F focus · Space pause · 1-9 groups (Ctrl/Shift+N assign) · Esc menu</div>
+<div class="modal menu"><h1>PAUSED</h1><button data-act="resume">Resume</button><button data-act="gfx"></button><button data-act="quit">Quit battle</button></div>
 <div class="modal end"><h1></h1><p class="st"></p><p>Click to continue</p></div>`;
   const $ = q => el.querySelector(q);
   const glc = $('canvas.gl'), ov = $('canvas.ov'), ctx = ov.getContext('2d');
@@ -90,10 +90,17 @@ function runBattle(root, opts, done) {
 
   // ---------- renderer / scene ----------
   const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // shadows are switched per quality via the sun light
+  // graphics quality: localStorage.sfcQuality = low|medium|high (default high); auto steps down if fps stays < 50
+  const QL = ['low', 'medium', 'high'];
+  let qLevel = 'high', post = null;
+  try { const v = localStorage.getItem('sfcQuality'); if (QL.includes(v)) qLevel = v; } catch (e) {}
+  if (QL.includes(opts.quality)) qLevel = opts.quality;
+  const hiRes = qLevel !== 'low', gq = { scale: 1, shadows: 0, bloom: false, post: false };
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 2, 16000);
-  const mats = makeMats();
+  const mats = makeMats(hiRes, Math.min(4, renderer.capabilities.getMaxAnisotropy()));
   const sfx = new Sfx();
 
   // ---------- battlefield ----------
@@ -102,8 +109,8 @@ function runBattle(root, opts, done) {
     const a = { x: cx + rnd(-110, 110), z: cz + rnd(-80, 80), r: rnd(16, 44) };
     if (!asteroids.some(b => Math.hypot(a.x - b.x, a.z - b.z) < a.r + b.r + 30)) asteroids.push(a);
   }
-  const world = buildWorld(renderer, scene, mats, asteroids, nebulae);
-  const fx = new FX(scene, mats);
+  const world = buildWorld(renderer, scene, mats, asteroids, nebulae, hiRes);
+  const fx = new FX(scene, mats, hiRes);
 
   // ---------- state ----------
   const ships = [], fighters = [], projs = [], graves = [];
@@ -113,10 +120,10 @@ function runBattle(root, opts, done) {
   const teamFocus = [null, null];
   const stats = { shots: 0, kills: 0, losses: 0, beams: 0, torps: 0 };
   const clicks = [];
-  const cam = { x: -380, z: 0, d: 560, gx: -380, gz: 0, gd: 560 };
+  const cam = { x: -380, z: 0, d: 560, gx: -380, gz: 0, gd: 560, yaw: +opts.yaw || 0, pitch: opts.pitch ? +opts.pitch : null }; // pitch null = auto from zoom
   let W = 1, H = 1, pr = 1;
   const keys = {}, mouse = { x: -1, y: -1, inside: false };
-  let drag = null, pan = null;
+  let drag = null, pan = null, orbit = null;
 
   let nextId = 1;
   const nameIdx = [(Math.random() * 18) | 0, (Math.random() * 18) | 0];
@@ -279,7 +286,7 @@ function runBattle(root, opts, done) {
     s.abT = ab.dur; s.abCd = ab.cd;
     if (s.owner === 'player' && !autoplay) bark('ability', s, '', ab.name);
     sfx.play('ability', vol(s.x, s.z) * (s.owner === 'player' ? 1 : 0.5));
-    fx.flash(s.x, s.z, s.c.radius * 5, 0.5, ...(s.team ? [1, 0.3, 0.1] : [0.3, 1, 0.9]));
+    fx.flash(s.x, s.z, s.c.radius * 3, 0.5, ...(s.team ? [1, 0.3, 0.1] : [0.3, 1, 0.9]));
     return true;
   }
   function nearestEnemy(s, range) {
@@ -522,27 +529,46 @@ function runBattle(root, opts, done) {
   const v3 = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v2 = new THREE.Vector2();
   function resize() {
     W = el.clientWidth || 1; H = el.clientHeight || 1;
-    pr = Math.min(window.devicePixelRatio || 1, Math.sqrt((1600 * 900) / (W * H))); // cap internal resolution, CSS upscales
+    pr = Math.min(window.devicePixelRatio || 1, Math.sqrt((1600 * 900) / (W * H))) * gq.scale; // cap internal resolution, CSS upscales
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
     ov.width = Math.round(W * pr); ov.height = Math.round(H * pr);
     camera.aspect = W / H; camera.updateProjectionMatrix();
-    fx.pmat.uniforms.uScale.value = (H * pr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    fx.setScale((H * pr) / (2 * Math.tan((camera.fov * Math.PI) / 360))); world.setPixelRatio(pr);
+    if (post) post.setSize(W, H, pr);
   }
+  function applyQuality() {
+    world.setShadows(gq.shadows);
+    if (gq.post && !post) post = new Post(renderer, scene, camera);
+    if (post) { post.bloom.enabled = gq.bloom; post.grain.enabled = qLevel === 'high'; }
+    const b = $('[data-act="gfx"]'); if (b) b.textContent = 'Graphics: ' + qLevel;
+    resize();
+  }
+  function setQuality(level, save) {
+    qLevel = level; gq.scale = level === 'medium' ? 0.85 : 1; gq.shadows = level === 'high' ? 2048 : level === 'medium' ? 1024 : 0; gq.post = gq.bloom = level !== 'low';
+    if (save) try { localStorage.setItem('sfcQuality', level); } catch (e) {}
+    applyQuality();
+  }
+  function stepDown() { // resolution first, then shadows, then bloom/post
+    if (gq.scale > 0.7) gq.scale *= 0.8; else if (gq.shadows) gq.shadows = 0; else if (gq.post) gq.post = gq.bloom = false; else return;
+    applyQuality(); dbg(`quality step-down: scale=${gq.scale.toFixed(2)} shadows=${gq.shadows} post=${gq.post}`);
+  }
+  const autoPitch = () => 0.72 + 0.45 * clamp((cam.d - 150) / 1250, 0, 1);
   function updateCamera(dt) {
     const sp = cam.gd * 1.1 * dt; let px = 0, pz = 0;
     const free = !sel.length;
     if (keys.KeyW || keys.ArrowUp) pz -= 1; if (keys.ArrowDown || (free && keys.KeyS)) pz += 1;
     if (keys.KeyD || keys.ArrowRight) px += 1; if (keys.ArrowLeft || (free && keys.KeyA)) px -= 1;
-    if (mouse.inside && !drag && !pan && !menuOpen) {
+    if (mouse.inside && !drag && !pan && !orbit && !menuOpen) {
       if (mouse.x < 4) px -= 1; else if (mouse.x > W - 5) px += 1;
       if (mouse.y < 4) pz -= 1; else if (mouse.y > H - 5) pz += 1;
     }
-    cam.gx = clamp(cam.gx + px * sp, -AX - 100, AX + 100); cam.gz = clamp(cam.gz + pz * sp, -AZ - 100, AZ + 100);
-    if (autoplay) { const c = centroid(ships.filter(s => s.alive && s.seen[0])); cam.gx = c.x; cam.gz = c.z; cam.gd = +opts.zoom || 520; }
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw); // pan relative to camera heading
+    cam.gx = clamp(cam.gx + (px * cy + pz * sy) * sp, -AX - 100, AX + 100); cam.gz = clamp(cam.gz + (-px * sy + pz * cy) * sp, -AZ - 100, AZ + 100);
+    if (autoplay) { const c = centroid(ships.filter(s => s.alive && s.seen[0] && (opts.camTeam === undefined || s.team === opts.camTeam))); cam.gx = c.x; cam.gz = c.z; cam.gd = +opts.zoom || 520; }
     const k = Math.min(1, 12 * dt);
     cam.x += (cam.gx - cam.x) * k; cam.z += (cam.gz - cam.z) * k; cam.d += (cam.gd - cam.d) * k;
-    const tilt = 0.72 + 0.45 * clamp((cam.d - 150) / 1250, 0, 1);
-    camera.position.set(cam.x, cam.d * Math.sin(tilt), cam.z + cam.d * Math.cos(tilt)); camera.lookAt(cam.x, 0, cam.z);
+    const tilt = cam.pitch ?? autoPitch(), h = cam.d * Math.cos(tilt);
+    camera.position.set(cam.x + h * sy, cam.d * Math.sin(tilt), cam.z + h * cy); camera.lookAt(cam.x, 0, cam.z);
     camera.updateMatrixWorld();
   }
   function toScreen(x, z, y = 0) { v3.set(x, y, z).project(camera); return [(v3.x * 0.5 + 0.5) * W, (-v3.y * 0.5 + 0.5) * H]; }
@@ -570,29 +596,39 @@ function runBattle(root, opts, done) {
       if (s === primary && !g.arcs) { g.arcs = buildArcs(s.c, mats); g.group.add(g.arcs); }
       if (g.arcs) g.arcs.visible = s === primary;
       if (!g.group.visible) continue;
-      const burn = s.abT > 0 && s.c.ability.id === 'burn', e = 0.55 + s.thr * 0.7 + (burn ? 0.8 : 0) + Math.sin(time * 30 + s.id) * 0.05;
+      const burn = s.abT > 0 && s.c.ability.id === 'burn', e = 0.28 + s.thr * 0.75 + (burn ? 0.7 : 0) + Math.sin(time * 30 + s.id) * 0.05;
       for (let i = 0; i < g.sprites.length; i++) g.sprites[i].scale.setScalar(g.eng[i][3] * e);
       g.blink.scale.setScalar((time * 0.8 + s.id * 0.37) % 1 < 0.12 ? 3.5 : 0.01);
       if (s.shA > 0.01) {
         s.shA *= Math.exp(-2.2 * dt); s.shT += dt; g.shield.visible = true;
         g.shield.material.uniforms.uA.value = s.shA; g.shield.material.uniforms.uT.value = s.shT;
       } else g.shield.visible = false;
-      if (simDt > 0 && s.thr > 0.12 && (frameN + s.id) % 2 === 0) {
-        const c = Math.cos(s.a), n = Math.sin(s.a), col = s.team ? [1, 0.32, 0.1] : [0.2, 0.9, 0.85];
-        for (const en2 of g.eng) fx.spawn(s.x + en2[0] * c - en2[2] * n, en2[1], s.z + en2[0] * n + en2[2] * c, -s.vx * 0.2, 0, -s.vz * 0.2, burn ? 1.1 : 0.55, en2[3] * 0.42, 0.1, col[0], col[1], col[2], 0.55);
+      if (simDt > 0 && s.thr > 0.06 && (hiRes || (frameN + s.id) % 2 === 0)) { // engine plume scales with thrust + a faint lingering trail
+        const c = Math.cos(s.a), n = Math.sin(s.a), col = s.team ? [3, 0.8, 0.2] : [0.5, 2.4, 2.2], th = s.thr * (burn ? 1.8 : 1), pv = 20 + 70 * th, trail = (frameN + s.id) % 3 === 0;
+        for (const en2 of g.eng) {
+          const ex = s.x + en2[0] * c - en2[2] * n, ez = s.z + en2[0] * n + en2[2] * c;
+          fx.spawn(ex, en2[1], ez, s.vx - c * pv, 0, s.vz - n * pv, 0.14 + 0.22 * th, en2[3] * 0.3 * (0.5 + th), 0.05, col[0], col[1], col[2], 0.9, 0, col[0] * 0.3, col[1] * 0.3, col[2] * 0.5);
+          if (trail) fx.spawn(ex, en2[1], ez, -s.vx * 0.2, 0, -s.vz * 0.2, 1.1, en2[3] * 0.3, 0.1, col[0] * 0.3, col[1] * 0.3, col[2] * 0.3, 0.35);
+        }
+      }
+      const hf = s.hull / s.maxHull; // battle damage: fires and smoke venting from low-hull ships
+      if (simDt > 0 && hf < 0.6 && Math.random() < (0.6 - hf) * simDt * 16) {
+        const R0 = s.c.radius, dx = rnd(-0.6, 0.6) * R0, dz = rnd(-0.35, 0.35) * R0;
+        fx.smoke(s.x + dx, 2, s.z + dz, s.vx * 0.3 + rnd(-2, 2), rnd(2, 6), s.vz * 0.3 + rnd(-2, 2), rnd(1.8, 3.4), R0 * 0.22, R0 * 0.85, 0.07, 0.38);
+        fx.spawn(s.x + dx, 1.5, s.z + dz, s.vx + rnd(-3, 3), rnd(1, 5), s.vz + rnd(-3, 3), rnd(0.3, 0.7), R0 * 0.22, 0.05, 3, 1.3, 0.35, 0.9, 0, 0.6, 0.1, 0.02);
       }
     }
     if (simDt > 0) {
       for (const p of projs) if (p.kind === 'torp') {
         const c = FACTION[p.team].torp;
-        fx.spawn(p.x, 1.5, p.z, 0, 0, 0, 0.12, 6.5, 3, 1.4, 1.4, 1.4, 1);
-        fx.spawn(p.x - p.vx * 0.02, 1.5, p.z - p.vz * 0.02, rnd(-4, 4), rnd(-2, 2), rnd(-4, 4), 0.8, 3.6, 0.3, c[0], c[1], c[2], 0.8);
+        fx.spawn(p.x, 1.5, p.z, 0, 0, 0, 0.12, 6.5, 3, c[0] * 2 + 1.2, c[1] * 2 + 1.2, c[2] * 2 + 1.2, 1);
+        fx.spawn(p.x - p.vx * 0.02, 1.5, p.z - p.vz * 0.02, rnd(-4, 4), rnd(-2, 2), rnd(-4, 4), 0.9, 3.4, 0.3, c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.8, 0, c[0] * 0.3, c[1] * 0.3, c[2] * 0.3);
       }
       if (frameN % 3 === 0) for (const f of fighters) fx.spawn(f.x - Math.cos(f.a) * 2, 3, f.z - Math.sin(f.a) * 2, 0, 0, 0, 0.3, 1.6, 0.2, ...(f.team ? [1, 0.4, 0.1] : [0.3, 0.9, 1]), 0.7);
       fx.update(simDt);
     }
-    fx.sync(projs, fighters);
-    world.planet.rotation.y += dt * 0.004;
+    fx.sync(projs, fighters, ships, dt);
+    world.update(dt, cam.x, cam.z, cam.d);
   }
   function drawOverlay(dt) {
     ctx.setTransform(pr, 0, 0, pr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.lineWidth = 1.2;
@@ -642,7 +678,7 @@ function runBattle(root, opts, done) {
       if (sel.includes(s)) { mctx.strokeStyle = '#ff5a1f'; mctx.strokeRect(x - r - 1.5, y - r - 1.5, r * 2 + 3, r * 2 + 3); }
     }
     mctx.strokeStyle = 'rgba(255,255,255,.35)'; mctx.lineWidth = 1; mctx.beginPath();
-    [[0, 0], [W, 0], [W, H], [0, H]].forEach(([cx, cy], i) => { const g = groundAt(cx, cy) || { x: cam.x, z: cam.z }; const [x, y] = mm(g.x, g.z); i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); });
+    [[0, 0], [W, 0], [W, H], [0, H]].forEach(([cx, cy], i) => { const g = groundAt(cx, cy) || { x: ray.ray.origin.x + ray.ray.direction.x * 4000, z: ray.ray.origin.z + ray.ray.direction.z * 4000 }; const [x, y] = mm(g.x, g.z); i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); });
     mctx.closePath(); mctx.stroke();
   }
 
@@ -723,21 +759,33 @@ function runBattle(root, opts, done) {
         if (t) orderAttack(t, e.shiftKey); else if (g) orderMove(g, e.shiftKey, 'amove');
       } else drag = { x0: x, y0: y, box: false, shift: e.shiftKey };
     } else if (e.button === 1) { pan = { x, y }; e.preventDefault(); }
-    else if (e.button === 2) {
-      amode = false;
-      const t = pickShip(x, y, s => s.team === 1), g = groundAt(x, y);
-      if (t) orderAttack(t, e.shiftKey); else if (g) orderMove(g, e.shiftKey, 'move');
-    }
+    else if (e.button === 2) orbit = { x0: x, y0: y, x, y, moved: false }; // click = order (on release), drag = orbit
   });
   on(ov, 'pointermove', e => {
     const [x, y] = pos(e);
-    if (pan) { const u = 1 / pxPerUnit(cam.x, cam.z); cam.gx -= (x - pan.x) * u; cam.gz -= (y - pan.y) * u * 1.3; cam.x = cam.gx; cam.z = cam.gz; pan.x = x; pan.y = y; }
+    if (pan) {
+      const u = 1 / pxPerUnit(cam.x, cam.z), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), dx = (x - pan.x) * u, dy = (y - pan.y) * u * 1.3;
+      cam.gx -= dx * cy + dy * sy; cam.gz -= -dx * sy + dy * cy; cam.x = cam.gx; cam.z = cam.gz; pan.x = x; pan.y = y;
+    }
+    if (orbit) {
+      if (!orbit.moved && Math.hypot(x - orbit.x0, y - orbit.y0) > 5) orbit.moved = true;
+      if (orbit.moved) { cam.yaw -= (x - orbit.x) * 0.006; cam.pitch = clamp((cam.pitch ?? autoPitch()) + (y - orbit.y) * 0.005, 0.21, 1.536); } // 12..88 deg above the plane
+      orbit.x = x; orbit.y = y;
+    }
     if (drag && Math.hypot(x - drag.x0, y - drag.y0) > 6) drag.box = true;
     mouse.x = x; mouse.y = y; mouse.inside = true;
   });
   on(ov, 'pointerup', e => {
     const [x, y] = pos(e);
     if (e.button === 1) pan = null;
+    if (e.button === 2 && orbit) {
+      if (!orbit.moved && state !== 'done' && !menuOpen) {
+        amode = false; ov.style.cursor = '';
+        const t = pickShip(orbit.x0, orbit.y0, s => s.team === 1), g = groundAt(orbit.x0, orbit.y0);
+        if (t) orderAttack(t, e.shiftKey); else if (g) orderMove(g, e.shiftKey, 'move');
+      }
+      orbit = null;
+    }
     if (e.button !== 0 || !drag) return;
     let list;
     if (drag.box) {
@@ -752,10 +800,14 @@ function runBattle(root, opts, done) {
     setSel(list); if (list.length) sfx.play('click');
     drag = null;
   });
-  on(ov, 'pointercancel', () => { drag = pan = null; });
+  on(ov, 'pointercancel', () => { drag = pan = orbit = null; });
   on(ov, 'contextmenu', e => e.preventDefault());
   on(el, 'contextmenu', e => e.preventDefault());
-  on(ov, 'wheel', e => { e.preventDefault(); cam.gd = clamp(cam.gd * Math.exp(e.deltaY * 0.0012), 130, 1500); }, { passive: false });
+  on(ov, 'wheel', e => { // zoom toward the point under the cursor
+    e.preventDefault();
+    const [x, y] = pos(e), g = groundAt(x, y), d0 = cam.gd; cam.gd = clamp(cam.gd * Math.exp(e.deltaY * 0.0012), 130, 1500);
+    if (g && Math.hypot(g.x - cam.gx, g.z - cam.gz) < 3000) { const k = 1 - cam.gd / d0; cam.gx = clamp(cam.gx + (g.x - cam.gx) * k, -AX - 100, AX + 100); cam.gz = clamp(cam.gz + (g.z - cam.gz) * k, -AZ - 100, AZ + 100); }
+  }, { passive: false });
   on(document, 'mouseleave', () => { mouse.inside = false; });
   on(window, 'blur', () => { for (const k in keys) keys[k] = false; mouse.inside = false; });
   on(window, 'resize', resize);
@@ -785,6 +837,7 @@ function runBattle(root, opts, done) {
     const act = t.dataset.act;
     if (act === 'resume') setMenu(false);
     else if (act === 'quit') cleanup({ won: false, quit: true });
+    else if (act === 'gfx') setQuality(QL[(QL.indexOf(qLevel) + 1) % 3], true);
     else if (act === 'ab') { sel.forEach(useAbility); }
     else if (act && act.startsWith('st-')) { for (const s of sel) s.stance = act.slice(3); }
     else if (t.dataset.id) {
@@ -812,7 +865,8 @@ function runBattle(root, opts, done) {
     if (finished) return; finished = true;
     cancelAnimationFrame(raf); clearTimeout(endTimer);
     for (const [t, ev, fn, o] of listeners) t.removeEventListener(ev, fn, o);
-    disposeAll(scene, graves); world.rt.dispose();
+    disposeAll(scene, graves, mats); world.dispose(); if (post) post.dispose();
+    if (opts.debug) delete window.__sfcFleet;
     renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {}
     sfx.close(); root.replaceChildren();
     dbg('cleaned up, resolving', JSON.stringify(result));
@@ -820,10 +874,14 @@ function runBattle(root, opts, done) {
   }
 
   // ---------- main loop ----------
-  let last = performance.now(), dbgT = 0;
+  let last = performance.now(), dbgT = 0, fpsN = 0, fpsT = 0, grace = 2;
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    const raw = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, raw); last = now;
+    if (!autoplay && !opts.noAutoQuality && raw < 1) { // sustained low frame rate => step quality down
+      fpsN++; fpsT += raw;
+      if (fpsT >= 3) { const fps = fpsN / fpsT; fpsN = fpsT = 0; if (grace-- <= 0 && fps < 50 && !document.hidden) stepDown(); }
+    }
     updateCamera(dt);
     let simDt = 0;
     if (!paused && !menuOpen && state !== 'done') {
@@ -832,7 +890,7 @@ function runBattle(root, opts, done) {
     } else if (state === 'done') simDt = dt; // let the last explosions play out behind the end screen
     if (finished) return;
     syncVisuals(dt, simDt);
-    renderer.render(scene, camera);
+    if (gq.post && post) post.render(time); else renderer.render(scene, camera);
     drawOverlay(dt);
     if ((hudT -= dt) <= 0) { hudT = 0.12; updateHud(); drawMinimap(); }
     if ((autoplay || opts.debug) && time - dbgT >= 10) {
@@ -840,11 +898,12 @@ function runBattle(root, opts, done) {
       dbg(`t=${time.toFixed(0)} friendly=${f.length} enemy=${alive(1).length} shots=${stats.shots} beams=${stats.beams} torps=${stats.torps} projs=${projs.length} fighters=${fighters.length} lead=(${f[0] ? f[0].x.toFixed(0) + ',' + f[0].z.toFixed(0) : '-'})`);
     }
   }
-  resize(); buildRoster(); focusCam(); cam.x = cam.gx; cam.z = cam.gz;
+  setQuality(qLevel, false); buildRoster(); focusCam(); cam.x = cam.gx; cam.z = cam.gz;
+  if (opts.debug) window.__sfcFleet = { cam, ships, gq, get sel() { return sel; }, get quality() { return qLevel; } };
   updateVisibility(); updateCamera(0); updateHud();
   log(BARK.start[0]); setTimeout(() => { if (!finished) log(BARK.start[1], 'bad'); }, 2500);
   dbg(`start: ${alive(0).length} friendly vs ${alive(1).length} enemy, difficulty=${diff}, timeScale=${timeScale}`);
   if (!alive(0).length || !alive(1).length) { state = 'ending'; endT = 0.5; }
-  for (let i = 0, n = (+opts.warmup || 0) * 30; i < n && state === 'run'; i++) step(1 / 30); // debug: pre-simulate N seconds
+  for (let i = 0, n = (+opts.warmup || 0) * 30; i < n && state === 'run'; i++) { step(1 / 30); fx.update(1 / 30); for (const o of ships) o.shA *= 0.93; } // debug: pre-simulate N seconds
   raf = requestAnimationFrame(frame);
 }

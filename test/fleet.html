@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}#root{position:fixed;inset:0}</style>
-<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
 <body><div id="root"></div><script type="module">
 import { start, SHIP_TYPES } from '/src/fleet.js';
 const q = new URLSearchParams(location.search);
@@ -16,14 +16,21 @@ if (q.has('input')) setTimeout(() => {
   console.log('INPUT selected chips', root.querySelectorAll('.ros .chip.cs').length, '| panel:', root.querySelector('.sel .nm').textContent);
   key('Digit1', { ctrlKey: true }); pe('pointerdown', W * .8, H * .5, 2); pe('pointerup', W * .8, H * .5, 2);
   pe('pointerdown', W * .7, H * .3, 2, { shiftKey: true }); key('KeyQ'); key('KeyX'); key('Space');
+  { const F = window.__sfcFleet, ord = () => F.sel.map(s => s.orders.map(o => o.k + (o.x | 0) + ',' + (o.z | 0)).join('/')).join('|');
+    for (const s of F.sel) s.orders = [];
+    const y0 = F.cam.yaw, p0 = F.cam.pitch;
+    pe('pointerdown', W * .5, H * .5, 2); pe('pointermove', W * .5 + 120, H * .5 + 60, 2); pe('pointerup', W * .5 + 120, H * .5 + 60, 2);
+    console.log('ORBIT drag: yaw', y0.toFixed(2), '->', F.cam.yaw.toFixed(2), 'pitch', p0, '->', F.cam.pitch.toFixed(2), '| orders after drag:', JSON.stringify(ord()));
+    pe('pointerdown', W * .55, H * .5, 2); pe('pointerup', W * .55 + 2, H * .5 + 1, 2);
+    console.log('ORBIT click: orders after right-click:', ord().slice(0, 60)); }
   key('KeyA'); pe('pointerdown', W * .6, H * .6); pe('pointerup', W * .6, H * .6);
   ov.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, cancelable: true })); key('KeyF'); key('KeyS'); key('Digit1');
   setTimeout(() => { console.log('INPUT pause banner', getComputedStyle(root.querySelector('.pause')).display, '| panel:', root.querySelector('.sel .nm').textContent, '| sel', root.querySelectorAll('.ros .chip.cs').length);
     root.querySelector('.sel [data-act="st-evasive"]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     key("Space");
-    setTimeout(() => { console.log('INPUT menu', getComputedStyle(root.querySelector('.menu')).display); if (q.get('input') === 'quit') root.querySelector('[data-act="quit"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 300); }, 400);
+    setTimeout(() => { console.log('INPUT menu', getComputedStyle(root.querySelector('.menu')).display); if (q.get('input') === 'quit') { const b = root.querySelector('[data-act="gfx"]'), saved = localStorage.getItem('sfcQuality'); const seq = [b.textContent]; for (let i = 0; i < 3; i++) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); seq.push(b.textContent + '/' + window.__sfcFleet.gq.shadows); } console.log('GFX cycle', seq.join(' > '), '| stored', localStorage.getItem('sfcQuality')); saved === null ? localStorage.removeItem('sfcQuality') : localStorage.setItem('sfcQuality', saved); } if (q.get('input') === 'quit') root.querySelector('[data-act="quit"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 300); }, 400);
 }, 300);
 const res = await start(root, { player: fleet, allies: ['cruiser', 'frigate', 'destroyer'], enemy: [...fleet, 'cruiser', 'frigate', 'destroyer'],
-  difficulty: +(q.get('d') ?? 1), autoplay: q.has('auto'), timeScale: +(q.get('ts') || 1), debug: true, zoom: +(q.get('zoom') || 0), warmup: +(q.get('warm') || 0) });
+  difficulty: +(q.get('d') ?? 1), autoplay: q.has('auto'), timeScale: +(q.get('ts') || 1), debug: true, quality: q.get('q') || undefined, yaw: +(q.get('yaw') || 0), pitch: +(q.get('pitch') || 0), noAutoQuality: true, camTeam: q.has('team') ? +q.get('team') : undefined, zoom: +(q.get('zoom') || 0), warmup: +(q.get('warm') || 0) });
 console.log('RESOLVED', JSON.stringify(res), 'rootChildren=' + root.childElementCount);
 </script></body></html>
