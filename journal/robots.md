@@ -1,6 +1,6 @@
 # Journal: robots stream (src/fps.js, src/fps-arsenal.js, test/unit.mjs, test/fps-feature.html)
 
-**Status: IN PROGRESS (verification running)**
+**Status: DONE (commit 81f8fda)**
 
 ## Done
 - `KINDS.frame` (Atlas frame: hp 300, armor 6, no shield, speed 4.4, lmg, machine). Name tag shows the actor name (`HOB` for the campaign ally; skirmish allies are `Frame H<n>-<id>`).
