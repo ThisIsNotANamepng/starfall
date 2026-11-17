@@ -24,7 +24,7 @@ if (q.has('raw')) {
 } else {
   const h = await loadHumans(q.get('url') || undefined); if (!h) { console.log('HUMANS null'); } 
   const kinds = (q.get('kinds') || 'officer,torv,vip').split(','), st = q.get('state') || 'idle'; const hs = [];
-  kinds.forEach((k, i) => { const m = h.actor(k, 0, 1, 'Cpl. Test'); if (!m) return console.log('null for', k); m.group.position.x = (i - (kinds.length - 1) / 2) * 1.6; m.group.rotation.y = +q.get('yaw') || 0; scene.add(m.group); hs.push(m); });
+  kinds.forEach((k, i) => { const m = h.actor(k, 0, 1, q.get('name') || 'Cpl. T' + i * 7); if (!m) return console.log('null for', k); m.group.position.x = (i - (kinds.length - 1) / 2) * 1.6; m.group.rotation.y = +q.get('yaw') || 0; scene.add(m.group); hs.push(m); });
   const s = { alive: st !== 'dead', deadT: 0, speed: st === 'run' ? 5 : st === 'walk' ? 1.8 : 0, fwd: 1, pitch: 0, flinch: 0, firing: st === 'fire', crouch: st === 'crouch', time: 0 };
   for (let t = 0; t < T; t += 1 / 30) { s.time = t; if (!s.alive) s.deadT = t; for (const m of hs) { m.update(1 / 30, s); m.flash.visible = s.firing; } }
   console.log('flash', hs[0].flash.visible, 'upper', !!hs[0].upper, 'head', !!hs[0].head);
