@@ -1,9 +1,12 @@
 # Starfall — codebase guide
 
+@AGENTS.md
+(Current state, todo queue, rules of the house and the definition of done live in `AGENTS.md`, imported above. This file is the codebase reference.)
+
 Browser game, original sci-fi universe, 2190s CE: the **United Earth Navy (UEN)** against the invading alien **Vharek Dominion** (design source of truth: `story/EARTH.md`; internal ids still say `concord` = UEN, team 0). Three modes behind one menu:
 FPS **Campaign** (24 story missions with between-mission story scenes and a two-way finale choice), FPS **Skirmish** (team deathmatch with CPU allies/enemies), and **Fleet Command** (real-time-with-pause starship tactics).
 
-**Keep this file updated whenever you add a module, change a contract below, or learn a gotcha.** Current state and the todo queue live in `AGENTS.md`, not here.
+**Keep this file updated whenever you add a module, change a contract below, or learn a gotcha.**
 
 ## Run / test
 - Play: `./run.sh` (serves the folder on http://127.0.0.1:8137 and opens the browser). ES modules do **not** load from `file://`; index.html shows a notice if opened directly.
@@ -82,6 +85,8 @@ Everything lives in the closure `runBattle(root, opts, done)`, in commented sect
 - Team 0 (UEN) hulls are navy with gold trim and `UES ####` stencils; team-0 markers, rings, tracers and engine glows are gold. `opts.planet` 0|1|2 = Earth-like / desert colony / ice-moon backdrop (random if omitted; `test/fleet.html?planet=N`).
 - **Fleet gfx gotchas**: emissive/additive colours above 1.0 are what bloom picks up (threshold 1.0) — keep lit surfaces and the planet below that. Hull texel density comes from `triplanar()`, not from primitive UVs. Ship geometry is shared between ships of a class, so never mutate it per ship. Headless screenshots: `test/chrome.sh name "fleet.html?auto&warm=36&zoom=300&team=1&q=low" budget 1600,900` (`warm` pre-simulates, `team` picks which side the autoplay camera follows).
 
+- Fleet key quirks: A/S are attack-move/stop when ships are selected and pan only with nothing selected; Shift+N assigns control groups too (browsers eat Ctrl+1–8).
+
 ## Recipes
 - **Add a codex entry**: append `{title, text, after?}` to `story/codex.js` (world/story) or `story/codex-hardware.js` (weapons/ships). `after` = 0-based mission index that must be won first.
 - **Add a ship class**: (1) add an entry to `CLASSES` in `src/fleet-data.js` (copy a neighbour: `name`, Dominion `vname`, 2-letter `code`, stats, `style` = orbit|face|broadside|standoff, `weapons` built with the `pulse/lance/torp/pd` helpers, `ability`); (2) add its hull model for both factions in `src/fleet-ships.js` (a branch in `concord()` and an outline entry in `VH` for `vharek()`); (3) if the ability id is new, handle it in `useAbility` and the AI heuristics in `think` in `src/fleet.js`. The menu picks it up automatically via `SHIP_TYPES`.
@@ -89,22 +94,6 @@ Everything lives in the closure `runBattle(root, opts, done)`, in commented sect
 - **Add a campaign mission**: story entry in `story/campaign.js`, a `LAYOUTS` entry in `src/fps-layouts.js` at the same index, and an `INTERLUDES` scene in `story/interludes.js` (new speakers need a `CAST` entry); then `npm test`. Unlocking is automatic.
 - **Radio barks**: keep each ≤ 140 chars and never split a question/answer across `each` entries (they fire at different consoles/waves). HUD time scales with length; the pause menu shows the last 8 lines (`comms`).
 - **Add a skirmish arena**: add `{id, name, gen, size, theme}` to `MAP_DEFS` in `src/fps-levels.js`.
-
-## Definition of done (every change)
-1. `npm test` passes.
-2. `test/menu.html?path=...` reaches the screen/mode you touched with `err none` and no `PAGEERR`/`REJECT` console lines.
-3. Touched a mode: one autoplay run (`test/fleet.html?auto...` or `test/fps.html?...`) ends with a resolved result and `rootChildren 0` (cleanup worked).
-4. Touched visuals/UI: take a screenshot and Read it.
-5. Update this guide if a contract, file, recipe or gotcha changed.
-6. Commit with a message saying what changed and what was verified. Work on a branch for anything large.
-Say plainly in your report what you could not verify (real-GPU fps, audio, mouse-look feel always need a human).
-
-## Rules of the house
-- **Original IP only.** Never use Star Trek (or any existing franchise) names, terms, ship designs, or copy another game's levels. Universe terms come from `src/lore.js`; add new lore there first.
-- **Everything procedural**: geometry, canvas/shader textures, WebAudio sound. No new dependencies. The single exception is `assets/` (CC0 only, each file listed in `assets/LICENSE.md`; today one glTF human and 25 ambientCG material sets, ~26 MB total); the game must still run if an asset fails to load.
-- **UI style ("mission control")**: black / near-black translucent panels `rgba(8,8,8,.6)`, 1px hairline borders `rgba(255,255,255,.16)`, sharp corners, no glows or text-shadows, no blue/teal chrome. Text `#f2f2f2`, secondary `#8a8a8a`; Inter/Helvetica stack; labels uppercase with wide letter-spacing; numbers in `ui-monospace`. One accent `#ff5a1f` (orange); hostile `#ff3b30`; friendly white. 2px bars. The 3D scenes may use their own palettes. Faction colours: UEN deep navy `#14233f` + royal gold `#c9a227` (uniforms, hulls, portraits), team-0 in-game accents gold `#e0b43a` (`TEAM_COL[0]`, tracers, fleet markers); Vharek dark iron + red.
-- **Performance target**: laptop with Intel Iris Xe + RTX 3050 Ti on a 4K panel. Renderers use `powerPreference:'high-performance'` and cap internal resolution (~1600×900 worth of pixels, CSS-upscaled). Pool projectiles/particles, instance/merge static geometry, few dynamic lights, avoid shadows and post-processing outside the quality levels: both fleet and FPS keep them behind `sfcQuality` tiers with automatic step-down, and the lowest tier stays forward-only.
-- Fleet key quirks: A/S are attack-move/stop when ships are selected and pan only with nothing selected; Shift+N assigns control groups too (browsers eat Ctrl+1–8).
 
 ## Current state, todo queue, working rules
 See **`AGENTS.md`** (kept current; read it first). History of past work streams: `journal/` (reference only, don't load by default).

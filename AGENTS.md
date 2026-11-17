@@ -4,14 +4,14 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 
 ## What to read (keep context small)
 1. **This file** — current state, todo queue, rules. Enough to start work.
-2. **`CLAUDE.md`** — the codebase reference (file map, mode contract, FPS/fleet internals, test commands, gotchas). It is long: read the "Run / test", "Layout" and "Rules of the house" sections, then only the section for the files you touch.
+2. **`CLAUDE.md`** — the codebase reference (file map, mode contract, FPS/fleet internals, test commands, gotchas). It is long: read the "Run / test" and "Layout" sections, then only the section for the files you touch. (Claude loads it automatically; it imports this file.)
 3. `story/EARTH.md` — names/places/colours for any story or visual work.
 4. **`journal/` is history only.** Per-stream logs of past work (who did what, review notes). Don't load it unless you need the reasoning behind a past decision; grep it instead.
 
 ## Current state (2026-11-17, end of a Claude Opus session that hit its usage limit)
 - `main` (`98d5674`) = Earth rewrite, fully regression-tested (all 24 missions + alternate finale + 6 skirmish maps autoplay to a win with clean cleanup; fleet systems test passes).
 - **Branch `realism` (checked out, NOT merged)** = photo-scanned surfaces: 25 CC0 ambientCG material sets (`assets/materials/`, 24 MB, licences + sha256 in `assets/LICENSE.md`), `src/fps-materials.js` loader, scan layer in `src/fps-world.js` over the procedural textures, contact AO, ceiling ducts, parallax on high quality (`q.pom`, dropped first by the frame-rate watchdog). `npm test` passes; screenshots of 7 themes at q=high reviewed (clear improvement; rooms are still boxy).
-- Sample autoplay regression on `realism` (q=low unless noted): M1, M5, M7 won with rootChildren 0; M11, M15, M16, M22, M4 at q=high and skirmish `forge` were still running when the session ended. **Re-run them** (commands below) before merging.
+- Sample autoplay regression on `realism` (q=low, god, one at a time): **M1, M5, M7, M11 (Geneva), M15 (Skyhook), M16 (Luna) all won with rootChildren 0** and no PAGEERR/WARN. Not finished when the session ended: M22 (Lattice), M4 at q=high, skirmish `forge` — run those three (commands below), then merge.
 - Known look issues on `realism`: Skyhook (M15) ceiling slightly overexposed; Ashfall walls near-black (as before); medium-quality look not checked; textures pop in a moment after mission start (hidden under the briefing card) — the loading-screen todo fixes this properly.
 - Never verified (needs the human on the real laptop: Iris Xe + RTX 3050 Ti, 4K panel): real-GPU fps (especially new sky shaders, scan layer, skinned glTF allies), audio, mouse feel, difficulty/mission length.
 
@@ -23,13 +23,21 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 4. **Multiplayer** for campaign and the other modes. Campaign = drop-in co-op: while the user plays a campaign a friend joins mid-campaign; joiners may play **either team** (UEN or Vharek). Wording was ambiguous ("join me on another level") — **ask the user** about the join flow (invite code/link? join the current mission?) and hosting (WebRTC peer-to-peer vs a small relay server; the repo has no server and a no-new-dependencies rule) before designing. Engine note: player and bots share one actor system in `fps.js` (team 0/1), so remote players can be actors driven by network input; needs an authoritative host + state sync.
 5. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles).
 
-## Rules that matter
-- **Test after every change:** `npm test` (seconds). Headless browser checks need `python3 -m http.server 8124 --bind 127.0.0.1` (localhost only) and `test/chrome.sh <name> "<page>?<query>" [budget_ms] [W,H]`; screenshots land in `test/shots/` — always look at them after visual changes.
-  - Examples: `nice -n 10 test/chrome.sh m5 "fps.html?levels=5&ts=60&q=low" 900000 320,180 1100 | grep RESULT` (autoplay a mission; expect `{"won":true} rootChildren 0`), `fps.html?shot&level=N&q=high` (screenshot), `menu.html?path=CAMPAIGN` (menu path, expect `err none`), `fleet-systems.html` (expect `SYSTEMS PASS 10`), `fleet.html?auto&ts=400&d=0&fleet=frigate` with budget 600000 (fleet end/cleanup).
+## Rules that matter (single source: `CLAUDE.md` imports this file)
+- **Test after every change:** `npm test` (seconds). Headless browser checks need `python3 -m http.server 8124 --bind 127.0.0.1` (localhost only) and `test/chrome.sh <name> "<page>?<query>" [budget_ms] [W,H]`; screenshots land in `test/shots/`.
+  - Examples: `nice -n 10 test/chrome.sh m5 "fps.html?levels=5&ts=60&q=low" 900000 320,180 1100 | grep RESULT` (autoplay a mission; expect `{"won":true} rootChildren 0`), `fps.html?shot&level=N&q=high` (screenshot), `menu.html?path=CAMPAIGN` (menu path, expect `err none`), `fleet-systems.html` (expect `SYSTEMS PASS 10`), `fleet.html?auto&ts=400&d=0&fleet=frigate` with budget 600000 (fleet end/cleanup). More in `CLAUDE.md` "Run / test".
   - **Run headless browsers ONE at a time with `nice -n 10`.** Three in parallel pinned the user's CPU at 99%. Never kill the user's own browser; only `--headless` processes you started.
-- **Definition of done:** npm test passes; the touched menu path / mode runs headless with no `PAGEERR`/`REJECT`; an autoplay run resolves with `rootChildren 0`; screenshots read for visual changes; `CLAUDE.md` updated if a contract/file/gotcha changed; commit with a message saying what changed and what was verified.
-- **Git:** big work on a branch; commit small steps with `git add <paths>` (never `git add -A`); never push unless asked.
-- **Content:** original IP only (no franchise names/designs). Everything is procedural except `assets/` (CC0 only, every file listed in `assets/LICENSE.md`; the game must still run if an asset fails to load). No new dependencies.
-- **UI style:** black translucent panels, hairline borders, sharp corners, no glows, uppercase spaced labels, one orange accent `#ff5a1f`, hostile red `#ff3b30`. Faction colours only on faction elements.
-- **Performance target:** Iris Xe laptop at 4K with capped internal resolution; effects stay behind the `sfcQuality` tiers (low = forward only) with automatic step-down.
-- **Working style the user expects:** keep `AGENTS.md` (this file) current as you go so another agent can take over at any moment; if you delegate to sub-agents, verify their work yourself (own screenshots/tests) before accepting; say plainly what you could not verify.
+- **Definition of done (every change):**
+  1. `npm test` passes.
+  2. `test/menu.html?path=...` reaches the screen/mode you touched with `err none` and no `PAGEERR`/`REJECT` console lines.
+  3. Touched a mode: one autoplay run (`test/fleet.html?auto...` or `test/fps.html?...`) ends with a resolved result and `rootChildren 0` (cleanup worked).
+  4. Touched visuals/UI: take a screenshot and look at it.
+  5. Update `CLAUDE.md` if a contract, file, recipe or gotcha changed; update this file's state/todos.
+  6. Commit with a message saying what changed and what was verified. Work on a branch for anything large.
+  Say plainly what you could not verify (real-GPU fps, audio, mouse-look feel always need a human).
+- **Git:** commit small steps with `git add <paths>` (never `git add -A`); never push unless asked.
+- **Original IP only.** Never use Star Trek (or any existing franchise) names, terms, ship designs, or copy another game's levels. Universe terms come from `story/` (`src/lore.js` assembles them); add new lore there first.
+- **Everything procedural**: geometry, canvas/shader textures, WebAudio sound. No new dependencies. The single exception is `assets/` (CC0 only, each file listed in `assets/LICENSE.md`; today one glTF human and 25 ambientCG material sets, ~26 MB); the game must still run if an asset fails to load.
+- **UI style ("mission control")**: black / near-black translucent panels `rgba(8,8,8,.6)`, 1px hairline borders `rgba(255,255,255,.16)`, sharp corners, no glows or text-shadows, no blue/teal chrome. Text `#f2f2f2`, secondary `#8a8a8a`; Inter/Helvetica stack; labels uppercase with wide letter-spacing; numbers in `ui-monospace`. One accent `#ff5a1f` (orange); hostile `#ff3b30`; friendly white. 2px bars. The 3D scenes may use their own palettes. Faction colours: UEN deep navy `#14233f` + royal gold `#c9a227` (uniforms, hulls, portraits), team-0 in-game accents gold `#e0b43a` (`TEAM_COL[0]`, tracers, fleet markers); Vharek dark iron + red.
+- **Performance target**: laptop with Intel Iris Xe + RTX 3050 Ti on a 4K panel. Renderers use `powerPreference:'high-performance'` and cap internal resolution (~1600×900 worth of pixels, CSS-upscaled). Pool projectiles/particles, instance/merge static geometry, few dynamic lights, avoid shadows and post-processing outside the quality levels: both fleet and FPS keep them behind `sfcQuality` tiers with automatic step-down, and the lowest tier stays forward-only.
+- **Working style the user expects:** keep this file current as you go so another agent can take over at any moment; if you delegate to sub-agents, verify their work yourself (own screenshots/tests) before accepting.
