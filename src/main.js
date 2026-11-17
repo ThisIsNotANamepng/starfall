@@ -58,7 +58,11 @@ async function campaign() {
 }
 
 function codex() {
-  screen('CODEX', p => CODEX.forEach(c => p.append(h(`<details><summary>${c.title}</summary><p>${c.text}</p></details>`))));
+  screen('CODEX', p => {
+    const open = CODEX.filter(c => c.after == null || save.unlocked > c.after);
+    open.forEach(c => p.append(h(`<details><summary>${c.title}</summary><p>${c.text}</p></details>`)));
+    if (open.length < CODEX.length) p.append(h(`<label>${CODEX.length - open.length} entries locked — advance the campaign</label>`));
+  });
 }
 
 async function skirmish() {
