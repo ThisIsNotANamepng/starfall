@@ -40,12 +40,12 @@ function btn(p, label, sub, fn, disabled) {
 }
 
 async function play(file, opts, after) {
-  menu.style.display = 'none';
+  menu.style.display = 'none'; playing = true;
   let res = { won: false };
   try { res = await (await import(file)).start(game, opts) || res }
   catch (e) { var err = e }
   game.replaceChildren(); document.exitPointerLock?.();
-  menu.style.display = '';
+  menu.style.display = ''; playing = false;
   await after?.(res);
   if (err) fail(file, err);
 }
@@ -75,16 +75,18 @@ async function campaign() {
 function launch(C, i, variant) {
   const last = i === C.length - 1;
   if (last && !variant && CHOICE) return choose(C, i);
+  coopScene = null;
   return play('./fps.js', { mode: 'campaign', level: i, variant }, r => {
     if (!r.won) return campaign();
     save.unlocked = Math.max(save.unlocked, i + 1);
     const sc = last ? ENDINGS[variant] : INTERLUDES[i]; // undefined when scenes failed to load → straight back to the list
     if (!sc) return campaign();
+    const toMenu = () => { coopScene = null; coopCast({ t: 'lobby' }); campaign(); }; // friends go back to their waiting screen
     interlude(sc, p => {
-      if (last) btn(p, 'CAMPAIGN COMPLETE', variant === 'take' ? 'You took it up. Play the finale again to set it down.' : 'You set it down. Play the finale again to take it up.', campaign);
+      if (last) btn(p, 'CAMPAIGN COMPLETE', variant === 'take' ? 'You took it up. Play the finale again to set it down.' : 'You set it down. Play the finale again to take it up.', toMenu);
       else btn(p, `CONTINUE — ${i + 2}. ${C[i + 1].name}`, C[i + 1].place, () => launch(C, i + 1));
-      btn(p, 'CAMPAIGN MENU', '', campaign);
-    });
+      btn(p, 'CAMPAIGN MENU', '', toMenu);
+    }, n => coopCast(coopScene = { t: 'scene', i, v: last ? variant : '', n })); // co-op friends watch the same scene, line by line
   });
 }
 
@@ -97,7 +99,8 @@ function choose(C, i) {
 }
 
 // One scene: portraits of everyone who speaks, one line at a time. Click / Space / Enter advances, Esc skips to the end.
-function interlude(sc, end) {
+// onStep(n) reports each line shown (n = lines.length at the end); follow = a co-op friend's copy: no input, returns to(n) driven by the host.
+function interlude(sc, end, onStep, follow) {
   const who = [...new Set(sc.lines.map(l => l[0]))];
   menu.replaceChildren(h(`<div class=scene><h3>${sc.place}${sc.time ? ' · ' + sc.time : ''}</h3><h2>${sc.title}</h2>
 <div class=cast>${who.map(k => `<figure data-k="${k}">${portrait(k, CAST)}<figcaption>${CAST[k]?.name || k}</figcaption></figure>`).join('')}</div>
@@ -105,7 +108,8 @@ function interlude(sc, end) {
   const box = menu.querySelector('.say'), figs = [...menu.querySelectorAll('figure')];
   let n = -1;
   const step = () => {
-    if (++n >= sc.lines.length) {
+    ++n; onStep?.(Math.min(n, sc.lines.length)); // not onStep?.(++n): ?. skips the ++ when onStep is null
+    if (n >= sc.lines.length) {
       keyFn = null; box.onclick = null; box.querySelector('small').remove(); figs.forEach(f => f.classList.remove('on'));
       const p = h('<div class=panel></div>'); menu.append(p); end(p); p.querySelector('button')?.focus(); return;
     }
@@ -114,17 +118,41 @@ function interlude(sc, end) {
     box.querySelector('b').textContent = CAST[k]?.name || k; box.querySelector('.role').textContent = CAST[k]?.role || '';
     box.querySelector('p').textContent = text; box.querySelector('i').textContent = dir || '';
   };
-  box.onclick = step;
-  keyFn = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); step(); } else if (e.code === 'Escape') { n = sc.lines.length - 1; step(); } };
+  if (follow) box.querySelector('small').textContent = 'THE HOST ADVANCES THE SCENE';
+  else { box.onclick = step; keyFn = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); step(); } else if (e.code === 'Escape') { n = sc.lines.length - 1; step(); } }; }
   step();
+  return to => { while (n < Math.min(to, sc.lines.length)) step(); };
 }
 
 // Co-op lobby (transport only, src/net.js): host/join by swapping two codes. A host repeats that for each friend (up to MAX_FRIENDS) and sees them listed;
 // a joiner holds one link. Leaving the screen keeps the links; only Disconnect closes them.
+// Session follow (4c-1): the host's menu tells friends about every launch (fps-net's `mission`), story scene line (`scene` {i,v,n}) and return to the
+// menu (`lobby`); a friend's menu follows outside a mission and launches each mission on the side they picked first. Friends never touch their own save.
 const MAX_FRIENDS = 7;
-let pendingLink = null;
+let pendingLink = null, NET = null, playing = false, coopScene = null, coopTeam = null, following = null;
+const hooked = new WeakSet();
+function coopCast(m) { for (const x of NET?.net.peers || []) if (x.role === 'host') { hookHost(x); x.send(m); } }
+function hookHost(x) { // a friend back from a mission (or just connected) says `hello`: show them the scene still running; fps-net answers it during a mission
+  if (hooked.has(x)) return; hooked.add(x); x.on('hello', () => { if (!playing && coopScene) x.send(coopScene); });
+}
+function hookJoin(x) {
+  if (hooked.has(x)) return; hooked.add(x);
+  x.on('mission', m => { if (playing) return; following = null; coopTeam == null ? coopPick(m) : coopGo(m, coopTeam); });
+  x.on('scene', m => {
+    if (playing) return; const sc = m.v ? ENDINGS[m.v] : INTERLUDES[m.i]; if (!sc) return;
+    const key = m.i + '|' + m.v, n = Math.max(0, +m.n | 0);
+    if (following?.key !== key || !following.el.isConnected) following = { key, to: interlude(sc, p => { p.append(h('<label>Waiting for the host to continue…</label>')); btn(p, 'CO-OP LOBBY', '', coop); }, null, true), el: menu.firstChild };
+    following.to(n);
+  });
+  x.on('lobby', () => { if (!playing && following?.el.isConnected) coop(); });
+}
+const coopGo = (m, team) => { coopTeam = team; return play('./fps.js', { ...m.o, scoreLimit: m.o.scoreLimit < 0 ? Infinity : m.o.scoreLimit, client: true, team, peer: NET.net.peer, name: save.callsign }, coop); };
+const coopPick = m => screen('CO-OP · MISSION RUNNING', p => {
+  p.append(h(`<label>${String(m.name).replace(/[<&]/g, '')} — your friend is playing. Pick a side (you keep it for the next missions):</label>`));
+  btn(p, 'JOIN AS UEN SQUADMATE', 'Fight beside the host', () => coopGo(m, 0)); btn(p, 'JOIN AS VHAREK', 'Hunt the host and the Navy', () => coopGo(m, 1));
+});
 async function coop() {
-  const { net, hostPeer, joinPeer } = await import('./net.js');
+  NET = await import('./net.js'); const { net, hostPeer, joinPeer } = NET;
   pendingLink?.cancel(); pendingLink = null;
   const copy = async (ta, b) => {
     try { await navigator.clipboard.writeText(ta.value) } catch { ta.select(); document.execCommand('copy') }
@@ -134,7 +162,7 @@ async function coop() {
   const box = (p, label, ro) => { p.append(h(`<label>${label}</label>`)); const t = h(`<textarea rows=4 spellcheck=false ${ro ? 'readonly' : ''}></textarea>`); p.append(t); return t };
   const connected = () => screen('CO-OP', p => {
     if (net.peers.some(x => x.role === 'host')) { // host: every friend that is still connected, refreshed twice a second
-      status(p, 'HOSTING'); const list = h('<div></div>'), inv = btn(p, 'INVITE ANOTHER FRIEND', `Up to ${MAX_FRIENDS} friends (${MAX_FRIENDS + 1} players)`, host);
+      net.peers.forEach(hookHost); status(p, 'HOSTING'); const list = h('<div></div>'), inv = btn(p, 'INVITE ANOTHER FRIEND', `Up to ${MAX_FRIENDS} friends (${MAX_FRIENDS + 1} players)`, host);
       const draw = () => {
         const ps = net.peers.filter(x => x.role === 'host'); if (!ps.length) { clearInterval(tick); return p.isConnected && coop() }
         status(p, `HOSTING · ${ps.length + 1} PLAYERS`); inv.disabled = ps.length >= MAX_FRIENDS;
@@ -145,17 +173,12 @@ async function coop() {
       p.insertBefore(h('<label>Start a Campaign or Skirmish mission from the main menu: your friends join it from their CO-OP screens and each picks a side. The links stay open while you browse.</label>'), inv);
       return btn(p, 'DISCONNECT ALL', '', () => net.peers.slice().forEach(x => x.close()));
     }
-    const peer = net.peer; status(p, 'CONNECTED');
-    const onMission = m => mission(m); // joiner: the host's running mission arrives here (it is also re-sent on request)
-    const tick = setInterval(() => { if (!p.isConnected) { clearInterval(tick); return peer.off('mission', onMission) } status(p, `CONNECTED · PING ${peer.rtt ?? '—'} ms`) }, 500);
-    peer.onclose = () => { clearInterval(tick); if (p.isConnected) coop() };
-    p.append(h('<label>Waiting for the host to start a mission…</label>')); peer.on('mission', onMission); peer.send({ t: 'hello' });
+    const peer = net.peer; status(p, 'CONNECTED'); hookJoin(peer); // joiner: missions and scenes arrive through hookJoin (the host re-sends on `hello`)
+    const tick = setInterval(() => { if (!p.isConnected) return clearInterval(tick); status(p, `CONNECTED · PING ${peer.rtt ?? '—'} ms`) }, 500);
+    peer.onclose = () => { clearInterval(tick); following = null; if (p.isConnected) coop() };
+    p.append(h('<label>Waiting for the host to start a mission…</label>')); peer.send({ t: 'hello' });
+    if (coopTeam != null) btn(p, `SIDE · ${coopTeam ? 'VHAREK' : 'UEN SQUADMATE'}`, 'Click to switch for the next mission', () => { coopTeam = 1 - coopTeam; connected(); });
     btn(p, 'DISCONNECT', '', () => peer.close());
-  });
-  const mission = m => screen('CO-OP · MISSION RUNNING', p => {
-    const go = team => play('./fps.js', { ...m.o, scoreLimit: m.o.scoreLimit < 0 ? Infinity : m.o.scoreLimit, client: true, team, peer: net.peer, name: save.callsign }, coop);
-    p.append(h(`<label>${String(m.name).replace(/[<&]/g, '')} — your friend is playing. Pick a side:</label>`));
-    btn(p, 'JOIN AS UEN SQUADMATE', 'Fight beside the host', () => go(0)); btn(p, 'JOIN AS VHAREK', 'Hunt the host and the Navy', () => go(1));
   });
   const wait = async (p, pr) => { try { await pr; connected() } catch (e) { status(p, 'FAILED · ' + e.message) } };
   const copyBtn = (p, ta) => { const b = btn(p, 'COPY CODE', '', () => copy(ta, b)); return b };
