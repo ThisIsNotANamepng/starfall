@@ -262,8 +262,8 @@ export function makeModels() {
   }
 
   // first-person weapons (barrel along -Z, origin near the grip)
-  const Wc = 0xd5dde4, Dk = 0x23272e, Gl = 0x1c2733, vmGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x58e0ff).multiplyScalar(1.6) });
-  const arm = [[B(.085, .1, .1), 0, -.1, .03, Gl], [B(.09, .09, .42), .04, -.2, .26, 0x34506c, -.45, .12]];
+  const Wc = 0xd5dde4, Dk = 0x4a515c, Gl = 0x39424e, vmGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x58e0ff).multiplyScalar(1.6) });
+  const arm = [[B(.085, .1, .1), 0, -.1, .03, Gl], [B(.09, .09, .42), .04, -.2, .26, 0x5a7896, -.45, .12]];
   const VM = {
     sidearm: { p: [[B(.05, .07, .3), 0, .04, -.12, Wc], [B(.045, .045, .24), 0, -.01, -.1, Dk], [B(.045, .14, .07), 0, -.09, .0, Dk, .25], [B(.03, .03, .05), 0, .04, -.29, Dk]], g: [[B(.054, .014, .16), 0, .05, -.1]], mz: -.34 },
     rifle: { p: [[B(.07, .11, .5), 0, .02, -.2, Wc], [B(.04, .03, .36), 0, .09, -.2, Dk], [B(.04, .05, .32), 0, .03, -.6, Dk], [B(.05, .16, .08), 0, -.1, -.22, Dk, .15], [B(.06, .1, .26), 0, 0, .17, Dk], [B(.045, .12, .06), 0, -.09, .02, Dk, .3], [B(.02, .04, .03), 0, .12, -.08, Dk]], g: [[B(.074, .016, .3), 0, .045, -.25]], mz: -.78 },

@@ -100,7 +100,7 @@ function run(root, opts, resolve) {
   const auto = !!opts.autoplay || /[?&]bot\b/.test(location.search), tscale = Math.max(1, opts.timeScale | 0);
   const L = buildLevel(def, skirmish), W = L.w, H = L.h;
   const dlev = skirmish ? [0, .5, 1][clamp(opts.difficulty ?? 1, 0, 2)] : def.index / 11;
-  const foeDmg = skirmish ? .45 + .55 * dlev : .4 + .4 * dlev, foeErr = skirmish ? 5 - 3.2 * dlev : 4.5 - 2 * dlev, foeReact = skirmish ? .7 - .45 * dlev : .6 - .25 * dlev;
+  const foeDmg = skirmish ? .45 + .55 * dlev : .3 + .3 * dlev, foeErr = skirmish ? 5 - 3.2 * dlev : 5 - 2 * dlev, foeReact = skirmish ? .7 - .45 * dlev : .6 - .25 * dlev;
   const scoreLimit = Math.max(1, opts.scoreLimit | 0 || 20), score = [0, 0];
   const log = (...a) => { if (auto || opts.debug) console.log('[fps]', ...a); };
 
@@ -124,7 +124,7 @@ function run(root, opts, resolve) {
   camera.rotation.order = 'YXZ'; scene.add(camera);
   const world = buildWorld(L), th = world.th; scene.add(world.group);
   scene.fog = new THREE.FogExp2(th.fog, th.fogD);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x444450, th.hemi); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x80808c, th.hemi); scene.add(hemi);
   const sun = new THREE.DirectionalLight(th.sky ? 0xffd0a0 : 0xffffff, th.hemi * (th.sky ? 1.6 : .7)); sun.position.copy(th.sky ? world.sky.sun : new THREE.Vector3(.3, 1, .2)); scene.add(sun);
   let torch;
   if (th.torch) { torch = new THREE.SpotLight(0xdfeeff, 160, 34, .5, .6, 1.6); torch.position.set(.2, -.1, 0); camera.add(torch); torch.target.position.set(0, 0, -1); camera.add(torch.target); }
@@ -133,7 +133,7 @@ function run(root, opts, resolve) {
   vmScene.add(new THREE.HemisphereLight(0xffffff, 0x334050, th.torch ? .7 : 1.6)); const vmSun = new THREE.DirectionalLight(0xffffff, th.torch ? .8 : 1.6); vmSun.position.set(-.4, 1, .6); vmScene.add(vmSun);
   const vmFlash = new THREE.PointLight(TEAM_COL[0], 0, 3, 1.5); vmFlash.position.set(.2, -.1, -1); vmScene.add(vmFlash);
   const models = makeModels(), fx = makeFx(scene, models.flashT);
-  const vms = {}; for (const k of ARSENAL) { vms[k] = models.viewmodel(k); vms[k].group.visible = false; vmScene.add(vms[k].group); }
+  const vms = {}; for (const k of ARSENAL) { vms[k] = models.viewmodel(k); vms[k].group.visible = false; vms[k].group.scale.setScalar(.85); vmScene.add(vms[k].group); }
   const exitRing = new THREE.Mesh(new THREE.TorusGeometry(1.1, .07, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x60ff90 })); exitRing.visible = false; scene.add(exitRing);
   function resize() {
     const w = wrap.clientWidth || innerWidth, h = wrap.clientHeight || innerHeight, s = Math.min(devicePixelRatio || 1, Math.sqrt(1600 * 900 / (w * h)));
@@ -288,7 +288,7 @@ function run(root, opts, resolve) {
     const s = Math.sin(a); return d.multiplyScalar(Math.cos(a)).addScaledVector(v2, Math.cos(ph) * s).addScaledVector(v3, Math.sin(ph) * s).normalize();
   }
   const human = a => a.isPlayer && !auto;
-  function dmgScale(src, t) { if (src.isPlayer) return 1; if (src.team === 1) return t.isPlayer ? foeDmg : foeDmg * 1.1; return skirmish ? .8 : .55; }
+  function dmgScale(src, t) { if (src.isPlayer) return 1; if (src.team === 1) return t.isPlayer ? foeDmg : skirmish ? .9 + .5 * dlev : foeDmg * 1.1; return skirmish ? .65 : .55; }
   function shoot(a, w) {
     const def = w.def; w.mag--; a.fireCd = 60 / def.rpm * (a.isPlayer || def.auto ? 1 : 1.5) / (1 + .35 * a.rage);
     vO.set(a.pos.x, a.pos.y + a.eye, a.pos.z); let spread = def.spread + a.heat;
@@ -307,7 +307,7 @@ function run(root, opts, resolve) {
       vM.copy(vO).addScaledVector(vD, .9 * a.sc); if (!a.fly) vM.y -= .28 * a.sc; a.flashT = .06;
       if (a.isPlayer) shots++;
     }
-    fxLight.position.copy(vM); fxLight.color.set(TEAM_COL[a.team]); fxLight.intensity = Math.max(fxLight.intensity, 14);
+    fxLight.position.copy(vM); fxLight.color.set(TEAM_COL[a.team]); fxLight.intensity = Math.max(fxLight.intensity, 5);
     sfx(w.key, a.isPlayer ? null : a.pos, a.isPlayer ? .9 : 1);
     for (let i = 0; i < (def.pellets || 1); i++) {
       const d = spreadDir(vE.copy(vD), spread);
@@ -336,7 +336,7 @@ function run(root, opts, resolve) {
   }
   function boom(pos, def, owner) {
     const R = def.proj.radius; fx.explode(pos, R * .55, owner.team ? 0xff6a30 : 0x60ffd0); sfx('explode', pos, 1.3);
-    fxLight.position.copy(pos); fxLight.color.set(owner.team ? 0xff7a40 : 0x70ffd0); fxLight.intensity = 90;
+    fxLight.position.copy(pos); fxLight.color.set(owner.team ? 0xff7a40 : 0x70ffd0); fxLight.intensity = 45;
     const dp = pos.distanceTo(camera.position); if (dp < 18) shake = Math.min(2, shake + 1.6 * (1 - dp / 18));
     for (const b of actors) { if (!b.alive || (b.team === owner.team && b !== owner)) continue;
       const dx = b.pos.x - pos.x, dy = b.pos.y + b.aimY - pos.y, dz = b.pos.z - pos.z, d = Math.hypot(dx, dy, dz); if (d > R) continue;
@@ -657,11 +657,11 @@ function run(root, opts, resolve) {
     if (ended && !raf) return;
     fx.update(dt);
     if ((hudT -= dt) <= 0) { hudT = .1; hud(); } if ((mapT -= dt) <= 0) { mapT = .07; drawMap(); }
-    render(dt);
+    if (!raf2) render(dt);
   }
 
   // ------------------------------------------------------------ flow / input
-  const listeners = [], timers = [];
+  const listeners = [], timers = []; let finished = false, raf2 = 0;
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); };
   const locked = () => document.pointerLockElement === canvas;
   function lock() { if (auto) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* unsupported */ } }
@@ -680,10 +680,9 @@ function run(root, opts, resolve) {
 <p class="k">KILLS ${P.kills} · DEATHS ${P.deaths} · ACCURACY ${acc}% · TIME ${Math.floor(time / 60)}:${String(time % 60 | 0).padStart(2, '0')}</p><div class="go" style="visibility:hidden">CLICK TO CONTINUE</div></div>`, won ? '' : 'bad');
     timers.push(setTimeout(() => { if (auto) return done({ won }); const g = ov.querySelector('.go'); if (g) g.style.visibility = 'visible'; ov.dataset.ready = '1'; }, auto ? 200 : 900));
   }
-  let finished = false;
   function done(result) {
     if (finished) return; finished = true; ended = true; state = 'end';
-    cancelAnimationFrame(raf); clearTimeout(raf); raf = 0; timers.forEach(clearTimeout);
+    cancelAnimationFrame(raf); clearTimeout(raf); raf = 0; cancelAnimationFrame(raf2); timers.forEach(clearTimeout);
     for (const [t, ev, fn, o] of listeners) t.removeEventListener(ev, fn, o);
     if (locked()) document.exitPointerLock();
     disposeAll(scene, vmScene); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* context already gone */ }
@@ -732,5 +731,6 @@ function run(root, opts, resolve) {
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
 <p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1-5 / wheel weapons · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
   raf = nextFrame(frame);
+  if (auto && tscale > 1) { const rr = () => { if (!finished) { render(.016); raf2 = requestAnimationFrame(rr); } }; raf2 = requestAnimationFrame(rr); } // lets a headless screenshot see the timer-driven sim
   if (auto) begin();
 }

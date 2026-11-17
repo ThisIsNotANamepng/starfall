@@ -42,6 +42,15 @@ export async function start(root, opts) -> Promise<{won:boolean, quit?:boolean}>
 - Fleet opts: `{player:[classId…], allies:[…], enemy:[…], difficulty:0|1|2}`. Same role ids on all sides; the enemy side is mapped to Dominion hulls/names with a stat tilt (`fleet.js`, ship spawn: hull ×1.05, shield ×0.85, torpedo ×1.08; global pacing ×1.7 HP). Debug: `autoplay`, `timeScale`, `warmup`, `zoom`, `debug`.
 - Menu also needs `CAMPAIGN[i] = {name, brief, act, place}`, `MAPS[i] = {id, name}`, `SHIP_TYPES[i] = {id, name, role, cost, desc}`.
 
+## FPS internals (`src/fps*.js`)
+- `fps.js`: `WEAPONS` table (line ~15: Vesper Pulse Sidearm, Tessa-9 Pulse Rifle, Breaker Scattergun, Shardlight Lance, Maelstrom Plasma Launcher — damage, rate, mag, reload, spread, hitscan vs projectile) and `KINDS` table (line ~25: trooper, brute/heavy, warden, drone, archon, plus `core` destructibles and `vip` escort). Everything else is inside `start()`: actors (player and bots share one actor/weapon system; team 0 = Concord, 1 = Dominion), grid BFS pathfinding, bot AI, the mission **stage machine** (switch on `stage.t`), HUD, input, loop, cleanup.
+- `fps-levels.js`: layout generators keyed by `gen` name build a tile grid with a small fluent API (`.en(kind,x,y)` enemies, `.sp(team, x,y,…)` spawns, `.pk('health'|'ammo', x,y,…)` pickups, `.pad(x,y,…)` datapads; `L.player` start). `DEFS[i]` pairs with `lore.js` `MISSIONS[i]`: `{gen, size, theme, weapons (how many unlocked), allies, intro: [[speaker,line]…], stages, pads: [[title,text]…], debrief}`.
+- Stage types: `kill`, `waves` (`waves: [[kind…]…]`, `each` barks), `hold` (timer), `use` (consoles with matching `tag`; `reinforce`), `destroy` (cores), `reach` (exit or prop; optional `timer`), `boss`. Optional `vip` escort flag; `done`/`each` are radio barks.
+- `selfCheck()` in `fps-levels.js` verifies every spawn/enemy/console/pad/exit is reachable in all levels and maps — run it after editing layouts.
+- `fps-world.js` `THEMES` holds per-location palettes (concord, dark, tessa, kessar, foundry, derelict, brig, maw, lattice). Lighting is baked per cell; only ~4 real lights.
+- Debug: `opts.autoplay` (AI drives the player, `[fps]` console logs), `opts.god`, `opts.timeScale`, `opts.maxTime`; `window.__fps` exposes live state and `finish()`. Scripts: `test/fps-lv.sh` (console log), `test/fps-run.sh` (screenshot).
+- Known: missions 3/5/9 share layouts with skirmish maps ring/yard/deck; sidearm has infinite reserve (prevents softlocks); no climbing onto crates.
+
 ## Fleet internals (`src/fleet.js`)
 Everything lives in the closure `runBattle(root, opts, done)`, in commented sections in this order: DOM → renderer/scene → battlefield → state → helpers → combat (`damage`, `kill`, `fire`, `firePD`, `fireRepair`, `launchFighter`, `useAbility`) → AI (`think` picks targets/abilities, `attackBehave` per-class style, `drive` steering with momentum) → sim (`step`, `stepFighters`, `stepProjs`, `updateVisibility`) → visuals (`syncVisuals`, `drawOverlay`, `drawMinimap`) → HUD (`buildRoster`, `updateHud`) → orders/input → `finish`/`cleanup` → `frame` loop. Ships are plain objects created by `addShip(typeId, team, owner, x, z, a)`; team 0 = Concord, 1 = Dominion; local ship frame is +x bow, +z starboard.
 
@@ -69,6 +78,6 @@ Say plainly in your report what you could not verify (real-GPU fps, audio, mouse
 - Fleet key quirks: A/S are attack-move/stop when ships are selected and pan only with nothing selected; Shift+N assigns control groups too (browsers eat Ctrl+1–8).
 
 ## Status / known gaps
-- Fleet Command, Codex and menu: working and smoke-tested through `test/menu.html`.
-- FPS module: under construction at the time of writing — update this section (weapons list, enemy kinds, mission scripting format, debug hooks, verified state) once it lands.
-- Never measured: real-GPU frame rate, audio.
+- All modes launch through the real menu headless with no errors. Autoplay: all 12 missions winnable (with `god`), 3 skirmish maps run to score limit, fleet battles run to victory/defeat; every mode cleans up.
+- Never verified (needs a human): real pointer-lock mouse feel, real-GPU frame rate, audio, difficulty balance (FPS balance is a guess; the autoplay bot dies on mission 8 without god mode).
+- Visuals in the FPS are functional but blocky (box-built characters/weapons, dark interiors) — the obvious next polish target.
