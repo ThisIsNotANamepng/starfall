@@ -1,4 +1,5 @@
-> **HISTORY (reference only).** Current state and todos: `AGENTS.md`. Read this only for the details of past work.
+> **HISTORY (reference only).** The "still running" lines below are from the morning of 2026-11-17 and are all finished. For anything in flight now see `AGENTS.md` (todo 1) and `journal/coop8.md`.
+> Current state and todos: `AGENTS.md`. Read this only for the details of past work.
 
 # Journal — "Earth" rewrite (started 2026-11-17)
 

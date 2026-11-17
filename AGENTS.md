@@ -17,13 +17,14 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 ## Todo queue (user's priorities, in order)
 1. **Multiplayer**, one step at a time (each on its own branch, verified, merged before the next). Decisions (user, 2026-11-17): WebRTC peer-to-peer, **copy-paste codes, no server** (public STUN `stun:stun.l.google.com:19302`), friend drops into the host's **current running mission** as **UEN squadmate or Vharek enemy**, game hosted on a **free static host**, multiplayer **off by default** (Settings → Multiplayer, `sfcMultiplayer`).
    - 4a transport + lobby (`src/net.js`) — DONE. 4b 2-player FPS co-op (`src/fps-net.js`) — DONE (friend has infinite reserve ammo, no health pickups; client-authoritative movement).
-   - **4b+ next: up to 8 players** (user asked for "a big limit"; 8 = host + 7, bots fill the rest; ~16 is the practical ceiling without a server). Host keeps one RTCPeerConnection per joiner (`net.peer` → a list), one code pair per friend in the lobby.
+   - **4b+ IN PROGRESS — up to 8 players** (Sonnet subagent on branch `coop8`, worktree `.claude/worktrees/agent-a23226a3d2b46c196`; **to resume or verify/merge it read `journal/coop8.md`**) (user asked for "a big limit"; 8 = host + 7, bots fill the rest; ~16 is the practical ceiling without a server). Host keeps one RTCPeerConnection per joiner (`net.peer` → a list), one code pair per friend in the lobby.
    - 4c: follow the host across missions/interludes (join before the host starts too); also give the friend real ammo/pickups.
    - 4d: Fleet multiplayer (each player commands a side or shares one).
    - 4e: static hosting — build ready (`npm run site` → `site/`, Deploy recipe in CLAUDE.md). **There is no git remote: ask the user before creating a repo or pushing.**
 2. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles); optional: style the native checkboxes (Settings → Multiplayer, Skirmish → Infinite) to the mission-control look.
 
 ## Recent
+- In flight at the end of the 2026-11-17 session: `coop8` (see todo 1 / `journal/coop8.md`). Nothing else is running; `main` was clean at `507c699`.
 - 2026-11-17: loading screen, campaign star map + 3D planet view + detailed orbiting ships, UI size, multiplayer 4a/4b + opt-in setting, static-site build, look fixes. Details: `journal/features-2026-11-17.md`.
 
 ## Rules that matter (single source: `CLAUDE.md` imports this file)
