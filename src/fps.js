@@ -119,7 +119,7 @@ function run(root, opts, resolve) {
   const scene = new THREE.Scene(), vmScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, 1, .08, 400), vmCam = new THREE.PerspectiveCamera(52, 1, .01, 6);
   camera.rotation.order = 'YXZ'; camera.layers.enable(1); scene.add(camera);
-  const world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), quality: QUAL[qName].pom ? 'high' : qName }), th = world.th; scene.add(world.group); // scans load async (world.ready); first frames sit under the briefing card
+  const world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), quality: qName }), th = world.th; scene.add(world.group); // scans load async (world.ready); first frames sit under the briefing card
   renderer.toneMappingExposure = th.expo;
   scene.fog = new THREE.FogExp2(th.fog, th.fogD);
   const envRT = makeEnv(renderer, world); scene.environment = vmScene.environment = envRT.texture; scene.environmentIntensity = th.env; vmScene.environmentIntensity = Math.max(.45, th.env);

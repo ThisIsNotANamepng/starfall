@@ -17,7 +17,7 @@
 
 - Source: ambientCG (https://ambientcg.com), author Lennart Demes / ambientCG contributors. Downloaded 2026-11-17 as `<ID>_1K-JPG.zip` from https://ambientcg.com/get?file=<ID>_1K-JPG.zip.
 - License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/); ambientCG states all assets are CC0 (https://docs.ambientcg.com/license/). No attribution required; credited here anyway.
-- Only the image maps were kept (Color -> color.jpg, NormalGL -> normal.jpg (OpenGL convention), Roughness -> rough.jpg, AmbientOcclusion -> ao.jpg, Displacement -> disp.jpg, Metalness -> metal.jpg where meaningful). Each was re-encoded with Pillow (JPEG q85; single-channel maps saved greyscale); resolution unchanged (1024x1024). The SHA-256 below is of the file as committed here.
+- Only the image maps were kept (Color -> color.jpg, NormalGL -> normal.jpg (OpenGL convention), Roughness -> rough.jpg, AmbientOcclusion -> ao.jpg, Displacement -> disp.jpg; the Metalness maps were dropped 2026-11-17 because the game never uses them). Each was re-encoded with Pillow (JPEG q85; single-channel maps saved greyscale); resolution unchanged (1024x1024). The SHA-256 below is of the file as committed here.
 - Use in the game: `src/fps-materials.js` (`MATERIALS`, `THEME_MATS`), loaded per mission by the FPS world builder.
 
 ### Carpet012  (https://ambientcg.com/a/Carpet012, CC0 1.0, downloaded 2026-11-17)
@@ -65,7 +65,6 @@
 - `assets/materials/diamondplate008c/ao.jpg` 0d5071eb154625d9d94b61a4a425e438e9192176177e2969e25e69298e055138 (216345 bytes)
 - `assets/materials/diamondplate008c/color.jpg` bcdd49dd58b66bc0265dcf9d18ca2ea11836f70e487fbaed27bd3fd73ce7c7fa (147905 bytes)
 - `assets/materials/diamondplate008c/disp.jpg` 78b1992fe77513ee85d71f3a0f513cbbfe6aef5256a5823518ee6a4f9f361117 (183324 bytes)
-- `assets/materials/diamondplate008c/metal.jpg` dc5d7ea1dd94593acb9fd440d56768e1f5d85b9235151e7feba812ead6ae0e17 (306912 bytes)
 - `assets/materials/diamondplate008c/normal.jpg` 2b2070cf95c5c6a7c44f2f8e5aa244b45f866e7756deb202462dbea91e839ad8 (271736 bytes)
 - `assets/materials/diamondplate008c/rough.jpg` 9058706d1871b38f1ece8905977e363e8dc6abbd7f1d51cdf6d1499cbf62f9ec (194838 bytes)
 
@@ -85,42 +84,36 @@
 ### Metal027  (https://ambientcg.com/a/Metal027, CC0 1.0, downloaded 2026-11-17)
 - `assets/materials/metal027/color.jpg` 71c2267124af1118b8cd57c282efcca431162af07445945afea499ef16be822c (117109 bytes)
 - `assets/materials/metal027/disp.jpg` 2c4d226c7a07eb873164193076d74152adae5bbfc6fef55d9e72fe073ee18714 (410201 bytes)
-- `assets/materials/metal027/metal.jpg` 91d83d891086eee2854a1eb47ab20aa0b41850754d1a4d8794ca1f75fddaba5d (4257 bytes)
 - `assets/materials/metal027/normal.jpg` eed80e684923f369001db755ff29281e26c51b7a5b9e2b91787b09ed9fbe700f (100123 bytes)
 - `assets/materials/metal027/rough.jpg` 90c85c38d27d0dc7bc19e74a7d25be4f3e52c1952a8e3a0dacaeff151fcdd2f2 (139038 bytes)
 
 ### Metal038  (https://ambientcg.com/a/Metal038, CC0 1.0, downloaded 2026-11-17)
 - `assets/materials/metal038/color.jpg` 1150725de5f2d935e03700d03328b7f4b21dda5e30fcf897f16af392bc53d703 (66120 bytes)
 - `assets/materials/metal038/disp.jpg` 7dd55814e37e215c0835336b0cdc083bacbc523b274d9fc5f44beb9170a1866b (91984 bytes)
-- `assets/materials/metal038/metal.jpg` 3f493f0b2f400e1878ac5c7dad714fe6c2caffbcbc2f6466eed34990aac3f593 (37011 bytes)
 - `assets/materials/metal038/normal.jpg` 2fdafb0cef7e1941b7934d611041bb542a3ced60e50725fa78db767fe30995ee (110839 bytes)
 - `assets/materials/metal038/rough.jpg` 90519a333c4fb16723902c25217e18ce1e46de9f5aee126458552f9b011f6ead (70330 bytes)
 
 ### Metal041A  (https://ambientcg.com/a/Metal041A, CC0 1.0, downloaded 2026-11-17)
 - `assets/materials/metal041a/color.jpg` 7e61da77b894733ab870dc2ed05a443fad00f8a83105f8a622e5cb43e8e1a9a6 (80251 bytes)
 - `assets/materials/metal041a/disp.jpg` 5f1c1fa3b3ea048ea361eb413ebe3d7d757fa163d461787063e35882dc8f5afe (159444 bytes)
-- `assets/materials/metal041a/metal.jpg` 91d83d891086eee2854a1eb47ab20aa0b41850754d1a4d8794ca1f75fddaba5d (4257 bytes)
 - `assets/materials/metal041a/normal.jpg` 9cfb446422f5f117150a25e1c288687dc07845a3f7aafd533fb6d00484aae2a7 (27366 bytes)
 - `assets/materials/metal041a/rough.jpg` 8e247743cd136f263ab73e2ea0dff85188a6ef1cc5b8517eec0c0478b2d18b65 (69426 bytes)
 
 ### Metal055A  (https://ambientcg.com/a/Metal055A, CC0 1.0, downloaded 2026-11-17)
 - `assets/materials/metal055a/color.jpg` 0c2421837ffef4b8b6eeec130c0df236de82254f6e4ab29c126301b534418c12 (106369 bytes)
 - `assets/materials/metal055a/disp.jpg` 2f8b4b2820158b1fbef979f220b02de21109450547feada6f6c2708acb3fed80 (44313 bytes)
-- `assets/materials/metal055a/metal.jpg` 9f8758771a67740b9690bef3b3c78c8d8fa7a40ebb710da871ba0a04c659aab9 (16491 bytes)
 - `assets/materials/metal055a/normal.jpg` 6cf48fbba0bc74560334ac5869476640cc22e3ecd1f12901f19986f15b39ee5d (24604 bytes)
 - `assets/materials/metal055a/rough.jpg` 9601faf90318c40651b9c6a7e5c3fcfbca9bebefe69c3dc5ac8e1ea26bdd7a7b (125126 bytes)
 
 ### Metal061B  (https://ambientcg.com/a/Metal061B, CC0 1.0, downloaded 2026-11-17)
 - `assets/materials/metal061b/color.jpg` 8cac04e42cff85b3123dab7cb7e816874db6016ca869661c09bd1e1c861bb193 (101482 bytes)
 - `assets/materials/metal061b/disp.jpg` e127f7b4e42d0e8b1940a0eb684485633c20a421fdde62c7db3cd0fdbc838f79 (59755 bytes)
-- `assets/materials/metal061b/metal.jpg` 8f06509cae45493e4c75337d3032c1746bb1820db3e2839d5e316a25cdf1d6b5 (5381 bytes)
 - `assets/materials/metal061b/normal.jpg` b573f4c78d6b0983b034b55ed9ac6426b98ef3a308e71adbce35eb776df74d12 (28903 bytes)
 - `assets/materials/metal061b/rough.jpg` bc583b1290fc1ae4ae9d9f2d5aa14ae254f7babf6a4458c3f05ea23f05e57c59 (44130 bytes)
 
 ### Metal063  (https://ambientcg.com/a/Metal063, CC0 1.0, downloaded 2026-11-17)
 - `assets/materials/metal063/color.jpg` d346c7e3deda6a4f9b8ff03d6f14f362b9cada376995d2baa05603fd7a0a2f2e (196087 bytes)
 - `assets/materials/metal063/disp.jpg` 8f9448fdbe838f6339dd26e55928b0da5d25ac14fade5ac71679baba17569d7c (307772 bytes)
-- `assets/materials/metal063/metal.jpg` 4bf957855d59776c546163ed822d388f511fc55b12c9996b1ab2923cbc79b131 (305461 bytes)
 - `assets/materials/metal063/normal.jpg` 0d7940f21b29b3badf811ade0b4d13ffdce6f69d8f9118ffb756551e1046cfb5 (13592 bytes)
 - `assets/materials/metal063/rough.jpg` ded5a0b2cd3d2c5a80c1fdab361ef91bcab25e7031f7c94c925099b51baedb3d (272400 bytes)
 
@@ -128,7 +121,6 @@
 - `assets/materials/metalplates011/ao.jpg` 5b7cf0428fdf6c6f0a54031bcc522a97089812828ec473bfca8623e83078628e (44973 bytes)
 - `assets/materials/metalplates011/color.jpg` c328519830c6239ae7149b170da914f646fb04559c9236d59dd810215ea2f0fa (159882 bytes)
 - `assets/materials/metalplates011/disp.jpg` 2cb238fb8a39a822a2226e773f2774fdf52633061a84a638ad478684b8c706b2 (72267 bytes)
-- `assets/materials/metalplates011/metal.jpg` afbf547d4bbda372c1402cc8ab786737e5b8bca74d8b7c5c272be5b9498197fd (17884 bytes)
 - `assets/materials/metalplates011/normal.jpg` 90bd34217f1b01d8ffdf523c343cb2be798f4f6e3a95ad4cf73a7233c6176c71 (176442 bytes)
 - `assets/materials/metalplates011/rough.jpg` 25b788f9b31e0b96a3e40b3d9001d5bede3fe7b75f6bc19294ed99a70e2292a8 (222444 bytes)
 
@@ -136,7 +128,6 @@
 - `assets/materials/metalplates013/ao.jpg` 937cbab210e9add78dafba034923503247e3710a378ed59b241354b811200dd4 (40694 bytes)
 - `assets/materials/metalplates013/color.jpg` b47d5c7d39a4492ed7d4e0ff51d1b2a1dc4e702d54c338e2d43703544ce8ca10 (184950 bytes)
 - `assets/materials/metalplates013/disp.jpg` 2650c75cb37121a173fdbc4847df58e82650854b88783b2ec7e52f45404bd9f7 (66517 bytes)
-- `assets/materials/metalplates013/metal.jpg` e16885e65a7c38bacec1662d65af6f3f5dd8d15c4e2598d966988f4b3f15ecda (194064 bytes)
 - `assets/materials/metalplates013/normal.jpg` 297b81bb0a09e5397e6aa6fcf9fd5fc5865f5a4e03497cd10389308c806df2e7 (154230 bytes)
 - `assets/materials/metalplates013/rough.jpg` 636e9eb0b2d6af1505dced04980405df0a818ce4c4f69e4e63e7f98527a08e4b (231689 bytes)
 

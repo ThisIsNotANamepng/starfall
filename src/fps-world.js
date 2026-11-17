@@ -1,5 +1,6 @@
-// EXPORTS (fps-world.js): THEMES, buildWorld(L,{aniso}), makeEnv(renderer,world), disposeAll(...roots), glowTex, merge/pbrMat/T/B/RB/Cy/cv helpers.
-// Themes (L.theme ids): concord dark tessa kessar foundry derelict brig maw lattice + NEW ice hull ringhold ashfall. An unknown id warns and falls back to concord.
+// EXPORTS (fps-world.js): THEMES, buildWorld(L,{aniso, quality, mats}) -> {group, …, ready, setQuality}, makeEnv(renderer,world), disposeAll(...roots), glowTex, merge/pbrMat/T/B/RB/Cy/cv helpers.
+// Themes (L.theme ids): concord dark tessa kessar foundry derelict brig maw lattice ice hull ringhold ashfall earth skyhook luna. An unknown id warns and falls back to concord.
+// Height maps load only when the mission starts on high quality (parallax); switching to high mid-mission enables parallax from the next mission.
 //   ice      Harrow colony: frost-rimed modules, icicles under the cornice, snow-haze sky (th.skyMode 4) seen through windows / L.out cells. Indoor lighting (th.sky is falsy).
 //   hull     Ship exterior: th.sky=2 (starfield + big lit planet, hard sun th.key 4.2), th.noCeil (no ceiling quads), hull plating floor; antenna/turret props sit on top of WALL cells.
 //   ringhold Vharek civilian ring: patched iron, striped cloth awnings + lanterns over ~1/4 wall faces, hydroponic planter troughs with grow-lamps, warm lamps.
@@ -732,7 +733,7 @@ export function buildWorld(L, opt = {}) {
   const vents = faces.filter(f => !f.out && !f.win && hash(f.x * 3 + f.i, f.y * 5 + f.j) % 23 === 0).slice(0, 40).map(f => ({ x: f.px - f.i * .2, z: f.pz - f.j * .2, nx: -f.i, nz: -f.j }));
   const dbg = typeof location !== 'undefined' ? /[?&]mats=([^&]*)/.exec(location.search) : null; // test hook: ?mats=0 procedural only, ?mats=<themeKey> load that theme's set (e.g. a missing one = fallback test)
   if (dbg) opt = { ...opt, mats: dbg[1] === '0' ? null : undefined, matKey: dbg[1] };
-  const ready = opt.mats !== undefined ? Promise.resolve(applyScan(opt.mats)) : import('./fps-materials.js').then(M => M.loadThemeMaterials(opt.matKey && opt.matKey !== '1' ? opt.matKey : L.theme, { maxAniso: ANISO })).then(applyScan).catch(e => { console.warn('[fps] WARN materials:', e.message); return false; });
+  const ready = opt.mats !== undefined ? Promise.resolve(applyScan(opt.mats)) : import('./fps-materials.js').then(M => M.loadThemeMaterials(opt.matKey && opt.matKey !== '1' ? opt.matKey : L.theme, { maxAniso: ANISO, disp: hiQ })).then(applyScan).catch(e => { console.warn('[fps] WARN materials:', e.message); return false; });
   return { group: g, doors, consoles, pads, sky, th, fixtures, cones, vents, ready, setQuality, get scanned() { return scanMats.length > 0; } };
 }
 
