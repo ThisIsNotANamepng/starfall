@@ -1,0 +1,101 @@
+<!doctype html><meta charset="utf-8"><title>fps feature test</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000}#game{position:fixed;inset:0}</style><div id="game"></div>
+<script type="module">
+// ?s=stages : autoplay a scratch mission that chains every stage mechanic and every new enemy.
+// ?s=combat : idle player + dummies; logs T: lines for every weapon/grenade/enemy rule.
+const q = new URLSearchParams(location.search), root = document.getElementById('game'), sleep = ms => new Promise(r => setTimeout(r, ms));
+window.addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno));
+window.addEventListener('unhandledrejection', e => console.log('REJECT', e.reason && e.reason.stack || e.reason));
+const { start } = await import('../src/fps.js'); const { Level } = await import('../src/fps-levels.js');
+const mk = () => { // 80x30 hall; west end is pressurised (air test), consoles/props on the way east
+  const L = new Level(80, 30, 'concord'); L.r(1, 1, 78, 28).walls().con(8, 20, 'x', 'sandbox console').cr(20, 14, 21, 14, 40, 8, 41, 8, 60, 20, 61, 20);
+  L.sp(0, 3, 14, 3, 16).sp(1, 70, 5, 70, 25, 40, 4).player = { x: 3, y: 15 }; L.exit = { x: 76, y: 15 };
+  L.pressure = new Uint8Array(80 * 30); for (let y = 1; y < 29; y++) for (let x = 1; x < 10; x++) L.pressure[x + y * 80] = 1;
+  return L;
+};
+const ok = (n, c, x = '') => console.log('T:', c ? 'PASS' : 'FAIL', n, x);
+if (q.get('s') === 'stages') {
+  const L = mk();
+  L.props.push({ kind: 'beacon', name: 'Beacon', x: 30, y: 15 }, { kind: 'air', x: 24, y: 6 }, { kind: 'air', x: 44, y: 24 }, { kind: 'prisoner', name: 'Pvt. Free A', x: 50, y: 6 }, { kind: 'prisoner', name: 'Pvt. Free B', x: 50, y: 24 },
+    { kind: 'vip', name: 'Dr. Escort', x: 5, y: 12, stage: 6 }, { kind: 'guard', name: 'Protected machinery', x: 56, y: 15, stage: 6 }, { kind: 'core', name: 'Spire', x: 66, y: 8, stage: 9, tag: 'z' });
+  L.con(50, 3, 'p', 'Free cell A').con(50, 27, 'p', 'Free cell B');
+  for (const [x, y] of [[26, 12], [26, 18], [33, 14], [33, 17]]) L.ents.push({ kind: 'trooper', x, y, stage: 0 });
+  L.ents.push({ kind: 'sniper', x: 70, y: 4, stage: 11 });
+  const sa = [[72, 8], [72, 22]];
+  const def = { name: 'Feature Scratch', place: 'test', brief: 'test', act: 0, index: 20, allies: [], intro: [], pads: [], debrief: 'ok', L,
+    stages: [
+      { t: 'reach', alarm: true, at: 'Beacon', text: 'stealth', reinforce: ['trooper', 'drone'], start: [['T', 'stealth start']], done: [['T', 'stealth done']] },
+      { t: 'reach', at: 'Nowhere', text: 'missing prop', start: [['T', 'missing']] },
+      { t: 'frobnicate', text: 'unknown type' },
+      { t: 'reach', air: 70, at: 'Beacon', text: 'air', reinforce: ['mite'] },
+      { t: 'use', tag: 'p', count: 2, free: ['Pvt. Free A', 'Pvt. Free B'], text: 'free prisoners', reinforce: ['breacher'], each: [['T', 'one freed'], ['T', 'two freed']] },
+      { t: 'waves', text: 'new kinds', ...(q.has('nosa') ? {} : { spawnAt: sa }), waves: q.has('wave') ? [q.get('wave').split(',')] : [['sniper', 'bulwark', 'trooper'], ['breacher', 'mite', 'mite', 'mite', 'zork'], ['saboteur', 'saboteur']] },
+      { t: 'defend', escort: 'Dr. Escort', allies: ['Cpl. Test'], count: 1, time: 30, cap: 6, pool: ['saboteur', 'breacher', 'mite', 'trooper'], text: 'defend', each: [['T', 'd1'], ['T', 'd2']], done: [['T', 'defend done']] },
+      { t: 'reach', carry: 'Core', text: 'carry', start: [['T', 'carry']] },
+      { t: 'boss', kind: 'walker', text: 'walker boss', phases: [{ at: .6, adds: ['mite', 'mite'], say: [['T', 'phase']] }] },
+      { t: 'destroy', count: 1, tag: 'z', text: 'spire' },
+      { t: 'hold', time: 20, cap: 4, pool: ['bulwark', 'sniper', 'breacher'], text: 'hold', each: [['T', 'h1'], ['T', 'h2']] },
+      { t: 'kill', text: 'last sniper' }] };
+  if (q.has('probe')) setInterval(() => { const F = window.__fps; if (F) console.log('PROBE time', F.time.toFixed(1), 'stage', F.stage, 'actors', F.actors.length, F.actors.filter(a => a.alive).map(a => a.kind + '@' + (a.pos.x | 0) + ',' + (a.pos.z | 0) + ':' + (a.ai.path ? a.ai.path.length : '-')).join(' ')); }, 4000);
+  const r = await start(root, { mode: 'campaign', testDef: def, testLevel: L, trace: q.has('trace'), startStage: +(q.get('from') || 0), autoplay: true, god: true, timeScale: +(q.get('ts') || 40), quality: 'low' });
+  console.log('RESULT stages', JSON.stringify(r), 'rootChildren', root.childNodes.length); console.log('ALLDONE');
+} else {
+  const L = mk(); L.ents = [];
+  const def = { name: 'Combat Scratch', place: 'test', brief: 'test', act: 0, index: 20, allies: [], intro: [], pads: [], debrief: 'ok', L, stages: [{ t: 'hold', time: 9999, cap: -1, text: 'sandbox' }] };
+  const pr = start(root, { mode: 'campaign', testDef: def, testLevel: L, autoplay: true, idle: true, god: true, allWeapons: true, timeScale: 2, quality: 'low' });
+  await sleep(1500); const F = window.__fps, P = F.P; const wt = F.WEAPONS;
+  const px = P.pos.x, pz = P.pos.z; P.pos.set(px, 0, 50); const z0 = P.pos.z;
+  const dummy = (kind, d, dx = 0, yaw = Math.PI) => { const a = F.mkActor(kind, 1, P.pos.x + dx, z0 - d, null, 'guard'); a.static = true; a.weapons = []; a.hp = a.maxHp = 1e6; a.yaw = yaw; return a; };
+  const gone = a => { a.alive = false; a.model && (a.model.group.visible = false); a.hp = 1e6; };
+  const val = a => a.hp + a.shield + (a.slab || 0) * 1000;
+  const sel = k => { const i = P.weapons.findIndex(w => w.key === k); P.cur = i; P.reloadT = P.switchT = P.fireCd = 0; const w = P.weapons[i]; w.mag = w.def.mag; return w; };
+  const fire = async (k, t, wait = 0) => { const w = sel(k); P.ai.target = t; P.ai.settle = 0; P.heat = 0; t.shield = t.maxShield; t.slab = t.K.slab || 0; const b = [t.hp, t.shield, t.slab]; F.shoot(P, w); if (wait) await sleep(wait);
+    return { hp: +(b[0] - t.hp).toFixed(1), sh: +(b[1] - t.shield).toFixed(1), slab: +(b[2] - t.slab).toFixed(1) }; };
+  for (const w of P.weapons) { sel(w.key); await sleep(250); console.log('T: viewmodel shown', w.key); }
+  ok('weapon bar has 12 + grenades', P.weapons.length === 12 && Object.keys(F.grenades).length === 3, P.weapons.map(w => w.key).join());
+  // per-weapon damage vs trooper(flesh), brute(armor 2), warden(shield), drone(machine), walker(front/rear)
+  const kinds = ['trooper', 'brute', 'warden', 'drone', 'walker']; const tg = {}; kinds.forEach((k, i) => { tg[k] = dummy(k, 7, i * 3.5); });
+  for (const k of ['sidearm', 'rifle', 'carbine', 'marksman', 'lmg', 'coil', 'rivet']) { const row = []; for (const kk of kinds) { P.pos.x = tg[kk].pos.x; const r = await fire(k, tg[kk], k === 'rivet' ? 300 : 0); row.push(kk + ':' + (r.hp + r.sh)); } console.log('T: dmg', k, row.join(' ')); }
+  P.pos.x = tg.trooper.pos.x; { let tot = 0; for (let i = 0; i < 6; i++) { const r = await fire('scatter', tg.trooper); tot += r.hp + r.sh; } console.log('T: scatter x6 total vs trooper', tot.toFixed(0), '(54 pellets, spread; expect << 6*90)'); }
+  P.pos.x = tg.drone.pos.x; { const a = await fire('arc', tg.drone); const b = await fire('arc', tg.trooper); console.log('T: arc vs drone', JSON.stringify(a), 'vs trooper', JSON.stringify(b)); }
+  P.pos.x = tg.warden.pos.x; { const a = await fire('arc', tg.warden); const c = await fire('coil', tg.warden); const l = await fire('lance', tg.warden); console.log('T: warden shield: arc', a.sh, 'coil', c.sh, 'lance', l.sh); }
+  P.pos.x = tg.walker.pos.x; { const f = await fire('coil', tg.walker); tg.walker.yaw = 0; const r = await fire('coil', tg.walker); const r2 = await fire('rifle', tg.walker); console.log('T: walker coil front', f.hp, 'rear(x2)', r.hp, 'rifle rear', r2.hp); tg.walker.yaw = Math.PI; const rf = await fire('rifle', tg.walker); console.log('T: walker rifle front (armor 6, min 25%)', rf.hp); }
+  const rl = await fire('launcher', tg.brute, 1200); console.log('T: launcher splash vs brute', JSON.stringify(rl));
+  Object.values(tg).forEach(gone);
+  // pierce: coil through 3 bodies, rifle only the first
+  P.pos.set(px + 6, 0, z0); const ln = [5, 8, 11].map(d => dummy('trooper', d)); P.pos.x = ln[0].pos.x;
+  await fire('coil', ln[0]); console.log('T: coil pierce hp loss', ln.map(a => 1e6 - a.hp | 0).join('/'), '(expect 3 hit)'); ln.forEach(a => a.hp = 1e6);
+  await fire('rifle', ln[0]); console.log('T: rifle no pierce', ln.map(a => 1e6 - a.hp | 0).join('/')); ln.forEach(gone);
+  // chain
+  const cA = dummy('trooper', 6, 0), cB = dummy('trooper', 6, 2), cC = dummy('trooper', 6, 4); P.pos.x = cA.pos.x; await fire('arc', cA);
+  console.log('T: arc chain', [cA, cB, cC].map(a => (1e6 - a.hp).toFixed(1)).join('/'), '(first 12*.8, then x.6)'); [cA, cB, cC].forEach(gone);
+  // smoke: lance blocked, coil passes, AI los blocked
+  const sT = dummy('trooper', 12); const mid = { x: P.pos.x, y: 1.4, z: z0 - 6 };
+  F.smoke.push({ pos: { x: mid.x, y: mid.y, z: mid.z, clone() { return { ...this }; } }, radius: 3, life: 12 }); P.pos.x = sT.pos.x;
+  const sl = await fire('lance', sT, 0), sc = await fire('coil', sT, 0); console.log('T: smoke lance', sl.hp, '(expect 0) coil', sc.hp, '(expect >0)', 'smokes', F.smoke.length, sT.pos.x.toFixed(1), sT.pos.z.toFixed(1), P.pos.x.toFixed(1), P.pos.z.toFixed(1));
+  const e = F.mkActor('trooper', 1, sT.pos.x, z0 - 12, null, 'hunt'); gone(sT); P.pos.x = e.pos.x; await sleep(700); console.log('T: smoke blocks AI sight (0.7s after spawn, before it walks through) target=', e.ai.target ? e.ai.target.name : 'none', '(expect none)'); gone(e); F.smoke.length = 0;
+  // bulwark slab
+  const bw = dummy('bulwark', 6), cover = dummy('trooper', 9); P.pos.x = bw.pos.x; const s1 = await fire('rifle', bw), s2 = await fire('rifle', cover);
+  console.log('T: bulwark slab rifle', JSON.stringify(s1), 'trooper behind', s2.hp, '(expect 0)'); const s3 = await fire('coil', bw); console.log('T: coil vs bulwark (pierces slab)', JSON.stringify(s3));
+  F.damage(bw, 1, P, false, { ...wt.arcgren, dmg: 1 }); bw.slabT = 4; const s4 = await fire('rifle', bw); console.log('T: bulwark slab down 4s, rifle hp', s4.hp, '(expect >0)'); bw.yaw = 0; bw.slabT = 0; const s5 = await fire('rifle', bw); console.log('T: bulwark flanked rifle hp', s5.hp, '(expect >0)'); gone(bw); gone(cover);
+  // arc grenade stun + shields, frag splash, limpet detonation
+  const dr = dummy('walker', 15, 6), wd = dummy('warden', 15, 10); const dr0 = dr.shield; F.boom(dr.pos.clone().setY(0), { ...wt.arcgren, proj: wt.arcgren.proj }, P);
+  console.log('T: arc grenade stun on walker stunT>0', dr.stunT > 0, 'warden shield', wd.shield, '->'); F.boom(wd.pos.clone().setY(0), wt.arcgren, P); console.log('T: arc gren warden shield after', wd.shield | 0, 'of', wd.maxShield);
+  const fr = dummy('trooper', 15, -8); fr.hp = fr.maxHp = 85; F.boom(fr.pos.clone().setY(0), wt.frag, P); console.log('T: frag trooper alive', fr.alive, 'hp', fr.hp | 0);
+  const lp = F.mkActor('limpet', 1, P.pos.x, z0 - 4, null, 'guard'); lp.mineOwner = P; console.log('T: limpet is shootable hp', lp.hp); for (let i = 0; i < 8 && lp.alive; i++) await fire('rifle', lp); console.log('T: limpet shot dead', !lp.alive);
+  // grenade throw path via G / H keys
+  P.yaw = 0; P.pitch = .2; for (let i = 0; i < 2; i++) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }));
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyG' })); await sleep(3000); console.log('T: grenades (smoke thrown via G after H H)', JSON.stringify(F.grenades), 'smoke volumes', F.smoke.length);
+  // hook-axe backstab
+  const hx = dummy('trooper', 1.6, 0, 0); P.pos.x = hx.pos.x; P.pos.x = hx.pos.x; const back = await fire('hookaxe', hx); gone(hx); const hb = dummy('trooper', 1.6, 0, Math.PI); P.pos.x = hb.pos.x; const front = await fire('hookaxe', hb); console.log('T: hookaxe backstab', back.hp, 'vs facing', front.hp);
+  // enemy AI behaviours against the god-mode player standing still
+  for (const a of F.actors) if (a !== P && a.alive) gone(a);
+  P.pos.set(px + 6, 0, z0); const sn = F.mkActor('sniper', 1, P.pos.x, z0 - 36, null, 'hunt'); sn.ai.alert = true; await sleep(9000);
+  console.log('T: sniper position moved', Math.hypot(sn.pos.x - P.pos.x, sn.pos.z - z0).toFixed(0), 'alive', sn.alive); gone(sn);
+  const br = F.mkActor('breacher', 1, P.pos.x, z0 - 25, null, 'hunt'); br.ai.alert = true; await sleep(7000); console.log('T: breacher dist now', Math.hypot(br.pos.x - P.pos.x, br.pos.z - z0).toFixed(1)); gone(br);
+  const sb = F.mkActor('saboteur', 1, P.pos.x + 3, z0 - 14, null, 'hunt'); sb.ai.alert = true; await sleep(6000); console.log('T: saboteur limpets', F.actors.filter(a => a.kind === 'limpet' && a.alive).length); gone(sb);
+  const mt = [0, 1, 2, 3].map(i => F.mkActor('mite', 1, P.pos.x + i - 2, z0 - 14, null, 'hunt')); mt.forEach(m => m.ai.alert = true); await sleep(5000); console.log('T: mites alive', mt.filter(m => m.alive).length, '(kamikaze, expect 0)');
+  F.finish(true); const r = await pr; console.log('RESULT combat', JSON.stringify(r), 'rootChildren', root.childNodes.length); console.log('ALLDONE');
+}
+</script>
