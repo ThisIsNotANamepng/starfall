@@ -26,9 +26,12 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
    - 4b. **In progress (branch `coop-fps`, Sonnet agent in a worktree).** FPS co-op in one running mission: host simulates; joiner sends input, renders snapshots; joiner picks UEN squadmate or Vharek enemy.
    - 4c. Drop-in during a campaign (join the host's current mission at any time, follow the host to the next mission/interlude) + skirmish.
    - 4d. Fleet multiplayer (each player commands a side or shares one).
-   - 4e. Static hosting: three.js lives in untracked `node_modules`, so vendor the needed three files (or pin a CDN importmap) and add a deploy recipe. **There is no git remote; ask the user before creating a repo or pushing.**
+   - 4e. Static hosting: **build ready (`npm run site` → gitignored `site/`, three vendored; Deploy recipe in `CLAUDE.md`); publishing awaits user approval.** There is no git remote; ask the user before creating a repo or pushing.
 4½. **3D planet view on the campaign map — DONE (merged)** (user request 2026-11-17): clicking a system swoops into a rotating procedural planet with mission markers on the surface or as orbital installations; replaces the 2D Earth/Moon layer.
 5. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles).
+
+## Recent (2026-11-17, static site, branch `site`)
+- `npm run site` (`tools/site.mjs`, no deps) builds `site/`: index.html + src/story/assets + only the three files the game imports (22 files, resolved recursively) under `vendor/three/` with the importmap rewritten; `.nojekyll`. No absolute paths in the game, so it works from a sub-path. Verified headless under `http://localhost:8134/starfall/`: menu, campaign map, planet view, mission 1 (scans + glTF human load), skirmish, fleet all `err none`, no 404s. `test/chrome.sh` gained `URL=` override. Not verified: real https host, WebRTC across networks (STUN is Google's public server).
 
 ## Recent (2026-11-17, planet-view ships, branch `planet-ships`)
 - Orbiting ships/stations in the campaign planet view now use the Fleet Command hull models (`src/planet-ships.js`; fleet-ships exports a few helpers) plus new procedural stations (Tessa ring station, Ringhold habitat, Skyhook head, Copernicus dry dock with the Ashen Vow). First open adds ~0.3-0.45 s of headless CPU work after the first frame (hull textures + geometry), later opens ~0; verified npm test, 7 system screenshots, fleet-systems PASS 10, fleet screenshot unchanged, Red Alert launch + Esc/reopen. Not verified: real-GPU look/fps.
