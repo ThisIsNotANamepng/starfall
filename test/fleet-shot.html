@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}#root{position:fixed;inset:0}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
+<body><div id="root"></div><script type="module">
+// Hull close-up: test/fleet-shot.html?id=<class>&team=0|1&d=<zoom>&yaw=&pitch=
+import { start } from '/src/fleet.js';
+const q = new URLSearchParams(location.search), id = q.get('id') || 'missile', team = +(q.get('team') || 0);
+window.addEventListener('error', e => console.log('PAGEERROR', e.message));
+const root = document.querySelector('#root');
+start(root, { player: [id], enemy: [id], reveal: true, debug: true, quality: q.get('q') || 'high', noAutoQuality: true });
+const F = window.__sfcFleet, s = F.ships.find(s => s.team === team);
+for (const o of F.ships) if (o !== s) { o.x = 5000; o.z = 5000; }
+Object.assign(s, { x: 0, z: 0, a: +(q.get('a') || 0.5), vx: 0, vz: 0 }); s.orders = [];
+Object.assign(F.cam, { x: 0, z: 0, gx: 0, gz: 0, gd: +(q.get('d') || 90), d: +(q.get('d') || 90), yaw: +(q.get('yaw') || 0.6), pitch: +(q.get('pitch') || 40) });
+window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+console.log('SHOT', id, team, JSON.stringify({ x: s.x, z: s.z }));
+</script></body></html>

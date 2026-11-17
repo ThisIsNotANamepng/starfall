@@ -1,7 +1,7 @@
 // Starfall Concord — fleet-command mode: real-time-with-pause tactical fleet combat.
 // Sim lives on the XZ plane; heading a => forward (cos a, sin a); meshes use rotation.y = -a.
 import * as THREE from 'three';
-import { CLASSES, SHIP_TYPES } from './fleet-data.js';
+import { CLASSES, SHIP_TYPES, DMG } from './fleet-data.js';
 import { FACTION, makeMats, buildShip, buildArcs, buildWorld, FX, Post, Sfx, disposeAll } from './fleet-gfx.js';
 
 export { SHIP_TYPES };
@@ -104,10 +104,12 @@ function runBattle(root, opts, done) {
   const sfx = new Sfx();
 
   // ---------- battlefield ----------
-  const asteroids = [], nebulae = [{ x: -170, z: 270, r: 150 }, { x: 210, z: -290, r: 170 }, { x: 60, z: 40, r: 110 }];
-  for (const [cx, cz, n] of [[-60, -230, 6], [110, 250, 6], [-10, -20, 3]]) for (let i = 0; i < n; i++) {
+  // point-symmetric battlefield (rotate 180 deg about the centre) so neither deployment zone gets better cover
+  const asteroids = [], nebulae = [{ x: -180, z: 270, r: 155 }, { x: 180, z: -270, r: 155 }, { x: 0, z: 0, r: 110 }];
+  for (const [cx, cz, n] of [[-70, -235, 6], [-25, 30, 2]]) for (let i = 0; i < n; i++) {
     const a = { x: cx + rnd(-110, 110), z: cz + rnd(-80, 80), r: rnd(16, 44) };
-    if (!asteroids.some(b => Math.hypot(a.x - b.x, a.z - b.z) < a.r + b.r + 30)) asteroids.push(a);
+    if (asteroids.some(b => Math.hypot(a.x - b.x, a.z - b.z) < a.r + b.r + 30) || Math.hypot(a.x, a.z) < a.r + 40) continue;
+    asteroids.push(a, { x: -a.x, z: -a.z, r: a.r });
   }
   const world = buildWorld(renderer, scene, mats, asteroids, nebulae, hiRes);
   const fx = new FX(scene, mats, hiRes);
@@ -118,7 +120,7 @@ function runBattle(root, opts, done) {
   let time = 0, paused = false, menuOpen = false, state = 'run', endT = 0, raf = 0, endTimer = 0, finished = false;
   let visT = 0, focusT = 0, hudT = 0, logT = 0, frameN = 0;
   const teamFocus = [null, null];
-  const stats = { shots: 0, kills: 0, losses: 0, beams: 0, torps: 0 };
+  const stats = { shots: 0, kills: 0, losses: 0, beams: 0, torps: 0, rails: 0, missiles: 0, pods: 0, mines: 0, shotDown: 0, captures: 0 };
   const clicks = [];
   const cam = { x: -380, z: 0, d: 560, gx: -380, gz: 0, gd: 560, yaw: +opts.yaw || 0, pitch: opts.pitch ? +opts.pitch : null }; // pitch null = auto from zoom
   let W = 1, H = 1, pr = 1;
@@ -131,15 +133,16 @@ function runBattle(root, opts, done) {
     if (!CLASSES[typeId]) { console.warn('[fleet] unknown ship type', typeId); typeId = 'frigate'; }
     const c = CLASSES[typeId];
     // Dominion tilt: more iron, less shield, heavier torpedoes
-    const hm = (team ? 1.05 : 1) * 1.7, sm = (team ? 0.85 : 1) * 1.7; // x1.7: battle pacing
+    const hm = (team ? 1.05 : 1) * 1.7, sm = (team ? 0.85 : 1) * 1.7; // Dominion: +5% hull, -15% shield, +1 armor, +8% torpedo; x1.7 = battle pacing
     const s = {
       id: nextId++, c, typeId, team, owner, ai: owner !== 'player' || autoplay, lvl: team ? diff : 1,
       name: (team ? 'VDS ' : 'CSV ') + NAMES[team][nameIdx[team]++ % 18], cname: team ? c.vname : c.name,
       x, z, vx: 0, vz: 0, a, bank: 0, thr: 0, hull: c.hull * hm, maxHull: c.hull * hm, shield: c.shield * sm, maxShield: c.shield * sm, sDelay: 0,
       weapons: c.weapons.map(d => ({ d: team && d.type === 'torp' ? { ...d, dmg: d.dmg * 1.08 } : d, cd: rnd(d.cd), tgt: null })),
       orders: [], focus: null, auto: null, stance: 'aggressive', abCd: rnd(4, 10), abT: 0, alive: true,
+      armor: c.armor + (team ? 1 : 0), jammed: false, blackT: 0, board: 0, boardN: 0, disabled: false, grapple: null, charged: false,
       seen: [team === 0, team === 1], inNeb: false, thinkT: rnd(0.5), scanT: rnd(0.25), retreat: 0, retCd: 0, hangarT: 3, nf: 0,
-      side: Math.random() < 0.5 ? -1 : 1, shA: 0, shT: 9, maxRange: Math.max(...c.weapons.filter(w => w.type !== 'pd' && w.type !== 'repair').map(w => w.range)),
+      side: Math.random() < 0.5 ? -1 : 1, shA: 0, shT: 9, maxRange: Math.max(...c.weapons.filter(w => !['pd', 'repair', 'flak', 'ew'].includes(w.type)).map(w => w.range)),
       gfx: buildShip(typeId, team, c, mats),
     };
     s.gfx.group.position.set(x, 0, z); s.gfx.group.rotation.y = -a; s.gfx.group.visible = s.seen[0];
@@ -184,9 +187,9 @@ function runBattle(root, opts, done) {
   function damage(s, dmg, kind, hx, hz, src) {
     if (!s.alive) return;
     dmg *= 0.6; // global pacing
-    const sm = kind === 'beam' ? 1.4 : kind === 'torp' ? 0.5 : 1, hm = kind === 'beam' ? 0.8 : kind === 'torp' ? 1.8 : 1;
+    const { sm, hm, pen } = DMG[kind];
     if (!(s.abT > 0 && s.c.ability.id === 'overcharge')) s.sDelay = 5;
-    if (s.shield > 0) {
+    if (s.shield > 0 && sm > 0) {
       const d = dmg * sm;
       if (d <= s.shield) { s.shield -= d; dmg = 0; } else {
         dmg *= 1 - s.shield / d; s.shield = 0;
@@ -198,14 +201,15 @@ function runBattle(root, opts, done) {
       if (kind !== 'pulse' || Math.random() < 0.3) sfx.play('shield', vol(s.x, s.z));
     }
     if (dmg > 0) {
-      s.hull -= dmg * hm;
-      fx.burst(hx, hz, kind === 'torp' ? 10 : 3, 30, 0.5, 2.2, 0.3, 1.5, 0.8, 0.3);
-      if (kind !== 'pulse') sfx.play('hit', vol(s.x, s.z));
+      const hd = dmg * hm; s.hull -= Math.max(hd * 0.25, hd - s.armor * (1 - pen)); // armor: flat per-hit reduction, 25% always lands
+      if (kind !== 'board') fx.burst(hx, hz, kind === 'pulse' || kind === 'missile' ? 3 : 10, 30, 0.5, 2.2, 0.3, 1.5, 0.8, 0.3);
+      if (kind !== 'pulse' && kind !== 'board') sfx.play('hit', vol(s.x, s.z));
       if (s.hull <= 0) kill(s, src);
     }
   }
   function kill(s) {
     s.alive = false; s.hull = 0; s.shield = 0;
+    if (s.grapple) { s.grapple.t.disabled = false; s.grapple = null; }
     fx.explode(s.x, s.z, s.c.radius, true); sfx.play('boom', Math.max(0.35, vol(s.x, s.z)));
     scene.remove(s.gfx.group); graves.push(s.gfx.group);
     sel = sel.filter(o => o !== s); if (inspect === s) inspect = null;
@@ -213,17 +217,22 @@ function runBattle(root, opts, done) {
     dbg(`t=${time.toFixed(1)} destroyed ${s.name} (${s.cname}) team=${s.team}`);
     hudT = 0;
   }
-  function spawnProj(kind, team, x, z, vx, vz, dmg, life, src, tgt, small) {
-    projs.push({ kind, team, x, z, vx, vz, dmg, life, src, tgt, small, a: Math.atan2(vz, vx), spd: Math.hypot(vx, vz) });
+  function spawnProj(kind, team, x, z, vx, vz, dmg, life, src, tgt, small, extra) {
+    const p = { kind, team, x, z, vx, vz, dmg, life, src, tgt, small, pdKill: kind === 'torp' ? 0.5 : 0, a: Math.atan2(vz, vx), spd: Math.hypot(vx, vz) };
+    if (extra) Object.assign(p, extra);
+    projs.push(p); return p;
   }
+  const GUIDED = { torp: 1, missile: 1, pod: 1, mine: 1 }; // everything point defense and flak can shoot down
   function inArc(s, d, t, pad = 0) {
     const dx = t.x - s.x, dz = t.z - s.z, r = d.range + pad;
     if (dx * dx + dz * dz > r * r) return false;
     return Math.abs(wrap(Math.atan2(dz, dx) - s.a - d.dir)) <= d.arc;
   }
   function canHit(s, w, t) {
-    if (!t.alive || !t.seen[s.team] || !inArc(s, w.d, t, t.c.radius * 0.5)) return false;
-    return w.d.type !== 'beam' || !blocked(s.x, s.z, t.x, t.z);
+    if (!t.alive || t.team === s.team || !t.seen[s.team] || !inArc(s, w.d, t, t.c.radius * 0.5)) return false;
+    const ty = w.d.type;
+    if (ty === 'boarding') return t.shield <= t.maxShield * 0.15; // pods bounce off a live envelope
+    return (ty !== 'beam' && ty !== 'rail') || !blocked(s.x, s.z, t.x, t.z);
   }
   function fire(s, w, t) {
     const d = w.d, [mx, mz] = muzzle(s, d), F = FACTION[s.team], v = vol(mx, mz);
@@ -239,27 +248,50 @@ function runBattle(root, opts, done) {
       if (hit) damage(t, d.dmg, 'beam', ex, ez, s);
       sfx.play('beam', v);
     } else if (d.type === 'pulse') {
-      const sp = 250, tt = dl / sp, err = (1 - acc) * 55;
+      const sp = 250, tt = dl / sp, err = (1 - acc * (s.jammed ? 0.85 : 1)) * 55;
       const ax = t.x + t.vx * tt + rnd(-err, err) - mx, az = t.z + t.vz * tt + rnd(-err, err) - mz, al2 = Math.hypot(ax, az) || 1;
       spawnProj('pulse', s.team, mx, mz, ax / al2 * sp, az / al2 * sp, d.dmg, d.range / sp * 1.25, s);
       sfx.play('pulse', v * 0.8);
+    } else if (d.type === 'rail') { // unguided hypervelocity slug: leads the target, cannot be intercepted
+      const sp = 320, tt = dl / sp, ax = t.x + t.vx * tt - mx, az = t.z + t.vz * tt - mz, al2 = Math.hypot(ax, az) || 1, ch = s.charged;
+      spawnProj('rail', s.team, mx, mz, ax / al2 * sp, az / al2 * sp, d.dmg * (ch ? 2.5 : 1), d.range / sp * 1.3, s, null, false, { pierce: ch, hit: new Set() });
+      s.charged = false; stats.rails++;
+      fx.flash(mx, mz, ch ? 46 : 28, 0.3, ...(s.team ? [3, 1.4, 0.5] : [1.6, 2.6, 3.2])); fx.burst(mx, mz, 12, 60, 0.4, 1.6, 0.2, 2.5, 2.5, 3, 1.5);
+      s.vx -= Math.cos(s.a) * 5; s.vz -= Math.sin(s.a) * 5; // recoil
+      sfx.play('rail', Math.max(0.3, v));
+    } else if (d.type === 'missile') { // salvo of small seekers fanning out of the racks
+      const n = d.salvo || 6, lock = s.blackT > 0 ? null : t;
+      for (let i = 0; i < n; i++) { const a = Math.atan2(dz, dx) + (i - (n - 1) / 2) * 0.22 + rnd(-0.08, 0.08); spawnProj('missile', s.team, mx, mz, Math.cos(a) * 55, Math.sin(a) * 55, d.dmg, d.range / 85 * 1.7, s, lock, false, { pdKill: 0.6 }); }
+      stats.missiles += n; fx.flash(mx, mz, 12, 0.25, 2, 1.6, 1); sfx.play('missile', v);
+    } else if (d.type === 'boarding') {
+      const a = s.a + d.dir + (d.off[1] < 0 ? -0.5 : 0.5);
+      spawnProj('pod', s.team, mx, mz, Math.cos(a) * 40, Math.sin(a) * 40, d.dmg, 9, s, t, false, { pdKill: 0.25, bank: 0 });
+      stats.pods++; sfx.play('pod', v);
     } else {
       stats.torps++;
       const a = s.a + d.dir;
-      spawnProj('torp', s.team, mx, mz, Math.cos(a) * 60, Math.sin(a) * 60, d.dmg, 9, s, t);
+      spawnProj('torp', s.team, mx, mz, Math.cos(a) * 60, Math.sin(a) * 60, d.dmg, 9, s, s.blackT > 0 ? null : t, false, { pdKill: 0.5 });
       sfx.play('torp', v);
     }
   }
   function firePD(s, w) {
     const d = w.d, r2 = d.range * d.range; let best = null, bd = r2;
-    for (const p of projs) if (p.kind === 'torp' && p.team !== s.team) { const q = (p.x - s.x) ** 2 + (p.z - s.z) ** 2; if (q < bd) { bd = q; best = p; } }
+    for (const p of projs) if (p.life > 0 && GUIDED[p.kind] && p.team !== s.team) { const q = (p.x - s.x) ** 2 + (p.z - s.z) ** 2; if (q < bd) { bd = q; best = p; } }
     if (!best) for (const f of fighters) if (f.team !== s.team) { const q = (f.x - s.x) ** 2 + (f.z - s.z) ** 2; if (q < bd) { bd = q; best = f; } }
     if (!best) { w.cd = 0.2; return; }
     w.cd = d.cd; const [mx, mz] = muzzle(s, d);
+    if (d.type === 'flak') { // proximity burst: everything small inside the splash radius
+      const r2s = d.splash * d.splash, bx = best.x, bz = best.z;
+      for (const p of projs) if (p.life > 0 && GUIDED[p.kind] && p.team !== s.team && (p.x - bx) ** 2 + (p.z - bz) ** 2 < r2s && Math.random() < (p.kind === 'mine' ? 1 : 0.7)) { p.life = -1; p.shot = true; stats.shotDown++; }
+      for (const f of fighters) if (f.team !== s.team && (f.x - bx) ** 2 + (f.z - bz) ** 2 < r2s) f.hp -= d.dmg;
+      fx.beam(mx, mz, bx, bz, [1, 0.8, 0.45], 0.25, 0.07); fx.flak(bx, bz, d.splash); sfx.play('flak', vol(bx, bz));
+      return;
+    }
     fx.beam(mx, mz, best.x, best.z, [1, 0.95, 0.6], 0.3, 0.09);
-    if (best.kind === 'torp') { if (Math.random() < 0.5) best.life = -1; } else best.hp -= d.dmg;
+    if (best.kind) { if (Math.random() < best.pdKill) { best.life = -1; best.shot = true; stats.shotDown++; } } else best.hp -= d.dmg;
   }
   function fireRepair(s, w) {
+    if (s.blackT > 0) { w.tgt = null; return; }
     let best = null, bf = 0.98;
     for (const o of ships) if (o.alive && o.team === s.team && o !== s && dist(o, s) < w.d.range) {
       const f = o.shield / o.maxShield - (o.hull < o.maxHull ? 0.01 : 0); if (f < bf) { bf = f; best = o; }
@@ -274,7 +306,7 @@ function runBattle(root, opts, done) {
     s.nf++;
   }
   function useAbility(s) {
-    if (!s.alive || s.abCd > 0) return false;
+    if (!s.alive || s.disabled || s.abCd > 0) return false;
     const ab = s.c.ability;
     if (ab.id === 'salvo') {
       const t = (s.focus && s.focus.alive && s.focus) || nearestEnemy(s, 420); if (!t) return false;
@@ -283,11 +315,43 @@ function runBattle(root, opts, done) {
     } else if (ab.id === 'overcharge') { s.shield = Math.min(s.maxShield, s.shield + s.maxShield * 0.45); s.shA = 1.3; s.shT = 0; }
     else if (ab.id === 'alpha') { for (const w of s.weapons) if (w.d.type !== 'pd') w.cd = rnd(0.3); }
     else if (ab.id === 'scramble') { for (let i = 0; i < 4; i++) launchFighter(s); }
+    else if (ab.id === 'mines') { // curtain of six proximity mines astern
+      const c = Math.cos(s.a), n = Math.sin(s.a);
+      for (let i = 0; i < 6; i++) { const back = s.c.radius + 14 + (i % 2) * 16, lat = (i - 2.5) * 20; spawnProj('mine', s.team, s.x - c * back - n * lat, s.z - n * back + c * lat, 0, 0, 90, 60, s, null, false, { pdKill: 1, arm: 2 }); }
+      stats.mines += 6; sfx.play('mine', vol(s.x, s.z));
+    } else if (ab.id === 'blackout') { // blind every enemy in 380 and scramble their guided weapons
+      for (const e of ships) if (e.alive && e.team !== s.team && dist(e, s) < 380) e.blackT = ab.dur;
+      for (const p of projs) if (p.tgt && p.team !== s.team && p.kind !== 'pod' && Math.hypot(p.x - s.x, p.z - s.z) < 380) p.tgt = null;
+      fx.ring(s.x, s.z, 380, 1.2, ...(s.team ? [1.4, 0.5, 0.15] : [0.4, 1.1, 1.3])); sfx.play('jam', Math.max(0.4, vol(s.x, s.z))); visT = 0;
+    } else if (ab.id === 'driver') { if (!s.weapons.some(w => w.d.type === 'rail')) return false; s.charged = true; for (const w of s.weapons) if (w.d.type === 'rail') w.cd = Math.min(w.cd, 1.2); }
+    else if (ab.id === 'board') {
+      const t = boardTarget(s); if (!t) return false;
+      s.grapple = { t, time: ab.dur }; t.disabled = true; t.orders = [];
+      log(`${s.name}: grapples locked on ${t.name} — boarding!`, s.team ? 'bad' : 'good'); sfx.play('pod', vol(s.x, s.z));
+    }
     s.abT = ab.dur; s.abCd = ab.cd;
     if (s.owner === 'player' && !autoplay) bark('ability', s, '', ab.name);
     sfx.play('ability', vol(s.x, s.z) * (s.owner === 'player' ? 1 : 0.5));
     fx.flash(s.x, s.z, s.c.radius * 3, 0.5, ...(s.team ? [1, 0.3, 0.1] : [0.3, 1, 0.9]));
     return true;
+  }
+  /** Crippled, shieldless enemy close enough to grapple. */
+  function boardTarget(s) {
+    let best = null, bd = 1e9;
+    for (const e of ships) if (e.alive && e.team !== s.team && !e.disabled && e.shield <= e.maxShield * 0.15 && e.hull < e.maxHull * 0.35) { const d = dist(s, e) - s.c.radius - e.c.radius; if (d < 90 && d < bd) { bd = d; best = e; } }
+    return best;
+  }
+  function capture(s, t) { // the prize changes sides, hull and all
+    if (t.grapple) { t.grapple.t.disabled = false; t.grapple = null; }
+    const was = t.team; t.team = s.team; t.owner = s.owner; t.ai = s.owner !== 'player' || autoplay; t.lvl = s.lvl;
+    t.disabled = false; t.orders = []; t.focus = t.auto = null; t.seen = [true, true]; t.blackT = 0; t.board = 0; t.abCd = 10; t.retreat = 0; t.gfx.group.visible = true;
+    for (const w of t.weapons) w.tgt = null;
+    stats.captures++; if (was) stats.kills++; else stats.losses++;
+    log(`${t.name} has been ${was ? 'taken by Concord marines' : 'seized by Dominion boarders'}.`, was ? 'good' : 'bad');
+    fx.flash(t.x, t.z, t.c.radius * 4, 0.8, ...(s.team ? [1.5, 0.5, 0.15] : [0.4, 1.4, 1.5])); sfx.play('ability', vol(t.x, t.z));
+    sel = sel.filter(o => o !== t); if (inspect === t) inspect = null;
+    const chip = chips.get(t); if (chip) { chip.className = 'chip ' + (t.team ? 'en' : t.owner === 'ally' ? 'al' : ''); (t.team ? rosE : rosF).appendChild(chip); }
+    dbg(`t=${time.toFixed(1)} captured ${t.name} (${t.cname}) by team=${s.team}`); hudT = 0;
   }
   function nearestEnemy(s, range) {
     let best = null, bd = range;
@@ -306,13 +370,17 @@ function runBattle(root, opts, done) {
     // abilities
     if (s.abCd <= 0 && vis.length) {
       const id = s.c.ability.id; let go = false;
-      if (lvl === 0) go = near < 320 && Math.random() < 0.12;
+      if (lvl === 0) go = near < 320 && Math.random() < 0.12 && s.c.ability.id !== 'driver';
       else if (id === 'burn') go = s.retreat > 0 || (cur && dist(s, cur) > s.c.pref * 1.8);
       else if (id === 'salvo') go = cur && dist(s, cur) < 300 && (lvl < 2 || cur.shield < cur.maxShield * 0.5);
       else if (id === 'overcharge') go = s.shield < s.maxShield * 0.35;
       else if (id === 'alpha') go = cur && dist(s, cur) < s.c.pref * 1.05;
       else if (id === 'scramble') go = near < 560;
       else if (id === 'drones') go = ships.some(o => o.alive && o.team === s.team && o.hull < o.maxHull * 0.7 && dist(o, s) < 240);
+      else if (id === 'mines') go = near < 230; // something is closing: mine the wake
+      else if (id === 'blackout') go = vis.filter(e => dist(e, s) < 380).length >= 2 || (lvl >= 2 && projs.filter(p => p.tgt && p.team !== s.team && Math.hypot(p.x - s.x, p.z - s.z) < 300).length >= 4);
+      else if (id === 'driver') { const w = s.weapons.find(w => w.d.type === 'rail'); go = cur && w && w.cd < 1.5 && canHit(s, w, cur) && (lvl < 2 || cur.c.radius >= 13); }
+      else if (id === 'board') go = !!boardTarget(s);
       if (go) useAbility(s);
     }
     // retreat to recharge (hard AI only)
@@ -323,11 +391,14 @@ function runBattle(root, opts, done) {
       s.retreat = 11; s.retCd = 32;
       s.orders = [{ k: 'move', x: clamp(s.x + dx / l * 380, -AX, AX), z: clamp(s.z + dz / l * 380, -AZ, AZ) }]; return;
     }
-    if (s.c.support) {
-      const friends = ships.filter(o => o.alive && o.team === s.team && !o.c.support);
+    if (s.c.support || s.c.ew) { // tenders shadow the most battered friend; jammers park on the heaviest hull in the fleet centre
+      const friends = ships.filter(o => o.alive && o.team === s.team && !o.c.support && !o.c.ew);
       if (friends.length) {
-        let best = friends[0], bs = -1e9;
-        for (const o of friends) { const sc = (1 - (o.hull + o.shield) / (o.maxHull + o.maxShield)) * 600 - dist(o, s) * 0.5 + o.c.radius * 4; if (sc > bs) { bs = sc; best = o; } }
+        let best = friends[0], bs = -1e9; const fc = centroid(friends);
+        for (const o of friends) {
+          const sc = s.c.ew ? o.c.radius * 8 - Math.hypot(o.x - fc.x, o.z - fc.z) * 0.6 - dist(o, s) * 0.1 : (1 - (o.hull + o.shield) / (o.maxHull + o.maxShield)) * 600 - dist(o, s) * 0.5 + o.c.radius * 4;
+          if (sc > bs) { bs = sc; best = o; }
+        }
         s.orders = [{ k: 'follow', t: best, ex: ec.x, ez: ec.z }]; return;
       }
     }
@@ -342,6 +413,10 @@ function runBattle(root, opts, done) {
       let sc = -dist(s, e) * (lvl === 0 ? 1.6 : 1);
       if (lvl >= 1) sc += (1 - (e.hull + e.shield) / (e.maxHull + e.maxShield)) * 220 + (e === teamFocus[s.team] ? 110 * lvl : 0) + (e.c.support ? 70 : 0) + (e.c.hangar ? 40 : 0);
       if (e === cur) sc += 90;
+      if (s.typeId === 'assault' && e.shield <= e.maxShield * 0.15) sc += 260 + (e.hull < e.maxHull * 0.35 ? 160 : 0); // boarders hunt the crippled
+      if (s.typeId === 'battlecruiser' && lvl >= 1) sc += e.c.radius * 5 - dist(s, e) * -0.5; // the driver wants big, distant hulls
+      if (lvl >= 1 && e.c.ew) sc += 90; // "silence the choir"
+      if (e.disabled) sc -= 400;
       if (sc > bs) { bs = sc; best = e; }
     }
     s.orders = [{ k: 'attack', t: best }];
@@ -359,11 +434,11 @@ function runBattle(root, opts, done) {
   function drive(s, dt) {
     let o;
     while ((o = s.orders[0])) {
-      if ((o.k === 'attack' || o.k === 'follow') && !o.t.alive) { s.orders.shift(); continue; }
+      if ((o.k === 'attack' || o.k === 'follow') && (!o.t.alive || (o.k === 'attack') === (o.t.team === s.team))) { s.orders.shift(); continue; }
       if ((o.k === 'move' || o.k === 'amove') && Math.hypot(o.x - s.x, o.z - s.z) < 16 + (s.orders.length > 1 ? 24 : 0)) { s.orders.shift(); continue; }
       break;
     }
-    const auto = s.auto && s.auto.alive && s.auto.seen[s.team] ? s.auto : null;
+    const auto = s.auto && s.auto.alive && s.auto.team !== s.team && s.auto.seen[s.team] ? s.auto : null;
     let atk = null, goal = null;
     if (!o) { if (!s.ai && s.stance === 'aggressive') atk = auto; }
     else if (o.k === 'attack') atk = o.t;
@@ -404,11 +479,17 @@ function runBattle(root, opts, done) {
 
   // ---------- sim step ----------
   function updateVisibility() {
-    for (const s of ships) if (s.alive) s.inNeb = nebulae.some(n => (s.x - n.x) ** 2 + (s.z - n.z) ** 2 < n.r * n.r);
+    const jam = ships.filter(o => o.alive && o.c.ew && !o.disabled);
+    for (const s of ships) if (s.alive) {
+      s.inNeb = nebulae.some(n => (s.x - n.x) ** 2 + (s.z - n.z) ** 2 < n.r * n.r);
+      s.jammed = s.blackT > 0 || jam.some(j => j.team !== s.team && dist(j, s) < j.c.ew);
+    }
+    // jammer bubbles: enemy guided weapons inside lose lock at 35%/s (this runs every 0.25s)
+    if (jam.length) for (const p of projs) if (p.tgt && p.kind !== 'pod' && Math.random() < 0.0875 && jam.some(j => j.team !== p.team && (p.x - j.x) ** 2 + (p.z - j.z) ** 2 < j.c.ew * j.c.ew)) p.tgt = null;
     for (const e of ships) {
       if (!e.alive) continue;
       const t = 1 - e.team, was = e.seen[t];
-      e.seen[t] = ships.some(o => o.alive && o.team === t && dist(o, e) < o.c.sensor * (e.inNeb ? 0.3 : 1) * (o.inNeb ? 0.6 : 1));
+      e.seen[t] = !!opts.reveal || ships.some(o => o.alive && !o.disabled && o.team === t && dist(o, e) < (o.blackT > 0 ? 150 : o.c.sensor * (o.jammed ? 0.75 : 1)) * (e.inNeb ? 0.3 : 1) * (o.inNeb ? 0.6 : 1));
       if (t === 0) {
         e.gfx.group.visible = e.seen[0];
         if (e.seen[0] && !was && time - logT > 4) { logT = time; bark('contact', e, 'bad'); sfx.play('alert'); }
@@ -430,8 +511,24 @@ function runBattle(root, opts, done) {
       if (!s.alive) continue;
       const ab = s.c.ability.id, act = s.abT > 0;
       s.abCd -= dt; s.abT -= dt; s.retreat -= dt; s.retCd -= dt; s.sDelay -= dt;
+      s.blackT -= dt;
+      if (s.board > 0) { // boarders aboard: slow hull damage until they are cleared
+        s.board -= dt; damage(s, 5 * s.boardN * dt, 'board', s.x, s.z, null); if (s.board <= 0) s.boardN = 0;
+        if (!s.alive) continue;
+        if (Math.random() < dt * 6) fx.spawn(s.x + rnd(-0.5, 0.5) * s.c.radius, 2, s.z + rnd(-0.4, 0.4) * s.c.radius, rnd(-6, 6), rnd(2, 8), rnd(-6, 6), 0.4, 1.6, 0.2, 3, 1.6, 0.4, 1);
+      }
+      if (s.grapple) { // hold the prize for the full count to capture it
+        const g = s.grapple, t = g.t;
+        if (!t.alive || t.team === s.team || dist(s, t) > s.c.radius + t.c.radius + 130) { if (t.alive) t.disabled = false; s.grapple = null; }
+        else {
+          g.time -= dt; s.vx *= 1 - Math.min(1, 2 * dt); s.vz *= 1 - Math.min(1, 2 * dt);
+          if ((g.tick = (g.tick || 0) - dt) <= 0) { g.tick = 0.25; fx.beam(s.x, s.z, t.x, t.z, [1, 0.55, 0.15], 0.5, 0.3); }
+          if (g.time <= 0) { s.grapple = null; capture(s, t); }
+        }
+      }
+      if (s.disabled) { s.vx *= 1 - Math.min(1, dt); s.vz *= 1 - Math.min(1, dt); s.x += s.vx * dt; s.z += s.vz * dt; s.thr = 0; s.focus = null; continue; }
       if (s.ai && (s.thinkT -= dt) <= 0) think(s);
-      drive(s, dt);
+      if (!s.grapple) drive(s, dt);
       // shields
       const oc = act && ab === 'overcharge';
       if ((s.sDelay <= 0 || oc) && s.shield < s.maxShield) s.shield = Math.min(s.maxShield, s.shield + s.maxShield * 0.035 * (oc ? 4 : 1) * dt);
@@ -446,7 +543,9 @@ function runBattle(root, opts, done) {
       const rate = dt * (act && ab === 'alpha' ? 2 : 1) * (s.stance === 'evasive' ? 0.75 : 1);
       for (const w of s.weapons) {
         w.cd -= rate; const ty = w.d.type;
-        if (ty === 'pd') { if (w.cd <= 0) firePD(s, w); continue; }
+        if (w.offT > 0) { w.offT -= dt; continue; } // knocked offline by boarders
+        if (ty === 'pd' || ty === 'flak') { if (w.cd <= 0) firePD(s, w); continue; }
+        if (ty === 'ew') continue; // passive aura, see updateVisibility
         if (ty === 'repair') { if (w.cd <= 0) fireRepair(s, w); continue; }
         if (s.stance === 'hold') { w.tgt = null; continue; }
         if (scan) {
@@ -487,11 +586,11 @@ function runBattle(root, opts, done) {
       if (f.hp <= 0) { fx.explode(f.x, f.z, 3, false); if (f.home.alive) f.home.nf--; fighters[i] = fighters[fighters.length - 1]; fighters.pop(); continue; }
       if ((f.rt -= dt) <= 0) {
         f.rt = 1;
-        const hf = f.home.alive && f.home.focus; let best = hf && hf.alive && hf.seen[f.team] ? hf : null, bd = 1e9;
+        const hf = f.home.alive && f.home.focus; let best = hf && hf.alive && hf.team !== f.team && hf.seen[f.team] ? hf : null, bd = 1e9;
         if (!best) for (const e of ships) if (e.alive && e.team !== f.team && e.seen[f.team]) { const d = dist(f, e); if (d < bd) { bd = d; best = e; } }
         f.tgt = best;
       }
-      const t = f.tgt && f.tgt.alive ? f.tgt : null, g = t || f.home;
+      const t = f.tgt && f.tgt.alive && f.tgt.team !== f.team ? f.tgt : null, g = t || f.home;
       const dx = g.x - f.x, dz = g.z - f.z, d = Math.hypot(dx, dz), ang = Math.atan2(dz, dx);
       let h = ang; f.mt -= dt; f.cd -= dt;
       if (!t) h = ang + (d < 60 ? f.side * 1.5 : 0);
@@ -508,20 +607,45 @@ function runBattle(root, opts, done) {
   function stepProjs(dt) {
     for (let i = projs.length - 1; i >= 0; i--) {
       const p = projs[i]; p.life -= dt;
-      if (p.kind === 'torp') {
-        if (p.tgt && p.tgt.alive) p.a = wrap(p.a + clamp(wrap(Math.atan2(p.tgt.z - p.z, p.tgt.x - p.x) - p.a), -1.7 * dt, 1.7 * dt));
-        p.spd = Math.min(125, p.spd + 80 * dt); p.vx = Math.cos(p.a) * p.spd; p.vz = Math.sin(p.a) * p.spd;
+      const k = p.kind;
+      if (k === 'torp' || k === 'missile' || k === 'pod') { // homing: torpedoes heavy, missiles nimble, pods slow
+        const tr = k === 'torp' ? 1.7 : k === 'missile' ? 2.6 : 2.2, top = k === 'torp' ? 125 : k === 'missile' ? 150 : 62;
+        if (p.tgt && p.tgt.alive && p.tgt.team !== p.team) p.a = wrap(p.a + clamp(wrap(Math.atan2(p.tgt.z - p.z, p.tgt.x - p.x) - p.a), -tr * dt, tr * dt));
+        p.spd = Math.min(top, p.spd + 80 * dt); p.vx = Math.cos(p.a) * p.spd; p.vz = Math.sin(p.a) * p.spd;
       }
       p.x += p.vx * dt; p.z += p.vz * dt;
-      let dead = p.life <= 0, boom = p.kind === 'torp' && dead;
+      if (k === 'mine') {
+        p.arm -= dt; let trig = p.life <= 0 && !p.shot;
+        if (!p.shot && p.arm <= 0 && !trig) for (const e of ships) if (e.alive && e.team !== p.team && Math.hypot(e.x - p.x, e.z - p.z) < 25 + e.c.radius * 0.6) { trig = true; break; }
+        if (trig) { // cluster charge: everything hostile inside 45
+          for (const e of ships) if (e.alive && e.team !== p.team && Math.hypot(e.x - p.x, e.z - p.z) < 45 + e.c.radius * 0.6) damage(e, p.dmg, 'mine', p.x, p.z, p.src);
+          fx.explode(p.x, p.z, 9, false); fx.ring(p.x, p.z, 45, 0.5, 1.4, 0.7, 0.3); sfx.play('boom', vol(p.x, p.z) * 0.5); p.life = -1;
+        }
+        if (p.life <= 0) { if (p.shot) fx.explode(p.x, p.z, 3, false); projs[i] = projs[projs.length - 1]; projs.pop(); }
+        continue;
+      }
+      let dead = p.life <= 0, boom = (k === 'torp' || k === 'missile' || k === 'pod') && dead;
       if (!dead) for (const a of asteroids) if ((p.x - a.x) ** 2 + (p.z - a.z) ** 2 < a.r * a.r * 0.85) { dead = boom = true; break; }
       if (!dead) for (const e of ships) {
         if (!e.alive || e.team === p.team) continue;
         const r = e.c.radius * 0.8;
-        if ((p.x - e.x) ** 2 + (p.z - e.z) ** 2 < r * r) { damage(e, p.dmg, p.kind, p.x, p.z, p.src); dead = true; boom = p.kind === 'torp'; break; }
+        if ((p.x - e.x) ** 2 + (p.z - e.z) ** 2 < r * r) {
+          if (k === 'rail') { if (p.hit.has(e)) continue; p.hit.add(e); damage(e, p.dmg, 'rail', p.x, p.z, p.src); fx.flash(p.x, p.z, 26, 0.3, 3, 2.6, 2); if (!p.pierce) { dead = true; break; } continue; }
+          if (k === 'pod') { // latch only through a collapsed envelope
+            if (e.shield > e.maxShield * 0.15) { fx.burst(p.x, p.z, 8, 30, 0.4, 1.6, 0.2, 0.6, 1.4, 2); e.shA = 1; e.shT = 0; }
+            else {
+              e.board = 8; e.boardN = Math.min(4, e.boardN + 1);
+              const ws = e.weapons.filter(w => !(w.offT > 0) && w.d.type !== 'ew'); if (ws.length) pick(ws).offT = 10;
+              if (e.owner === 'player' && !autoplay) { log(`${e.name}: boarders on the hull! A battery is offline.`, 'bad'); sfx.play('alert'); }
+              dbg(`t=${time.toFixed(1)} pod latched on ${e.name}`);
+            }
+            dead = true; boom = false; break;
+          }
+          damage(e, p.dmg, k, p.x, p.z, p.src); dead = true; boom = k === 'torp' || k === 'missile'; break;
+        }
       }
       if (!dead && p.kind === 'pulse' && fighters.length) for (const f of fighters) if (f.team !== p.team && (p.x - f.x) ** 2 + (p.z - f.z) ** 2 < 40) { f.hp -= p.dmg; dead = true; break; }
-      if (dead) { if (boom) fx.explode(p.x, p.z, 4, false); projs[i] = projs[projs.length - 1]; projs.pop(); }
+      if (dead) { if (boom || p.shot) fx.explode(p.x, p.z, k === 'missile' ? 2.2 : 4, false); projs[i] = projs[projs.length - 1]; projs.pop(); }
     }
   }
 
@@ -599,6 +723,11 @@ function runBattle(root, opts, done) {
       const burn = s.abT > 0 && s.c.ability.id === 'burn', e = 0.28 + s.thr * 0.75 + (burn ? 0.7 : 0) + Math.sin(time * 30 + s.id) * 0.05;
       for (let i = 0; i < g.sprites.length; i++) g.sprites[i].scale.setScalar(g.eng[i][3] * e);
       g.blink.scale.setScalar((time * 0.8 + s.id * 0.37) % 1 < 0.12 ? 3.5 : 0.01);
+      if (g.jam) { g.jam.visible = !s.disabled; g.jam.scale.setScalar(s.c.ew); }
+      if (s.charged && simDt > 0) { // full charge: coils light up along the keel
+        const c = Math.cos(s.a), n = Math.sin(s.a), q = ((time * 2.2) % 1) * 2 - 1, R0 = s.c.radius;
+        fx.spawn(s.x + c * R0 * q, 3, s.z + n * R0 * q, 0, 0, 0, 0.25, 7, 2, ...(s.team ? [3, 1.2, 0.3] : [1.4, 2.6, 3.4]), 0.9);
+      }
       if (s.shA > 0.01) {
         s.shA *= Math.exp(-2.2 * dt); s.shT += dt; g.shield.visible = true;
         g.shield.material.uniforms.uA.value = s.shA; g.shield.material.uniforms.uT.value = s.shT;
@@ -619,14 +748,29 @@ function runBattle(root, opts, done) {
       }
     }
     if (simDt > 0) {
-      for (const p of projs) if (p.kind === 'torp') {
-        const c = FACTION[p.team].torp;
-        fx.spawn(p.x, 1.5, p.z, 0, 0, 0, 0.12, 6.5, 3, c[0] * 2 + 1.2, c[1] * 2 + 1.2, c[2] * 2 + 1.2, 1);
-        fx.spawn(p.x - p.vx * 0.02, 1.5, p.z - p.vz * 0.02, rnd(-4, 4), rnd(-2, 2), rnd(-4, 4), 0.9, 3.4, 0.3, c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.8, 0, c[0] * 0.3, c[1] * 0.3, c[2] * 0.3);
+      for (const p of projs) { // projectile exhaust and glints
+        const k = p.kind;
+        if (k === 'torp') {
+          const c = FACTION[p.team].torp;
+          fx.spawn(p.x, 1.5, p.z, 0, 0, 0, 0.12, 6.5, 3, c[0] * 2 + 1.2, c[1] * 2 + 1.2, c[2] * 2 + 1.2, 1);
+          fx.spawn(p.x - p.vx * 0.02, 1.5, p.z - p.vz * 0.02, rnd(-4, 4), rnd(-2, 2), rnd(-4, 4), 0.9, 3.4, 0.3, c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 0.8, 0, c[0] * 0.3, c[1] * 0.3, c[2] * 0.3);
+        } else if (k === 'missile') { // bright head, thin pale exhaust
+          fx.spawn(p.x, 2, p.z, 0, 0, 0, 0.1, 2.6, 1, ...(p.team ? [3, 1.3, 0.4] : [1.2, 2.8, 2.6]), 1);
+          fx.spawn(p.x - p.vx * 0.03, 2, p.z - p.vz * 0.03, rnd(-2, 2), rnd(-1, 1), rnd(-2, 2), 0.7, 1.5, 0.5, ...(p.team ? [0.9, 0.5, 0.3] : [0.8, 0.85, 0.9]), 0.45);
+        } else if (k === 'rail') { // ionised wake
+          for (let q = 0; q < 3; q++) fx.spawn(p.x - p.vx * 0.012 * q, 1.5, p.z - p.vz * 0.012 * q, rnd(-3, 3), rnd(-2, 2), rnd(-3, 3), p.pierce ? 0.8 : 0.45, p.pierce ? 2.6 : 1.6, 0.2, ...(p.team ? [3, 1.4, 0.6] : [1.6, 2.4, 3.2]), 0.8);
+        } else if (k === 'pod') {
+          if (frameN % 2 === 0) fx.spawn(p.x - Math.cos(p.a) * 3, 2, p.z - Math.sin(p.a) * 3, 0, 0, 0, 0.4, 2.2, 0.3, 3, 1.4, 0.4, 0.8);
+        } else if (k === 'mine') { // armed mines blink
+          if (p.team && !ships.some(s => s.alive && !s.team && dist(s, p) < 120)) continue;
+          const on = p.arm <= 0 && (time * 1.6 + p.x * 0.07) % 1 < 0.18;
+          fx.spawn(p.x, 1, p.z, 0, 0, 0, 0.06, on ? 5 : 1.8, 1, ...(on ? (p.team ? [4, 0.8, 0.3] : [0.8, 3.4, 3]) : [0.5, 0.5, 0.55]), 1);
+        }
       }
       if (frameN % 3 === 0) for (const f of fighters) fx.spawn(f.x - Math.cos(f.a) * 2, 3, f.z - Math.sin(f.a) * 2, 0, 0, 0, 0.3, 1.6, 0.2, ...(f.team ? [1, 0.4, 0.1] : [0.3, 0.9, 1]), 0.7);
       fx.update(simDt);
     }
+    if (mats.jam) for (const m of mats.jam) m.uniforms.uT.value = time;
     fx.sync(projs, fighters, ships, dt);
     world.update(dt, cam.x, cam.z, cam.d);
   }
@@ -652,6 +796,8 @@ function runBattle(root, opts, done) {
       const hf = s.hull / s.maxHull; ctx.fillStyle = s.team ? '#ff3b30' : hf > 0.5 ? '#8a8a8a' : hf > 0.25 ? '#ff5a1f' : '#ff3b30'; ctx.fillRect(x, y + 3.5, w * hf, 2);
       if (s.owner === 'player') { ctx.fillStyle = '#ff5a1f'; ctx.fillRect(x - 4, y, 1.5, 5.5); }
       if (s.abT > 0) { ctx.fillStyle = '#ff5a1f'; ctx.fillRect(x, y + 7, w * s.abT / (s.c.ability.dur || 1), 1.5); }
+      const tag = s.disabled ? 'GRAPPLED' : s.board > 0 ? 'BOARDED' : s.blackT > 0 ? 'BLACKOUT' : s.jammed ? 'JAMMED' : '';
+      if (tag) { ctx.font = '9px ui-monospace,monospace'; ctx.fillStyle = s.disabled || s.board > 0 ? '#ff5a1f' : '#8a8a8a'; ctx.fillText(tag, x, y - 4); }
     }
     for (let i = clicks.length - 1; i >= 0; i--) { // order pings
       const c = clicks[i]; c.t -= dt; if (c.t <= 0) { clicks.splice(i, 1); continue; }
@@ -708,12 +854,12 @@ function runBattle(root, opts, done) {
     let h;
     if (s) {
       const mine = s.owner === 'player', ws = {};
-      for (const w of s.weapons) { const k = ws[w.d.name] || (ws[w.d.name] = { n: 0, r: 0 }); k.n++; k.r += 1 - clamp(w.cd / w.d.cd, 0, 1); }
+      for (const w of s.weapons) { const k = ws[w.d.name] || (ws[w.d.name] = { n: 0, r: 0 }); k.n++; k.r += w.offT > 0 ? 0 : 1 - clamp(w.cd / (w.d.cd || 1), 0, 1); if (w.offT > 0) k.off = 1; }
       const ab = s.c.ability;
-      h = `<div class="hd"><span class="nm">${s.name}</span><span class="cl">${s.cname} · ${s.c.role}${s.inNeb ? ' · IN NEBULA' : ''}</span></div>
+      h = `<div class="hd"><span class="nm">${s.name}</span><span class="cl">${s.cname} · ${s.c.role}${s.inNeb ? ' · IN NEBULA' : ''}${s.blackT > 0 ? ' · BLACKOUT' : s.jammed ? ' · JAMMED' : ''}${s.disabled ? ' · GRAPPLED' : s.board > 0 ? ' · BOARDED' : ''}${s.charged ? ' · DRIVER CHARGED' : ''} · ARMOR ${s.armor}</span></div>
 <div class="bar s"><u style="width:${pct(s.shield, s.maxShield)}%"></u><em>SHIELDS ${Math.ceil(s.shield)} / ${Math.round(s.maxShield)}</em></div>
 <div class="bar h ${s.hull < s.maxHull * 0.25 ? 'low' : s.hull < s.maxHull * 0.5 ? 'mid' : ''}"><u style="width:${pct(s.hull, s.maxHull)}%"></u><em>HULL ${Math.ceil(s.hull)} / ${Math.round(s.maxHull)}</em></div>
-<div class="wl">${Object.entries(ws).map(([n, k]) => `<div><span>${k.n}× ${n}</span><i><u style="width:${Math.round(k.r / k.n * 100)}%"></u></i></div>`).join('')}</div>
+<div class="wl">${Object.entries(ws).map(([n, k]) => `<div><span>${k.n}× ${n}${k.off ? ' — OFFLINE' : ''}</span><i><u style="width:${Math.round(k.r / k.n * 100)}%"></u></i></div>`).join('')}</div>
 <div class="btns">${mine ? `<button data-act="ab" class="ab ${s.abCd > 0 ? 'cd' : ''}" title="${ab.desc}">[Q] ${ab.name}<small>${s.abT > 0 ? 'ACTIVE' : s.abCd > 0 ? Math.ceil(s.abCd) + 's' : 'READY'}</small></button>${stanceBtns(s.stance)}` : `<span class="cl">${s.team ? 'HOSTILE CONTACT' : 'ALLIED SHIP — under Concord fleet AI'} · ${ab.name}</span>`}</div>`;
     } else if (sel.length) {
       const ready = sel.filter(o => o.abCd <= 0).length, st = sel.every(o => o.stance === sel[0].stance) ? sel[0].stance : '';
@@ -858,7 +1004,7 @@ function runBattle(root, opts, done) {
     endEl.classList.toggle('lost', !won); endEl.querySelector('h1').textContent = won ? 'VICTORY' : 'DEFEAT';
     endEl.querySelector('.st').textContent = `${won ? BARK.win : BARK.lose}  —  Dominion ships destroyed ${stats.kills} · Concord ships lost ${stats.losses} · ${Math.floor(time / 60)}m ${Math.floor(time % 60)}s`;
     endEl.style.display = 'flex'; menuEl.style.display = 'none'; sfx.play(won ? 'win' : 'lose');
-    dbg(`battle over won=${won} t=${time.toFixed(1)} kills=${stats.kills} losses=${stats.losses} shots=${stats.shots} beams=${stats.beams} torps=${stats.torps}`);
+    dbg(`battle over won=${won} t=${time.toFixed(1)} left=${alive(0).length}v${alive(1).length} ${JSON.stringify(stats)}`);
     if (autoplay) endTimer = setTimeout(() => cleanup(endEl._res), 1200);
   }
   function cleanup(result) {
@@ -899,7 +1045,7 @@ function runBattle(root, opts, done) {
     }
   }
   setQuality(qLevel, false); buildRoster(); focusCam(); cam.x = cam.gx; cam.z = cam.gz;
-  if (opts.debug) window.__sfcFleet = { cam, ships, gq, get sel() { return sel; }, get quality() { return qLevel; } };
+  if (opts.debug) window.__sfcFleet = { cam, ships, projs, fighters, stats, gq, step, stepProjs, damage, fire, firePD, useAbility, updateVisibility, drive, get sel() { return sel; }, get quality() { return qLevel; } };
   updateVisibility(); updateCamera(0); updateHud();
   log(BARK.start[0]); setTimeout(() => { if (!finished) log(BARK.start[1], 'bad'); }, 2500);
   dbg(`start: ${alive(0).length} friendly vs ${alive(1).length} enemy, difficulty=${diff}, timeScale=${timeScale}`);

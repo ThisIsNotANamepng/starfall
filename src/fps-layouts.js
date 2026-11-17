@@ -1,0 +1,262 @@
+// Campaign geometry uses cell coordinates. Stage scripts and all narrative text stay in story/.
+import { CAMPAIGN as STORY } from '../story/campaign.js';
+import { geometry, area, centre, corners, mulberry } from './fps-layouts-gen.js';
+
+const room = (name, x, y, w, h, outside = false) => ({ name, x, y, w, h, outside });
+const R = room;
+
+// Each stage names its own combat space; repeated names deliberately revisit a location.
+// The damaged Meridian keeps Deck 4's footprint, with a newly opened bridge/vault/engineering route.
+const meridian = () => [R('security', 3, 29, 11, 12), R('armory', 5, 15, 10, 10), R('corridor', 17, 31, 48, 5),
+  R('bay', 24, 5, 27, 21), R('cargo', 24, 43, 28, 20), R('quarters', 62, 19, 18, 27), R('lift', 69, 51, 10, 11)];
+
+export const LAYOUTS = [
+  { size: [84, 68], rooms: meridian(), links: ['security-armory', 'security-corridor', 'corridor-bay', 'corridor-cargo', 'corridor-quarters', 'quarters-lift'],
+    sites: ['armory', 'corridor', ['bay', 'cargo', 'quarters'], 'bay', 'quarters', 'lift'],
+    blocks: [[30, 11, 5, 8], [41, 11, 5, 8], [29, 48, 3, 10], [38, 46, 3, 10], [46, 51, 3, 8], [68, 27, 5, 8]],
+    landmarks: [['shuttle', 32, 15], ['shuttle', 43, 15], ['breach', 25, 8], ['breach', 25, 60], ['breach', 77, 22]] },
+  { size: [82, 74], rooms: [R('lift', 31, 3, 12, 9), R('north', 22, 17, 33, 7), R('west', 17, 24, 7, 28), R('east', 53, 24, 7, 28), R('south', 22, 51, 33, 7),
+      R('breakerW', 3, 31, 11, 12), R('breakerE', 64, 31, 12, 12), R('breakerS', 25, 61, 11, 9), R('control', 41, 61, 16, 9), R('science', 63, 5, 15, 15)],
+    links: ['lift-north', 'north-west', 'north-east', 'west-south', 'east-south', 'west-breakerW', 'east-breakerE', 'south-breakerS', 'south-control', 'north-science'],
+    sites: ['north', ['north', 'west', 'east', 'south'], ['breakerW', 'breakerE', 'breakerS'], 'south', 'control', 'science'],
+    glass: [[25, 25, 27, 49], [51, 25, 52, 49]], landmarks: [['shard', 38, 38]] },
+  { size: [82, 82], rooms: [R('dock', 3, 62, 12, 13), R('north', 15, 8, 53, 7), R('south', 15, 67, 53, 7), R('west', 8, 15, 7, 53), R('east', 67, 15, 7, 53),
+      R('office', 33, 33, 16, 16), R('clampN', 35, 2, 12, 7), R('clampE', 73, 35, 7, 12), R('clampS', 35, 73, 12, 7), R('clampW', 2, 35, 7, 12), R('lift', 69, 3, 10, 10)],
+    links: ['dock-south', 'north-west', 'north-east', 'south-west', 'south-east', 'office-north', 'office-east', 'office-south', 'office-west', 'north-clampN', 'east-clampE', 'south-clampS', 'west-clampW', 'north-lift'],
+    sites: ['office', ['clampN', 'clampE', 'clampS', 'clampW'], 'east', ['north', 'south', 'east'], 'west', 'lift'],
+    blocks: [[24, 27, 5, 9], [24, 47, 5, 9], [54, 26, 6, 10], [54, 47, 6, 10]], landmarks: [['shuttle', 76, 25], ['shuttle', 5, 55]] },
+  { size: [80, 88], rooms: [R('berth', 4, 72, 12, 12), R('stacksW', 20, 61, 18, 21), R('stacksE', 43, 61, 18, 21), R('vaultW', 6, 43, 13, 12), R('vaultE', 61, 43, 13, 12), R('vaultN', 31, 35, 15, 10), R('atrium', 25, 46, 30, 12), R('landing1', 62, 26, 12, 13), R('landing2', 8, 19, 13, 13), R('relay', 29, 3, 26, 14)],
+    links: ['berth-stacksW', 'stacksW-stacksE', 'stacksW-atrium', 'stacksE-atrium', 'atrium-vaultW', 'atrium-vaultE', 'atrium-vaultN', 'vaultN-landing1', 'landing1-landing2', 'landing2-relay'],
+    sites: [['stacksW', 'stacksE'], ['vaultW', 'vaultN', 'vaultE'], 'atrium', 'relay', 'relay', 'berth'],
+    blocks: [[24, 65, 2, 12], [31, 65, 2, 12], [47, 65, 2, 12], [54, 65, 2, 12], [37, 49, 5, 5]], landmarks: [['shard', 39, 51]] },
+  { size: [84, 84], rooms: [R('landing', 30, 67, 23, 13, true), R('ridge', 17, 53, 50, 10, true), R('camp', 12, 26, 60, 23, true), R('rigW', 16, 30, 13, 13, true), R('rigE', 55, 30, 13, 13, true), R('mouth', 33, 17, 17, 9), R('vault', 27, 3, 29, 11)],
+    links: ['landing-ridge', 'ridge-camp', 'camp-mouth', 'mouth-vault'], sites: ['ridge', ['rigW', 'rigE'], ['vault', 'vault', 'vault'], 'mouth', 'camp', 'landing'],
+    blocks: [[23, 56, 13, 3], [47, 56, 13, 3], [32, 32, 6, 9], [45, 32, 6, 9], [17, 27, 8, 2], [59, 44, 9, 2]], landmarks: [['drill', 22, 35], ['drill', 61, 35]] },
+  { size: [94, 78], rooms: [R('arrival', 39, 62, 15, 12, true), R('street', 35, 42, 24, 15, true), R('reactor', 32, 20, 31, 18, true), R('heatW', 14, 20, 12, 12), R('heatE', 68, 20, 12, 12), R('shelter', 73, 43, 17, 17), R('causeway', 18, 61, 61, 5, true), R('field', 3, 46, 17, 26, true), R('shuttle', 3, 29, 14, 12, true)],
+    links: ['arrival-street', 'street-reactor', 'reactor-heatW', 'reactor-heatE', 'street-shelter', 'shelter-causeway', 'causeway-field', 'field-shuttle'],
+    sites: ['reactor', 'reactor', ['reactor', 'reactor', 'reactor'], ['heatW', 'heatE'], 'field', 'field', 'shuttle'], escortStarts: { 'Dome Marshal Isse Ketter': 'shelter' },
+    blocks: [[38, 45, 5, 7], [50, 45, 5, 7], [41, 25, 12, 4], [6, 51, 4, 7]], landmarks: [['shelter', 81, 50], ['reactor', 47, 27]] },
+  { size: [90, 80], rooms: [R('dock', 3, 32, 13, 15), R('assemblyW', 23, 17, 17, 46), R('assemblyE', 46, 18, 16, 44), R('forgeN', 66, 4, 19, 17), R('forgeC', 67, 30, 18, 17), R('forgeS', 65, 58, 20, 17), R('control', 46, 3, 15, 11), R('smelter', 20, 68, 36, 8)],
+    links: ['dock-assemblyW', 'assemblyW-assemblyE', 'assemblyE-forgeN', 'assemblyE-forgeC', 'assemblyE-forgeS', 'assemblyE-control', 'forgeS-smelter', 'smelter-dock'],
+    sites: ['dock', 'assemblyE', 'control', ['forgeN', 'forgeC', 'forgeS'], 'assemblyE', 'smelter', 'dock'],
+    blocks: [[28, 23, 5, 13], [28, 43, 5, 13], [51, 24, 5, 12], [51, 44, 5, 12], [72, 9, 5, 5], [73, 35, 5, 5], [72, 63, 5, 5]], landmarks: [['conveyor', 30, 30], ['conveyor', 53, 50], ['forge', 75, 38]] },
+  { size: [96, 68], rooms: [R('airlock', 3, 26, 10, 12), R('stern', 18, 21, 17, 22, true), R('bulkhead', 39, 25, 11, 14), R('lab', 41, 5, 21, 14), R('hold', 38, 47, 26, 16), R('spine', 55, 27, 24, 5, true), R('bridge', 82, 17, 11, 26)],
+    links: ['airlock-stern', 'stern-bulkhead', 'bulkhead-lab', 'bulkhead-hold', 'bulkhead-spine', 'spine-bridge'],
+    sites: ['bulkhead', 'lab', 'hold', 'hold', 'bridge', 'bridge', 'airlock'],
+    blocks: [[22, 25, 5, 9], [46, 50, 3, 8], [56, 52, 3, 7], [48, 9, 3, 5]], landmarks: [['wreck', 24, 30], ['memorial', 51, 57]] },
+  { size: [88, 80], rooms: [R('pod', 5, 59, 13, 14, true), R('trench', 24, 49, 31, 8, true), R('blisterW', 8, 23, 18, 18, true), R('blisterE', 43, 22, 18, 18, true), R('hatch', 29, 6, 13, 14, true), R('crew', 66, 9, 16, 27), R('keel', 65, 44, 18, 15), R('collar', 65, 65, 17, 11)],
+    links: ['pod-trench', 'trench-blisterW', 'trench-blisterE', 'blisterW-hatch', 'blisterE-hatch', 'hatch-crew', 'crew-keel', 'keel-collar'],
+    sites: ['trench', ['blisterW', 'blisterE'], 'hatch', 'crew', 'keel', 'keel', 'collar'],
+    blocks: [[30, 48, 3, 3], [45, 54, 3, 3], [12, 27, 5, 5], [48, 27, 5, 5], [72, 16, 3, 12]], landmarks: [['antenna', 35, 12], ['turret', 18, 32], ['turret', 53, 32]] },
+  { size: [88, 84], rooms: [...meridian(), R('bridge', 53, 3, 26, 12), R('vault', 5, 46, 13, 15), R('engNorth', 24, 66, 34, 5), R('engSouth', 24, 77, 34, 5), R('engWest', 24, 66, 6, 16), R('engEast', 52, 66, 6, 16), R('lifeboat', 66, 65, 17, 15)],
+    links: ['security-corridor', 'security-armory', 'corridor-bay', 'corridor-cargo', 'corridor-quarters', 'quarters-lift', 'bay-bridge', 'security-vault', 'cargo-engNorth', 'vault-engWest', 'engNorth-engWest', 'engNorth-engEast', 'engWest-engSouth', 'engEast-engSouth', 'engEast-lifeboat', 'lift-lifeboat'],
+    sites: ['corridor', 'vault', 'vault', 'lifeboat', 'lifeboat', 'lift'],
+    blocks: [[30, 11, 5, 8], [41, 11, 5, 8], [29, 48, 3, 10], [38, 46, 3, 10], [46, 51, 3, 8], [68, 27, 5, 8], [27, 31, 3, 3], [46, 33, 3, 3]], landmarks: [['wreck', 33, 15], ['wreck', 45, 15], ['corevault', 10, 53], ['shard', 41, 73], ['lifeboat', 78, 75]] },
+  { size: [82, 82], rooms: [R('checkpoint', 4, 59, 16, 16), R('office1', 26, 51, 25, 24), R('office2', 57, 49, 20, 26), R('records', 27, 27, 23, 17), R('stairs', 59, 27, 14, 15), R('lab', 26, 3, 46, 18)],
+    links: ['checkpoint-office1', 'office1-office2', 'office1-records', 'office2-stairs', 'records-stairs', 'stairs-lab'],
+    sites: ['checkpoint', ['records', 'records', 'records'], 'lab', ['lab', 'lab'], 'lab', ['office1', 'office2']],
+    blocks: [[31, 55, 3, 12], [42, 59, 3, 12], [62, 54, 3, 13], [31, 8, 6, 6], [56, 8, 6, 6]], landmarks: [['diadem', 49, 8], ['mind', 42, 12]] },
+  { size: [96, 78], rooms: [R('dock', 3, 58, 12, 15), R('homes1', 21, 51, 17, 20), R('homes2', 43, 55, 17, 18), R('farm', 29, 31, 30, 14), R('market', 65, 29, 25, 21), R('hall', 61, 4, 28, 19), R('spoke', 19, 9, 37, 5), R('departure', 3, 3, 13, 23)],
+    links: ['dock-homes1', 'homes1-homes2', 'homes2-farm', 'farm-market', 'market-hall', 'hall-spoke', 'spoke-departure'],
+    sites: ['farm', 'hall', 'hall', 'hall', 'departure', 'departure', 'departure'],
+    blocks: [[25, 55, 3, 10], [48, 60, 3, 8], [34, 35, 19, 2], [34, 40, 19, 2], [70, 34, 3, 7], [80, 39, 5, 3]], landmarks: [['algae', 44, 36], ['counting', 75, 7], ['market', 82, 33]] },
+  { size: [96, 70], rooms: [R('collar', 3, 28, 11, 13), R('barracks', 19, 22, 17, 24), R('spine', 37, 32, 28, 5), R('cell1', 37, 6, 12, 17), R('cell2', 52, 6, 12, 17), R('cell3', 42, 48, 17, 16), R('interrogation', 67, 47, 11, 15), R('gallery', 70, 10, 12, 33), R('pods', 86, 25, 7, 22)],
+    links: ['collar-barracks', 'barracks-spine', 'spine-cell1', 'spine-cell2', 'spine-cell3', 'spine-gallery', 'cell3-interrogation', 'interrogation-gallery', 'gallery-pods'],
+    sites: [['collar', 'barracks'], ['cell1', 'cell2', 'cell3'], 'spine', 'gallery', 'gallery', 'pods'],
+    blocks: [[24, 27, 4, 11], [73, 19, 2, 7], [78, 31, 2, 7]], landmarks: [['vrax', 77, 15], ['prison', 42, 10]] },
+  { size: [90, 88], rooms: [R('landing', 30, 72, 24, 12, true), R('ruins', 15, 49, 58, 18, true), R('rim', 9, 31, 73, 12, true), R('pit', 31, 7, 30, 19, true), R('penW', 8, 7, 16, 17, true), R('penN', 35, 2, 19, 7, true), R('penE', 68, 8, 15, 16, true)],
+    links: ['landing-ruins', 'ruins-rim', 'rim-pit', 'pit-penW', 'pit-penN', 'pit-penE'],
+    sites: ['rim', 'rim', ['penW', 'penN', 'penE'], ['pit', 'pit', 'pit'], 'rim', 'landing'], escortStarts: { 'Conscript column': 'pit' },
+    blocks: [[20, 52, 4, 8], [32, 56, 4, 9], [49, 50, 4, 9], [64, 56, 4, 8], [19, 34, 9, 3], [61, 34, 10, 3], [41, 12, 8, 7]], landmarks: [['memorial', 26, 55], ['memorial', 57, 59], ['keystone', 45, 16]] },
+  { size: [88, 86], rooms: [R('entry', 34, 3, 17, 10), R('north', 28, 18, 30, 9), R('west', 16, 26, 9, 29), R('east', 61, 26, 9, 29), R('south', 25, 53, 38, 8), R('controlW', 3, 31, 11, 15), R('controlE', 73, 31, 11, 15), R('coolantW', 5, 63, 25, 14), R('coolantE', 56, 63, 26, 14), R('gantry', 34, 68, 17, 14)],
+    links: ['entry-north', 'north-west', 'north-east', 'west-south', 'east-south', 'west-controlW', 'east-controlE', 'south-coolantW', 'south-coolantE', 'coolantW-gantry', 'coolantE-gantry'],
+    sites: ['north', ['north', 'controlW', 'controlE'], 'gantry', 'gantry', 'gantry', ['coolantW', 'coolantE']],
+    glass: [[26, 28, 28, 51], [58, 28, 60, 51]], landmarks: [['shard', 43, 40], ['ejection', 42, 76]] },
+  { size: [94, 72], rooms: [R('dock', 3, 27, 12, 16), R('spine', 20, 29, 14, 11), R('hallW', 40, 13, 12, 40), R('hallE', 59, 14, 12, 39), R('cradle', 41, 56, 29, 12), R('reactor', 76, 20, 14, 31), R('port', 24, 5, 12, 13), R('starboard', 24, 50, 12, 15)],
+    links: ['dock-spine', 'spine-port', 'spine-starboard', 'port-hallW', 'starboard-hallW', 'hallW-hallE', 'hallW-cradle', 'hallE-cradle', 'hallE-reactor'],
+    sites: ['spine', ['port', 'starboard'], ['hallW', 'hallE'], ['reactor', 'reactor', 'reactor'], 'cradle', 'cradle'],
+    blocks: [[44, 19, 3, 9], [44, 36, 3, 9], [63, 20, 3, 9], [63, 36, 3, 9], [80, 28, 5, 13]], landmarks: [['speaker', 55, 61], ['prayer', 48, 15]] },
+  { size: [96, 86], rooms: [R('tube', 40, 71, 15, 11, true), R('trench', 10, 59, 77, 7, true), R('rail1', 8, 10, 10, 44, true), R('rail2', 28, 10, 10, 44, true), R('rail3', 56, 10, 10, 44, true), R('rail4', 77, 10, 10, 44, true), R('bunkerFront', 39, 34, 15, 20, true), R('bunker', 39, 15, 15, 13), R('spire', 39, 3, 15, 9, true)],
+    links: ['tube-trench', 'trench-rail1', 'trench-rail2', 'trench-rail3', 'trench-rail4', 'trench-bunkerFront', 'rail2-bunkerFront', 'rail3-bunkerFront', 'bunkerFront-bunker', 'bunker-spire'],
+    sites: ['trench', ['rail1', 'rail2', 'rail3', 'rail4'], 'bunkerFront', 'bunker', 'bunker', 'spire', 'tube'],
+    blocks: [[11, 26, 3, 13], [31, 26, 3, 13], [59, 26, 3, 13], [80, 26, 3, 13]], landmarks: [['rail', 13, 17], ['rail', 33, 17], ['rail', 61, 17], ['rail', 82, 17]] },
+  { size: [92, 86], rooms: [R('entry', 38, 72, 15, 11), R('hangar', 15, 26, 63, 41), R('gantryW', 5, 19, 6, 49), R('gantryE', 82, 19, 6, 49), R('ready', 36, 13, 21, 10), R('yard', 17, 3, 61, 10)],
+    links: ['entry-hangar', 'hangar-gantryW', 'hangar-gantryE', 'gantryW-ready', 'gantryE-ready', 'hangar-ready', 'ready-yard'],
+    sites: ['hangar', ['gantryW', 'gantryE'], ['gantryW', 'gantryE'], 'ready', 'ready', 'yard'],
+    blocks: [[24, 34, 7, 13], [62, 34, 7, 13], [40, 40, 12, 14], [24, 54, 7, 7], [62, 54, 7, 7]], landmarks: [['raider', 27, 40], ['raider', 65, 40], ['launchpit', 46, 47]] },
+  { size: [86, 86], rooms: [R('breach', 32, 71, 20, 11), R('hall', 20, 21, 46, 44), R('cradleNW', 4, 5, 22, 17), R('cradleNE', 59, 5, 22, 17), R('cradleSW', 4, 59, 22, 16), R('cradleSE', 59, 59, 22, 16), R('evacN', 72, 27, 10, 13), R('evacS', 72, 45, 10, 11)],
+    links: ['breach-hall', 'hall-cradleNW', 'hall-cradleNE', 'hall-cradleSW', 'hall-cradleSE', 'cradleNE-evacN', 'evacN-evacS', 'evacS-cradleSE'],
+    sites: ['hall', ['evacN', 'evacS'], ['cradleNW', 'cradleNE', 'cradleSW', 'cradleSE'], 'hall', 'breach'],
+    blocks: [[32, 32, 22, 22]], landmarks: [['coolant', 43, 43], ['cradle', 15, 13], ['cradle', 70, 13], ['cradle', 15, 67], ['cradle', 70, 67]] },
+  { size: [76, 94], rooms: [R('entry', 29, 79, 17, 11), R('spine1', 20, 62, 34, 10), R('spine2', 32, 39, 14, 18), R('chapelW', 7, 31, 17, 15), R('chapelE', 53, 31, 17, 15), R('bridge', 18, 3, 41, 22), R('tube', 4, 10, 10, 15)],
+    links: ['entry-spine1', 'spine1-spine2', 'spine2-chapelW', 'spine2-chapelE', 'chapelW-bridge', 'chapelE-bridge', 'bridge-tube'],
+    sites: ['spine2', ['chapelW', 'chapelE'], 'bridge', 'bridge', 'bridge', 'tube'],
+    blocks: [[24, 66, 8, 3], [39, 42, 3, 8], [26, 9, 3, 7], [48, 9, 3, 7]], landmarks: [['helm', 39, 10], ['fire', 22, 63]] },
+  { size: [94, 90], rooms: [R('landing', 33, 73, 24, 12, true), R('works', 18, 49, 57, 17, true), R('gunW', 4, 28, 19, 14, true), R('gunC', 36, 25, 19, 15, true), R('gunE', 69, 27, 20, 15, true), R('shelterW', 9, 45, 12, 11), R('shelterE', 74, 45, 12, 11), R('gate', 30, 5, 34, 13), R('lockW', 10, 5, 14, 13), R('lockE', 70, 5, 14, 13), R('barge', 73, 65, 17, 18, true)],
+    links: ['landing-works', 'works-gunW', 'works-gunC', 'works-gunE', 'gunW-shelterW', 'gunE-shelterE', 'gunW-lockW', 'gunE-lockE', 'gunC-gate', 'lockW-gate', 'lockE-gate', 'works-barge'],
+    sites: ['works', ['gunW', 'gunC', 'gunE'], 'works', 'gate', ['lockW', 'lockE'], 'gate'],
+    blocks: [[26, 53, 5, 7], [62, 53, 5, 7], [40, 54, 12, 4]], landmarks: [['gun', 14, 34], ['gun', 45, 31], ['gun', 79, 34], ['barge', 82, 74]] },
+  { size: [84, 96], rooms: [R('entry', 32, 80, 19, 12), R('tier1', 10, 60, 64, 14), R('ramp2', 65, 42, 9, 18), R('tier2', 10, 32, 64, 13), R('ramp3', 10, 17, 9, 15), R('tier3', 10, 3, 64, 15)],
+    links: ['entry-tier1', 'tier1-ramp2', 'ramp2-tier2', 'tier2-ramp3', 'ramp3-tier3'],
+    sites: ['tier1', 'tier1', 'ramp2', 'tier2', 'tier3', 'tier3'],
+    blocks: [[22, 64, 3, 5], [56, 64, 3, 5], [22, 35, 3, 5], [56, 35, 3, 5], [23, 7, 3, 5], [56, 7, 3, 5]], landmarks: [['inscription', 42, 62], ['inscription', 42, 34], ['inscription', 42, 5], ['seal', 42, 3]] },
+  { size: [82, 84], rooms: [R('gate', 32, 70, 18, 11), R('floor', 15, 19, 52, 45), R('galleryN', 13, 5, 56, 9), R('galleryW', 3, 16, 9, 49), R('galleryE', 71, 16, 8, 49), R('dais', 29, 26, 25, 23)],
+    links: ['gate-floor', 'floor-galleryN', 'floor-galleryW', 'floor-galleryE', 'galleryW-galleryN', 'galleryE-galleryN'],
+    sites: ['floor', ['galleryN', 'galleryW', 'galleryE'], ['dais', 'dais', 'dais'], 'dais', 'dais', 'dais'],
+    blocks: [[21, 25, 3, 5], [59, 25, 3, 5], [21, 53, 3, 5], [59, 53, 3, 5]], landmarks: [['crown', 41, 36], ['socket', 30, 30], ['socket', 52, 30], ['socket', 30, 47], ['socket', 52, 47]] },
+  { size: [92, 110], rooms: [R('dais', 33, 13, 25, 23), R('chamber', 14, 4, 64, 39), R('gate', 35, 45, 22, 9), R('tier3', 15, 58, 62, 10), R('tier2', 15, 74, 62, 10), R('tier1', 15, 91, 62, 9), R('barge', 3, 96, 12, 11)],
+    links: ['chamber-gate', 'gate-tier3', 'tier3-tier2', 'tier2-tier1', 'tier1-barge'],
+    bends: { 'tier3-tier2': 71, 'tier2-tier1': 20 },
+    sites: [['dais', 'dais', 'dais'], 'chamber', ['dais', 'dais', 'dais', 'dais'], 'tier2', 'barge'],
+    blocks: [[21, 10, 3, 5], [68, 10, 3, 5], [21, 31, 3, 5], [68, 31, 3, 5], [29, 60, 3, 5], [56, 76, 3, 5], [34, 93, 3, 4]], landmarks: [['crown', 45, 24], ['pylonstump', 34, 18], ['pylonstump', 56, 18], ['barge', 8, 103]] },
+];
+
+export const CAMPAIGN_LAYOUT_DEFS = STORY.map((m, i) => {
+  const spec = LAYOUTS[i];
+  const stages = m.stages.map((stage, j) => {
+    const names = [spec.sites[j]].flat(), r = area(spec, names[0]);
+    // each:[] guards an engine quirk: stageEach() spins forever on `stage.each?.[st.each++]` when a use stage has no barks
+    return { ...stage, ...(stage.t === 'use' && !stage.each ? { each: [] } : {}), area: centre(r), spawnAt: names.flatMap(n => corners(area(spec, n))),
+      ...(stage.t === 'reach' ? { at: stage.at || `route-${j}` } : {}),
+      ...(stage.t === 'boss' ? { bossAt: centre(r) } : {}),
+      ...(stage.t === 'destroy' ? { tag: `destroy-${j}` } : {}),
+      ...(stage.t === 'defend' ? { tag: `defend-${j}` } : {}) };
+  });
+  return { ...m, index: i, gen: `campaign-${i}`, size: spec.size, stages,
+    allies: m.allies.map(name => [name, name.includes('Torv') ? 'torv' : name.includes('Vrax') ? 'warden' : 'officer']),
+    weapons: i < 2 ? 2 : i < 4 ? 3 : i < 6 ? 4 : 5 };
+});
+
+// Layouts whose outer hull has viewports (the rest are blind iron, rock or vacuum).
+const WINDOWED = new Set([0, 1, 2, 3, 9, 10, 11, 14, 19]);
+// Pools of enemy kinds for ambient (stage-bound) garrisons. Sniper/bulwark appear from mission 6, saboteurs from mission 11.
+const FOES = { 7: ['drone', 'drone', 'drone', 'trooper'], 8: ['trooper', 'drone', 'trooper', 'drone', 'bulwark'], 9: ['trooper', 'warden', 'trooper', 'drone', 'bulwark'],
+  10: ['saboteur', 'trooper', 'saboteur', 'drone'], 11: ['trooper', 'warden', 'sniper', 'trooper', 'drone'], 14: ['saboteur', 'trooper', 'saboteur', 'drone', 'trooper'],
+  15: ['trooper', 'bulwark', 'saboteur', 'trooper', 'warden'], 16: ['drone', 'trooper', 'drone', 'bulwark', 'sniper'] };
+const foePool = i => FOES[i] || (i < 2 ? ['trooper', 'trooper', 'drone', 'trooper', 'brute'] : i < 5 ? ['trooper', 'trooper', 'drone', 'brute', 'warden', 'trooper']
+  : ['trooper', 'sniper', 'trooper', 'bulwark', 'drone', 'warden', 'trooper', 'brute']);
+
+function bfsPath(L, from, to) {
+  const { w, h } = L, prev = new Int32Array(w * h).fill(-2), s = from[0] + from[1] * w, e = to[0] + to[1] * w, q = [s]; prev[s] = -1;
+  for (let n = 0; n < q.length && prev[e] === -2; n++) { const c = q[n], x = c % w, y = (c / w) | 0;
+    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + i, ny = y + j; if (L.walk(nx, ny) && prev[nx + ny * w] === -2) { prev[nx + ny * w] = c; q.push(nx + ny * w); } } }
+  const out = []; for (let c = e; c >= 0 && prev[c] !== -2; c = prev[c]) out.push([c % w, (c / w) | 0]);
+  return out.reverse();
+}
+
+export function buildCampaignLayout(L, def) {
+  const spec = LAYOUTS[def.index], rng = mulberry(def.index * 31 + 7), links = geometry(L, spec, def.index, WINDOWED.has(def.index));
+  const reserved = new Set(spec.rooms.flatMap(r => corners(r).map(p => p.join(','))));
+  const near = (name) => [...new Set(links.filter(l => l.A.name === name || l.B.name === name).map(l => l.A.name === name ? l.B.name : l.A.name))];
+  function spot(name, offset = 0) {
+    const r = area(spec, name), [x, y] = centre(r);
+    const options = [[x, y], [r.x + 2, r.y + 2], [r.x + r.w - 3, r.y + r.h - 3], [r.x + r.w - 3, r.y + 2], [r.x + 2, r.y + r.h - 3]];
+    for (let n = 0; n < options.length; n++) {
+      const p = options[(n + offset) % options.length], key = p.join(',');
+      if (L.walk(...p) && !reserved.has(key)) { reserved.add(key); return p; }
+    }
+    for (let yy = r.y + 1; yy < r.y + r.h - 1; yy++) for (let xx = r.x + 1; xx < r.x + r.w - 1; xx++) if (L.walk(xx, yy) && !reserved.has(`${xx},${yy}`)) { reserved.add(`${xx},${yy}`); return [xx, yy]; }
+    throw new Error(def.name + ': no room for placement in ' + name);
+  }
+  const first = spec.rooms[0].name;
+  const [px, py] = centre(spec.rooms[0]);
+  L.player = { x: px, y: py };
+  if (!L.walk(L.player.x, L.player.y)) { const [x, y] = spot(first); L.player = { x, y }; }
+  reserved.add(`${L.player.x},${L.player.y}`);
+  for (const [x, y] of corners(spec.rooms[0])) if (L.walk(x, y)) L.sp(0, x, y);
+  const endName = [spec.sites.at(-1)].flat()[0], [ex, ey] = spot(endName);
+  L.exit = { x: ex, y: ey };
+  const prop = (kind, name, xy, extra = {}) => { const [x, y] = xy; L.props.push({ kind, name, x, y, ...extra }); };
+  if (def.stages.some(s => s.air)) {
+    L.pressure = new Uint8Array(L.w * L.h);
+    for (const r of spec.rooms) if (!r.outside) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (L.walk(x, y)) L.pressure[x + y * L.w] = 1;
+    for (const lk of links) if (!lk.A.outside && !lk.B.outside) for (const [x, y] of lk.cl) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.walk(x + i, y + j)) L.pressure[x + i + (y + j) * L.w] = 1;
+    // Air stations cover every return leg by navigable distance, including around solid cover.
+    const stations = spec.rooms.filter(r => !r.outside).map(r => spot(r.name));
+    if (!stations.length) stations.push(spot(first));
+    for (;;) {
+      const distance = new Int16Array(L.w * L.h).fill(-1), q = [];
+      for (const [x, y] of stations) { distance[x + y * L.w] = 0; q.push(x + y * L.w); }
+      for (let n = 0; n < q.length; n++) {
+        const c = q[n], x = c % L.w, y = Math.floor(c / L.w);
+        for (const [xx, yy] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (L.walk(xx, yy) && distance[xx + yy * L.w] < 0) { distance[xx + yy * L.w] = distance[c] + 1; q.push(xx + yy * L.w); }
+      }
+      const far = q.find(c => distance[c] > 24);
+      if (far === undefined) break;
+      const p = [far % L.w, Math.floor(far / L.w)]; stations.push(p); reserved.add(p.join(','));
+    }
+    stations.forEach((p, n) => prop('air', `Suit air ${n + 1}`, p));
+  }
+  const pool = foePool(def.index), kind = n => pool[Math.floor(rng() * 1e6) % pool.length], act = def.act;
+  const taken = [];
+  // Pick n open cells in the named rooms at least minFar cells from `from`, spaced out; snipers take the farthest cells.
+  function garrison(j, names, n, from, minFar = 12) {
+    const cand = [];
+    for (const nm of names) { const r = area(spec, nm); for (let y = r.y + 2; y < r.y + r.h - 2; y++) for (let x = r.x + 2; x < r.x + r.w - 2; x++) if (L.walk(x, y) && !reserved.has(`${x},${y}`) && Math.hypot(x - from[0], y - from[1]) >= minFar) cand.push([x, y]); }
+    for (let k = 0; k < n && cand.length; k++) {
+      const kd = kind(k);
+      let c; for (let t = 0; t < 40; t++) { const p = cand[Math.floor(rng() * cand.length)]; if (!taken.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < 3.5)) { c = p; break; } }
+      if (kd === 'sniper') { const far = [...cand].sort((a, b) => Math.hypot(b[0] - from[0], b[1] - from[1]) - Math.hypot(a[0] - from[0], a[1] - from[1])).slice(0, 12); c = far[Math.floor(rng() * far.length)] || c; }
+      if (!c) continue; taken.push(c); reserved.add(c.join(',')); L.ents.push({ kind: kd, x: c[0], y: c[1], stage: j });
+    }
+  }
+  let prevArea = [L.player.x, L.player.y];
+  for (const [j, stage] of def.stages.entries()) {
+    const names = [spec.sites[j]].flat(), name = names[0], r = area(spec, name);
+    stage.spawnAt = [...new Set(names.flatMap(n => [n, ...near(n)]))].flatMap(n => corners(area(spec, n))).filter(([x, y]) => L.walk(x, y));
+    if (!L.walk(...stage.area)) stage.area = spot(name);
+    let target = null;
+    if (stage.t === 'reach') { target = spot(name); prop(stage.at, stage.at, target); }
+    if (stage.t === 'use') for (let n = 0; n < stage.count; n++) {
+      const location = names[n % names.length], [x, y] = spot(location, 1 + n % 4);
+      L.con(x, y, stage.tag, stage.text);
+      if (stage.free?.[n]) prop('prisoner', stage.free[n], spot(location), { tag: stage.tag });
+    }
+    if (stage.t === 'destroy') for (let n = 0; n < stage.count; n++) prop('core', `${stage.text} ${n + 1}`, spot(names[n % names.length], n + 1), { tag: stage.tag, stage: j });
+    if (stage.t === 'defend') {
+      const [mx, my] = centre(r);
+      for (let n = 0; n < stage.count; n++) {
+        const want = [mx + Math.round((n - (stage.count - 1) / 2) * 8), my]; let at = null;
+        for (let d = 0; d < 6 && !at; d++) for (let q = -d; q <= d && !at; q++) for (let w = -d; w <= d && !at; w++) if (L.walk(want[0] + w, want[1] + q) && !reserved.has(`${want[0] + w},${want[1] + q}`)) at = [want[0] + w, want[1] + q];
+        reserved.add(at.join(',')); prop('guard', n ? 'Diadem cradle' : 'Protected machinery', at, { tag: stage.tag, stage: j });
+      }
+      const nb = near(name).flatMap(n => corners(area(spec, n))).filter(([x, y]) => L.walk(x, y)); if (nb.length) stage.spawnAt = nb;
+    }
+    if (stage.escort && !L.props.some(p => p.kind === 'vip' && p.name === stage.escort)) prop('vip', stage.escort, spot(spec.escortStarts?.[stage.escort] || (j === 0 ? first : name)), { stage: j });
+    taken.length = 0;
+    if (stage.t === 'kill') garrison(j, names.length > 1 ? names : [name, ...near(name).slice(0, 1)], 8 + act * 2 - (stage.escort ? 3 : 0), prevArea);
+    else if (stage.t === 'reach') {
+      // idle patrols along the walking route, nudged off the centre line so a stealth route can slip past
+      const path = bfsPath(L, prevArea, target), n = Math.max(2, (stage.alarm ? 7 : 3) + act - (stage.escort ? 3 : 0)), side = [[3, 0], [-3, 0], [0, 3], [0, -3]];
+      for (let k = 1; k <= n; k++) {
+        const c = path[Math.floor(path.length * (.12 + .8 * k / (n + 1)))]; if (!c || Math.hypot(c[0] - prevArea[0], c[1] - prevArea[1]) < 12) continue;
+        const o = side.map(([a, b]) => [c[0] + a, c[1] + b]).find(p => L.walk(...p) && !reserved.has(p.join(','))) || c;
+        if (taken.some(t => Math.hypot(t[0] - o[0], t[1] - o[1]) < 3)) continue; taken.push(o); reserved.add(o.join(',')); L.ents.push({ kind: kind(k), x: o[0], y: o[1], stage: j });
+      }
+    } else garrison(j, names, 2 + names.length + (act >> 1), prevArea, 8);
+    prevArea = stage.area;
+    // Half-height cover sits away from circulation; fixed walls provide the large landmarks.
+    for (const [x, y] of [[r.x + 3, r.y + 3], [r.x + r.w - 4, r.y + r.h - 4]]) if (L.walk(x, y) && !reserved.has(`${x},${y}`) && !stage.spawnAt.some(p => p[0] === x && p[1] === y)) L.cr(x, y);
+  }
+  for (const s of def.stages) for (const [x, y] of s.spawnAt) if (!L.spawns[1].some(p => p.x === x && p.y === y)) L.sp(1, x, y);
+  for (let n = 0; n < def.pads.length; n++) { const r = spec.rooms[Math.floor(n * spec.rooms.length / def.pads.length)], [x, y] = spot(r.name); L.pad(x, y); }
+  let pk = 0;
+  for (const r of spec.rooms) for (let n = 0; n < Math.min(3, Math.ceil(r.w * r.h / 260)); n++) { const [x, y] = spot(r.name, n); L.pk(pk++ % 2 ? 'ammo' : 'health', x, y); }
+  return L;
+}
+
+const ARENAS = {
+  forge: { rooms: [R('west', 4, 12, 12, 30), R('east', 37, 12, 12, 30), R('north', 16, 4, 21, 9), R('south', 16, 41, 21, 9), R('hub', 21, 20, 11, 14)], links: ['west-north', 'north-east', 'east-south', 'south-west', 'west-hub', 'hub-east'], blocks: [[8, 20, 3, 12], [41, 20, 3, 12], [25, 24, 3, 6]] },
+  frost: { rooms: [R('west', 3, 20, 15, 20, true), R('east', 42, 20, 15, 20, true), R('reactor', 23, 15, 14, 25, true), R('north', 16, 3, 29, 8, true), R('causeway', 10, 46, 40, 5, true)], links: ['west-reactor', 'east-reactor', 'west-north', 'east-north', 'west-causeway', 'east-causeway'], blocks: [[27, 22, 6, 11], [7, 24, 4, 8], [49, 24, 4, 8]] },
+  sanctum: { rooms: [R('floor', 12, 12, 40, 40), R('west', 3, 15, 6, 34), R('east', 55, 15, 6, 34), R('north', 18, 3, 28, 6), R('south', 18, 55, 28, 6)], links: ['floor-west', 'floor-east', 'floor-north', 'floor-south', 'west-north', 'east-south'], blocks: [[20, 20, 3, 3], [41, 20, 3, 3], [20, 41, 3, 3], [41, 41, 3, 3], [29, 29, 6, 6]] },
+};
+export function buildCampaignArena(L, id) {
+  const spec = ARENAS[id];
+  geometry(L, spec, id.length * 17);
+  for (const [team, name] of ['west', 'east'].entries()) for (const [x, y] of corners(area(spec, name))) L.sp(team, x, y);
+  // pickups: centre and two inset points per room, nudged to the nearest open cell
+  let k = 0;
+  const open = (x, y) => { for (let d = 0; d < 5; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (L.walk(x + i, y + j) && !L.pickups.some(p => p.x === x + i && p.y === y + j)) return [x + i, y + j]; };
+  for (const r of spec.rooms) for (const [n, t] of [centre(r), [r.x + 3, r.y + r.h - 4], [r.x + r.w - 4, r.y + 3]].entries()) if (Math.min(r.w, r.h) > 8 || !n) { const p = open(...t); if (p) L.pk(k++ % 2 ? 'ammo' : 'health', ...p); }
+  L.player = L.spawns[0][0];
+}

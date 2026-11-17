@@ -1,0 +1,39 @@
+# Saltline / Starfall Concord — work journal
+
+Read this together with `CLAUDE.md` (the codebase guide). This file is the running "where are we, what's next" log for whoever (human, Claude, Codex) picks the work up. Newest entry first; keep it short.
+
+## 2026-11-17 ~11:30 — coordinator (Claude Opus 5.5): expansion landed, merged to main
+
+- Four Sonnet 5.5 agents finished (fleet: already complete in WIP, verified; visuals: 4 themes, 6 enemy models, props, 7 viewmodels, fx, sounds; levels: 24 room-graph layouts + 3 new arenas, selfCheck; engine: full stage vocabulary, stealth, oxygen, defend/limpets, escort VIP, 12 weapons + 3 grenades, damage rules). Each was reviewed (screenshots read, checks re-run) and committed separately.
+- Full regression run by the coordinator: 24/24 missions and 6/6 skirmish maps won under autoplay with `god`, clean teardown, no console errors. Menu smoke tests clean. Branch `codex/resume-campaign-fleet` merged into `main`.
+- Next: human playtest on the target machine — real-GPU fps per quality tier, mouse feel, audio, difficulty without god (defend/limpet tuning untested without god), mission length (target 12–20 min), fleet Admiral difficulty (1/10 in CPU mirror). Smaller follow-ups listed in CLAUDE.md roadmap item 5.
+- Open question for the user: rename the "Reaver" cruiser class?
+
+## 2026-11-17 08:30 — coordinator (Claude Opus 5.5)
+
+**Branch:** `codex/resume-campaign-fleet` (not yet merged to `main`). `main` = last verified state (`c35ed5c`).
+
+**What happened overnight**
+- 00:23 the Claude session and its three subagents (FPS engine, levels, fleet) hit the 5-hour usage limit mid-task.
+- A Codex agent then reconstructed context (transcript extracts in `/tmp/saltline-handoff/`, may be cleared on reboot) and started three GPT coding agents. They wrote: `src/fps-layouts.js` (room-based layouts for 24 missions), switched `src/lore.js` + `src/fps-levels.js` to the 24-mission `story/campaign.js`, started `src/fps-arsenal.js` (weapon/enemy adapter), extended fleet modules. Nothing was committed and nothing was verified by them.
+- 08:25 I committed that tree as WIP snapshot `1dca410`. Checked: all `src/*.js` pass `node --check`; menu lists 24 missions in 5 acts; Fleet launches with `err none`; mission 1 autoplay starts and fights. Known broken: `selfCheck()` still asserts 12 missions; new stage mechanics / enemies / weapons / themes not implemented or only partly.
+
+**Running now (Sonnet 5.5 agents, per user request to use smaller agents where effective) — strict file ownership, agents do not commit:**
+| Agent | Owns | Task |
+|---|---|---|
+| engine | `src/fps.js`, `src/fps-arsenal.js`, `test/fps*` | full stage vocabulary (defend, alarm, air, carry, escort, free, boss kind/phases, spawnAt), 6 new enemy behaviours, 12 weapons + 3 grenades, damage rules, 12-slot HUD |
+| visuals | `src/fps-world.js`, `fps-models.js`, `fps-fx.js`, `fps-audio.js`, `fps-post.js`, `test/vis*` | themes ice/hull/ringhold/ashfall, models for sniper/bulwark/saboteur/walker/breacher/mite + props (air, guard, limpet, grenades, smoke), 7 new viewmodels, sounds |
+| levels | `src/fps-levels.js`, `src/fps-layouts*.js`, `src/lore.js` (ACTS/MISSIONS), `test/levels*` | finish/validate 24 distinct larger layouts, extend `selfCheck`, 6 skirmish maps, autoplay each mission |
+| fleet | `src/fleet*.js`, `test/fleet*`, `test/balance.sh` | finish 4 new classes/side, armor, rail/missile/flak/mine/ew/boarding, abilities, AI, balance, screenshots |
+
+**Interfaces between them:** props `{kind,x,y,tag?,name?}` with kinds `air`, `guard`, named `at` targets; optional `stage.spawnAt`; enemy ids `sniper bulwark saboteur walker breacher mite`; engine falls back to existing models/viewmodels when the visuals agent hasn't delivered one; unknown theme → `concord`.
+
+**Next steps for the coordinator (in order)**
+1. As each agent reports: review its diff, re-run its checks myself (syntax, `selfCheck`, menu smoke test, a couple of autoplay runs, read screenshots), commit its files on the branch.
+2. After engine + visuals + levels all land: full integration pass — autoplay all 24 missions + 6 skirmish maps with `god`, fix cross-agent mismatches (dispatch small Sonnet fix agents per file owner).
+3. Update `CLAUDE.md` (FPS internals: new stage fields, enemy ids, weapons, themes, files; fleet section; roadmap/status), then merge the branch to `main`.
+4. Ask the user to playtest: real-GPU fps per quality level, feel, balance, mission length (target 12–20 min).
+
+**Open questions for the user:** rename the "Reaver" cruiser class (shares a name with a *Firefly* faction)?
+
+**Testing notes:** static server on port 8124 (project root) must stay up; snap chromium only writes under `~/snap/chromium/common`; the 24-mission levels are large, so autoplay runs need `ts=40`, small windows, and stderr saved to a log (piping through `tail` lost output when the run was killed by `timeout`). A non-snap chromium also exists at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`.
