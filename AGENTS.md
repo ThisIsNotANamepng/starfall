@@ -12,7 +12,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 - `main` = Earth rewrite (fully regression-tested at `98d5674`) **+ the realism pass, merged 2026-11-17** (see next bullet).
 - **Realism pass (merged into `main`)** = photo-scanned surfaces: 25 CC0 ambientCG material sets (`assets/materials/`, 24 MB, licences + sha256 in `assets/LICENSE.md`), `src/fps-materials.js` loader, scan layer in `src/fps-world.js` over the procedural textures, contact AO, ceiling ducts, parallax on high quality (`q.pom`, dropped first by the frame-rate watchdog). `npm test` passes; screenshots of 7 themes at q=high reviewed (clear improvement; rooms are still boxy).
 - Realism sample regression (q=low unless noted, god, one at a time): M1, M5, M7, M11, M15, M16, M22, M4 at q=high and skirmish `forge` all won with rootChildren 0, no PAGEERR/WARN. The other missions were last fully regressed before the realism pass (all green).
-- Known look issues on `realism`: Skyhook (M15) ceiling slightly overexposed; Ashfall walls near-black (as before); medium-quality look not checked; textures pop in a moment after mission start (hidden under the briefing card) — the loading-screen todo fixes this properly.
+- Look issues (fixed on `look-fixes`, 2026-11-17): Skyhook (M15) ceiling overexposure, Ashfall (M14) near-black walls, medium quality (checked on 16 missions: matches high, nothing broken); also lifted Ringhold and Maw walls. Still dark by design: Dark Decks, Ghost Ship. Textures popping in after mission start is covered by the loading-screen todo.
 - Never verified (needs the human on the real laptop: Iris Xe + RTX 3050 Ti, 4K panel): real-GPU fps (especially new sky shaders, scan layer, skinned glTF allies), audio, mouse feel, difficulty/mission length.
 
 ## Todo queue (user's priorities, in order)
@@ -29,6 +29,9 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
    - 4e. Static hosting: three.js lives in untracked `node_modules`, so vendor the needed three files (or pin a CDN importmap) and add a deploy recipe. **There is no git remote; ask the user before creating a repo or pushing.**
 4½. **3D planet view on the campaign map — DONE (merged)** (user request 2026-11-17): clicking a system swoops into a rotating procedural planet with mission markers on the surface or as orbital installations; replaces the 2D Earth/Moon layer.
 5. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles).
+
+## Recent (2026-11-17, look fixes, branch `look-fixes`)
+- `src/fps-world.js` tuning only: ashfall wall painter metalness .55 -> .15 (metal walls only show env, near-black in the shade) + brighter wall/hemi/env/expo; skyhook ceiling colour #3f3d3a, `scan.ceil.k` 1.2, env .4; ringhold amb/hemi up; maw wall colour, amb/hemi up and new theme field `metal` (iron-style wall metalness, default .85; maw .45). `test/fps.html?shot` accepts `&noauto` (disables the quality watchdog; software rendering otherwise steps resolution/POM down before the screenshot).
 
 ## Recent (2026-11-17, planet-view ships, branch `planet-ships`)
 - Orbiting ships/stations in the campaign planet view now use the Fleet Command hull models (`src/planet-ships.js`; fleet-ships exports a few helpers) plus new procedural stations (Tessa ring station, Ringhold habitat, Skyhook head, Copernicus dry dock with the Ashen Vow). First open adds ~0.3-0.45 s of headless CPU work after the first frame (hull textures + geometry), later opens ~0; verified npm test, 7 system screenshots, fleet-systems PASS 10, fleet screenshot unchanged, Red Alert launch + Esc/reopen. Not verified: real-GPU look/fps.
