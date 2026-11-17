@@ -107,6 +107,6 @@ Say plainly in your report what you could not verify (real-GPU fps, audio, mouse
 - A static server may already be running on port 8124 (project root). Reuse it; don't kill servers you didn't start.
 
 ## Status / known gaps
-- Current state (2026-11-17, branch `codex/resume-campaign-fleet`): 24-mission campaign, 6 skirmish maps, 12 weapons + 3 grenades, 11 enemy kinds, 13 themes; fleet with 10 classes per side. `selfCheck` clean; fleet `SYSTEMS PASS 10`; level agent autoplayed 22/24 missions to a win (with `god`); missions 11 and 12 (indices 10, 11) were failing on defend/escort and had engine fixes — re-check them.
+- Current state (2026-11-17, merged to `main`): 24-mission campaign, 6 skirmish maps, 12 weapons + 3 grenades, 11 enemy kinds, 13 themes; fleet with 10 classes per side. Full regression by the coordinator: all 24 missions and all 6 skirmish maps autoplay to `{"won":true}` with `rootChildren 0` and no console errors (`god`, ts=60, q=low); menu paths CAMPAIGN / CODEX / SKIRMISH,DEPLOY / FLEET,ENGAGE give `err none`; `selfCheck` clean; fleet `SYSTEMS PASS 10`.
 - The user played an earlier build on the target machine and called it "pretty good".
 - Never verified (needs a human): pointer-lock mouse feel, real-GPU frame rate at each quality level, audio by ear, difficulty balance and mission length, fleet "medium" visuals. Fleet Admiral difficulty wins only 1/10 mirrored CPU battles — may be too hard.
