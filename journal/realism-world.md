@@ -1,6 +1,6 @@
 # Realism / world stream (fps-world.js, vis.html, fps-post.js)
 
-**Status: IN PROGRESS** (2026-11-17). Owner files: `src/fps-world.js`, `test/vis.html`, `src/fps-post.js`. fps.js is the coordinator's.
+**Status: DONE** (2026-11-17). Owner files: `src/fps-world.js`, `test/vis.html`, `src/fps-post.js`. fps.js is the coordinator's.
 
 ## Done
 - **Photo-scan layer** in `fps-world.js` (section "photo-scan layer", before `buildWorld`). `buildWorld(L, {aniso, mats, quality})`:
@@ -13,11 +13,20 @@
 - Per-theme tuning hook: `THEMES[x].scan = { all:{...}, wall:{...}, floor:{...}, ceil:{...}, crate:{...} }` overriding `SCAN_CFG` (k albedo detail, nk normal, rk rough variation, rm rough mix, ao, con contact AO, pom metres, macro).
 - vis.html: `?mats=0` procedural | `?mats=fake` canvas-noise stand-in | `?mats=<themeKey>` real loader (e.g. `nosuchtheme` = fallback). Also fps.html honours `?mats=0` / `?mats=<key>` (read from location.search inside buildWorld, test hook only).
 
-## Next
-- Per-theme tuning pass from in-mission shots (ice wall too dark/blue with snow scan -> lower k, reduce chroma; Geneva walls/ceiling look procedural, crates read as navy wood -> metal038 dark or untinted walnut: request to materials stream / theme override).
-- Chroma control for the albedo detail (luminance-weighted, rust themes keep colour).
-- Cheap geometry detail (cable trays/ducts) if time; fps-post.js untouched so far.
-- Final checks: npm test, autoplay levels 0/12/4, fallback test, perf notes.
+## Per-theme notes (tuning via THEMES[x].scan)
+- Defaults: k 1.8 (albedo detail), nk 1.6, rk 1.2, rm .35, chr .6 (colour part of the detail; 1 = full scan hue), con 1 (contact AO), pom .03 m.
+- ice: wall k .7 nk .5 con .4 rm 0, chr .3 (snow scan on habitat panels got dark/blue). earth: wall/ceil k 3 nk 2.2 (plaster is very low contrast), crate colour changed to walnut `#5e3f27` (was navy -> navy wood). maw: wall k1.2 nk.8, ceil k1 nk.6 (rock scan was shredding), floor k1.4. luna floor k.9 (speckle). lattice: wall k1.1 nk.9 chr.4, floor/ceil k1.2 nk.8. foundry/brig/ashfall/ringhold/maw chr 1 (rust hue kept).
+- Seen and fine as is: concord, dark, tessa, kessar (sand floor is excellent), derelict, hull, ringhold, brig, ashfall (walls were already near black, backlit: unchanged), skyhook (concrete + panels read very well).
+- Ceiling duct (straps) on every ~7th exposed face, only when scans arrive and theme has trim + ceiling.
+
+## Perf notes
+- Shader: scan layer = 3 texture taps (albedo, normal, rough) + AO tap (if set) + 1 occupancy tap + 2 value-noise evaluations per fragment; POM adds up to 11 disp taps within 9 m, high only. Not measured on real GPU (headless swiftshader only).
+- GPU texture memory per mission: 1K maps with mips ~5.6 MB each; only map/normal/rough/ao are bound (+disp on high) -> ~17-22 MB per distinct material set, 3-4 sets per theme = about 60-90 MB. metalness maps are loaded by the loader but never bound (decoded on CPU only; materials stream could skip loading metal.jpg).
+- Occupancy map: (4W x 4H) R8, < 0.3 MB.
+
+## Verified
+- npm test; in-mission shots of all 16 themes (`fps.html?shot&level=N&q=high`), mats=0 comparisons for concord/ice/ashfall, POM shot (`&pom=1`), `autoplay levels 0, 12, 4` (q=low, ts=60) all `won:true rootChildren 0`, no WARN/PAGEERR. Fallback `?mats=nosuchtheme` shows the unchanged procedural look.
+- NOT verified: real-GPU fps, memory on the Iris Xe, medium-quality look (only low/high shot).
 
 ## Decisions
 - Multiplicative detail rather than replacing the procedural albedo: keeps every theme identity without needing a paint mask.
