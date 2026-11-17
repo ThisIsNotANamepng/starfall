@@ -6,6 +6,7 @@ import { WEAPONS, KINDS, damageParts, isRobot, headMult, stunFor, repairRate } f
 import { CAMPAIGN } from '../story/campaign.js';
 import { CAST, INTERLUDES, CHOICE, ENDINGS } from '../story/interludes.js';
 import { portrait } from '../src/portraits.js';
+import { loadHumans } from '../src/fps-humans.js';
 
 const L = levels();
 assert.equal(L.missions, 24); assert.equal(L.maps, 6); assert.equal(L.distinctLayouts, 30);
@@ -39,4 +40,7 @@ for (const [id, v] of Object.entries(fin.variants || {})) {
   v.stages.forEach((s, j) => { if (s.each) assert.equal(s.each.length, fin.stages[j].each.length, `${id} stage ${j}: each count`); });
   if (v.pads) assert.equal(v.pads.length, fin.pads.length, id + ': pad count');
 }
+// Missing glTF asset must fall back to procedural figures (null), never throw
+{ const warn = console.warn; let said = ''; console.warn = m => { said += m; };
+  assert.equal(await loadHumans('file:///missing.glb'), null, 'missing human asset → null'); console.warn = warn; assert.match(said, /WARN humans/); }
 console.log('unit ok', JSON.stringify(L));

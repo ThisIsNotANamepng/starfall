@@ -9,7 +9,7 @@
 //   fps.js animate() positions/rotates handle.group while alive and calls update() every frame instead of its leg/torso code (also after death).
 //   `upper`/`head` must exist (fps.js attaches name tags / cones to group and reads head for some effects); `flash` = muzzle flash Mesh (visible toggled by fps.js).
 // Covers kinds officer / torv / trooper (marine, open visor) / vip (unarmed) on team 0 only. Geometry, materials, clips and the flash are shared by every clone;
-// only skeletons and mixers are per actor. Per-actor skeleton bone textures are freed with the GL context (dispose.js doesn't know Skeleton).
+// only skeletons and mixers are per actor (src/dispose.js frees the skeletons).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';

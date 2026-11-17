@@ -342,7 +342,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
     return g;
   }
   function actor(kind, team, scale, name) {
-    let m = humans && humans.actor(kind, team, scale, name); if (m) { if (team === 0 && name) { m.tag = tag(name); m.tag.position.y = 2.3 / scale; m.group.add(m.tag); } return m; }
+    let m = humans && humans.actor(kind, team, scale, name); if (m) { if (team === 0 && name) { m.tag = tag(name); m.tag.position.y = 2.3 * (scale || 1); /* glTF group is unscaled */ m.group.add(m.tag); } return m; }
     if (kind === 'walker') m = walker(); else if (kind === 'limpet') m = limpet();
     else if (kind === 'mite') { m = mite(); m.group.scale.setScalar(scale ? scale * .9 : .55); }
     else if (kind === 'drone') m = drone();

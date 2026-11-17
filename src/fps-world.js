@@ -465,7 +465,7 @@ function makeSky(th) {
       uPD: { value: new THREE.Vector3(-.75, .32, -.55).normalize() }, uPC: { value: new THREE.Vector3(...(th.planet || [1, 1, 1])) }, uSun: { value: sun } },
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: SKY_FS,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), m); mesh.frustumCulled = false; mesh.renderOrder = -10; mesh.layers.set(1);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), m); mesh.frustumCulled = false; mesh.renderOrder = 1; // after the opaque level: walls hide most of the expensive sky shader (depth test) mesh.layers.set(1);
   return { mesh, sun };
 }
 // Image-based lighting: prefilter a tiny stand-in room (or the outdoor sky) lit in the theme's colours.

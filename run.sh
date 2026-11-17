@@ -7,4 +7,4 @@ trap "kill $! 2>/dev/null" EXIT
 sleep 0.5
 kill -0 $! 2>/dev/null || { echo "Port 8137 is busy - close the other copy of the game (or its terminal) first."; exit 1; }
 xdg-open http://127.0.0.1:8137/ >/dev/null 2>&1
-echo "Starfall Concord running at http://127.0.0.1:8137/  (Ctrl+C to stop)"; wait
+echo "Starfall running at http://127.0.0.1:8137/  (Ctrl+C to stop)"; wait

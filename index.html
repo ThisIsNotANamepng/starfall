@@ -57,7 +57,9 @@
   .scene .say i{display:block;color:var(--dim);font-size:13px}
   .scene .say small{display:block;margin-top:12px;color:var(--accent);font:11px ui-monospace,monospace;letter-spacing:.2em}
   #err{color:#ff3b30;white-space:pre-wrap;max-width:900px;font:12px ui-monospace,monospace}
-  #tele{position:fixed;left:8vw;right:8vw;bottom:3vh;display:flex;justify-content:space-between;color:var(--dim);font:11px ui-monospace,monospace;letter-spacing:.2em;pointer-events:none}
+  /* footer sits in the flow under the last menu row, so large text sizes scroll it instead of overlapping it */
+  #menu:has(#tele){padding-bottom:3vh} #menu:has(#tele)>:first-child{margin-top:auto}
+  #tele{margin-top:auto;flex-shrink:0;display:flex;justify-content:space-between;color:var(--dim);font:11px ui-monospace,monospace;letter-spacing:.2em;pointer-events:none}
 </style>
 <div id="game"></div>
 <div id="menu"><h1>STARFALL<small>LOADING…</small></h1></div>
