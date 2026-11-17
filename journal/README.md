@@ -25,7 +25,7 @@
 |---|---|---|---|---|
 | coordinator | Opus (main session) | `src/main.js`, `index.html`, `src/portraits.js`, `src/lore.js`, `src/fps-layouts.js` (ally mapping only), `CLAUDE.md`, `WORKLOG.md`, `journal/README.md`, `story/EARTH.md` | plan, hooks, menu text, review + test each stream, integration | in progress |
 | story-campaign | Sonnet | `story/STORY.md`, `story/campaign.js` | rewrite bible + 24 missions per EARTH.md | see journal/story-campaign.md |
-| story-scenes | Sonnet | `story/interludes.js` | rewrite CAST roles/factions, 23 scenes, CHOICE, ENDINGS per EARTH.md | see journal/story-scenes.md |
+| story-scenes | Sonnet | `story/interludes.js` | rewrite CAST roles/factions, 23 scenes, CHOICE, ENDINGS per EARTH.md | **DONE** `8308745`, reviewed by coordinator (tests pass, sample read) |
 | story-codex | Sonnet | `story/codex.js`, `story/codex-hardware.js`, `story/arsenal-data.js` (names/descriptions only — no stat changes), `story/arsenal.md` | rename/rewrite codex + hardware + ship/weapon names | see journal/story-codex.md |
 | world | Sonnet | `src/fps-world.js`, `test/vis.html` | new themes `earth`, `skyhook`, `luna`; UEN navy/gold ship interiors; realism/detail pass | see journal/world.md |
 | humans | Sonnet | `src/fps-humans.js`, `assets/` (new) | CC0 rigged glTF human, loader, per-faction recolour, animations, fallback | see journal/humans.md |
@@ -43,5 +43,6 @@
 `npm test`; menu paths CAMPAIGN / CODEX / SKIRMISH,DEPLOY / FLEET,ENGAGE; autoplay all 24 missions (+ finale variant) and 6 skirmish maps with `god` (`test/fps.html?levels=…&ts=60&q=low`, ≤4 parallel); fleet `test/fleet.html?auto…` and `fleet-systems.html`; screenshots of each new theme and of humans/aliens/frames; then update `CLAUDE.md`, merge `earth` → `main`.
 
 ## Log (coordinator; newest first)
+- story-scenes finished (`8308745`): scenes moved to Geneva/Luna/Tessa; HOB in scenes 2, 16, 20. Reviewed: npm test ok, scene 11 read.
 - 2026-11-17 — 8 Sonnet agents started in parallel (story-campaign, story-scenes, story-codex, world, humans, models, robots, fleet), each briefed with this README + EARTH.md and told to keep journal/<stream>.md current and commit its own files. Coordinator committed menu text (UEN titles). Next for coordinator: review each stream as it reports (diff, tests, screenshots), then integration pass.
 - 2026-11-17 — branch `earth` created; engine hook for glTF humans (`fps.js` start/animate, `fps-models.js` makeModels(humans)); stub `src/fps-humans.js`; `story/EARTH.md`; HOB cast entry; navy/gold portraits; `frame` ally mapping. Spawning 8 Sonnet agents.
