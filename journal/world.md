@@ -17,3 +17,7 @@ STATUS: DONE (2026-11-17)
 ## For CLAUDE.md
 - THEMES: `earth`, `skyhook`, `luna`; new theme fields `navy` (UEN ship look: navy kick panels, gold rail, navy trim), `glow` (multiplier on emissive trim), `frame` (window-frame colour), `outFloor` (use the open-air apron floor for `L.out` cells like `ice`); `skyMode` 5 Geneva day, 6 Andes/tether, 7 lunar. Ceilings now come from `ceilTex(th)` per style.
 - Gotcha: a theme with `sky` set gets outdoor lighting everywhere (ceilings do not cast shadows, so the sun key shines through them): fully indoor themes (luna) must NOT set `sky`; use `skyMode` alone for what is seen through windows.
+
+## Follow-up (coordinator review of b1b84e0): skyhook windows at eye level
+- Cause: sky mode 6 near-horizon colour was pale and the glass reflected the (bright) sky env at 2.2x, so every window read as white haze; Andes were hidden by the same haze.
+- Fix: deeper horizon blue with a faster gradient, ridged Andes (lower, sharper, snow caps, less haze), darker cloud sea, `glass envMapIntensity` 0.5 when `th.sky` (2.2 otherwise; earth/luna unaffected), skyhook `fogD` .0012. Shots `test/shots/m15w.png` (high) and `m15wl.png` (low) show blue sky, snow-capped peaks, cloud sea through the windows. Earth window view re-shot: unchanged.

@@ -27,7 +27,7 @@ export const THEMES = {
   ringhold: { style: 'ring', wall: '#8c7561', floor: '#3d352e', ceil: '#4a3d33', crate: '#6b5a3a', accent: 0xffb347, trim2: 0x74d86a, light: [1.3, 1, .62], amb: .27, hemi: .36, key: 1.2, env: .5, expo: 1.12, fog: 0x1b130b, fogD: .016, neb1: [.45, .22, .08], neb2: [.1, .3, .2], planet: [.55, .65, .45] },
   ashfall: { style: 'ash', wall: '#6a5d56', floor: '#a29d9a', ceil: '#3a3230', crate: '#5a4a3a', accent: 0xff6a2a, light: [1.2, .7, .5], amb: .4, hemi: .55, key: 1.9, env: .32, expo: 1.05, fog: 0x7e6058, fogD: .008, sky: 3, sunY: .2, noCeil: 1, noTrim: 1, outCol: [.95, .9, .88], hemiSky: 0xb07a6c, hemiGnd: 0x5a4a44, keyCol: 0xffb08a, planet: [.8, .5, .4] },
   earth: { style: 'earth', glow: .3, noTrim: 1, frame: 0x3a2c1e, wall: '#d9d3c5', floor: '#0f1b33', ceil: '#e7e4dc', crate: '#2f4678', accent: 0xc9a227, light: [1.06, 1.02, .93], amb: .42, hemi: .72, key: 1.25, env: .8, expo: 1.0, fog: 0x9ea6b0, fogD: .007, skyMode: 5, outCol: [.8, .84, .9], hemiSky: 0xe0e6f0, hemiGnd: 0x8c8678, keyCol: 0xf4f0e8, neb1: [0, 0, 0], neb2: [0, 0, 0] },
-  skyhook: { style: 'skyhook', outFloor: 1, noTrim: 1, wall: '#a9a59b', floor: '#74716a', ceil: '#6f6d69', crate: '#4d6556', accent: 0xffc01a, trim2: 0xff5a1f, light: [1.05, 1.02, .95], amb: .28, hemi: .42, key: 2.2, env: .5, expo: .9, fog: 0xbccadb, fogD: .0018, sky: 1, skyMode: 6, sunY: .55, outCol: [1, .98, .94], hemiSky: 0x9ec4ff, hemiGnd: 0x8a8070, keyCol: 0xfff3e0, planet: [.5, .7, 1] },
+  skyhook: { style: 'skyhook', outFloor: 1, noTrim: 1, wall: '#a9a59b', floor: '#74716a', ceil: '#6f6d69', crate: '#4d6556', accent: 0xffc01a, trim2: 0xff5a1f, light: [1.05, 1.02, .95], amb: .28, hemi: .42, key: 2.2, env: .5, expo: .9, fog: 0xbccadb, fogD: .0012, sky: 1, skyMode: 6, sunY: .55, outCol: [1, .98, .94], hemiSky: 0x9ec4ff, hemiGnd: 0x8a8070, keyCol: 0xfff3e0, planet: [.5, .7, 1] },
   luna: { style: 'luna', glow: .5, wall: '#9b9fa5', floor: '#5c5d60', ceil: '#686c72', crate: '#7c8793', accent: 0xff9a1a, trim2: 0xc9a227, light: [1, 1, 1.04], amb: .3, hemi: .45, key: 1.7, env: .55, expo: 1.0, fog: 0x05060a, fogD: .004, skyMode: 7, sunY: .42, outCol: [.9, .9, .92], keyCol: 0xfff4e6, planet: [.4, .75, 1.4] }, // indoor dry-dock lighting (no th.sky): ceilings do not cast shadows, a sun key would shine through them
   lattice: { style: 'lattice', wall: '#655684', floor: '#3a3050', ceil: '#3c3156', crate: '#8a6a2a', accent: 0xffc840, light: [1.2, .95, .6], amb: .27, hemi: .38, key: 1.1, env: .65, expo: 1.1, fog: 0x150c26, fogD: .014, trim2: 0xa060ff, neb1: [.45, .2, .8], neb2: [.8, .55, .1], planet: [1, .95, .8] },
 };
@@ -422,13 +422,13 @@ void main(){vec3 d=normalize(vD);vec3 col;
   if(h<=0.){float rip=fbm(vec3(az*80.,h*500.,1.));vec3 wat=mix(vec3(.12,.3,.5),vec3(.6,.75,.92),smoothstep(-.35,0.,h))*(.85+.3*rip);
    float shore=smoothstep(-.03,-.006,h);vec3 land=mix(vec3(.28,.38,.22),vec3(.5,.5,.44),fbm(vec3(az*30.,2.,2.)));col=mix(wat,land,shore*smoothstep(.45,.65,fbm(vec3(az*3.,7.,1.))));}}
  else if(uMode>5.5&&uMode<6.5){float h=d.y;float s=max(dot(d,uSun),0.); // thin high-altitude sky, Andes, cloud sea, glowing tether
-  vec3 hor=vec3(.62,.76,.94),zen=vec3(.04,.14,.42);col=mix(hor,zen,pow(smoothstep(0.,.95,h),.5));
+  vec3 hor=vec3(.42,.6,.92),zen=vec3(.02,.09,.38);col=mix(hor,zen,pow(smoothstep(0.,.4,h),.7));
   col+=vec3(1.,.97,.9)*(pow(s,6.)*.15+pow(s,150.)*.5+pow(s,3000.)*30.);
   float ci=fbm(vec3(d.xz/(abs(h)+.2)*.8,8.));col=mix(col,vec3(.95,.97,1.),smoothstep(.5,.8,ci)*.35*smoothstep(0.,.4,h));
-  float az=atan(d.z,d.x);float m=.012+.2*pow(1.-abs(2.*fbm(vec3(az*2.6,4.,2.))-1.),3.)+.05*fbm(vec3(az*14.,2.,6.));
-  vec3 rock=mix(vec3(.26,.21,.19),vec3(.55,.5,.46),fbm(vec3(az*40.,h*120.,3.)));rock=mix(rock,vec3(.95,.96,1.),smoothstep(m*.72,m*.92,h));rock=mix(rock,hor*.9,.12+.4*(1.-smoothstep(0.,m,h)));
-  col=mix(col,rock,smoothstep(m+.005,m-.005,h)*step(0.,h));
-  if(h<=0.){float cs=fbm(vec3(d.xz/(abs(h)+.08)*.5,5.));col=mix(vec3(.48,.6,.8),vec3(1.),smoothstep(.3,.62,cs));col=mix(col,hor,smoothstep(-.1,0.,h));}
+  float az=atan(d.z,d.x);float m=.02+.15*pow(1.-abs(2.*fbm(vec3(az*2.6,4.,2.))-1.),2.5)+.03*fbm(vec3(az*14.,2.,6.));
+  vec3 rock=mix(vec3(.2,.15,.13),vec3(.5,.43,.38),fbm(vec3(az*18.,h*40.,3.)));rock=mix(rock,vec3(.97,.98,1.),smoothstep(m*.38,m*.5,h+.01*fbm(vec3(az*70.,h*200.,4.))));rock=mix(rock,hor*.9,.03+.12*(1.-smoothstep(0.,m,h)));
+  col=mix(col,rock,smoothstep(m+.0012,m-.0012,h)*step(0.,h));
+  if(h<=0.){float cs=fbm(vec3(d.xz/(abs(h)+.08)*.5,5.));col=mix(vec3(.34,.46,.68),vec3(.96,.97,1.),smoothstep(.3,.65,cs));col=mix(col,hor*1.1,smoothstep(-.03,0.,h));}
   float da=abs(az-1.15);da=min(da,6.2832-da);float lat=da*sqrt(max(1.-h*h,0.)),w=.0035*(1.5-h*.8);
   float tl=(smoothstep(w,w*.3,lat)+smoothstep(w*8.,0.,lat)*.12)*smoothstep(-.02,.05,h);col+=vec3(1.4,1.25,.9)*tl*1.1;}
  else if(uMode>6.5){float h=d.y;float s=max(dot(d,uSun),0.); // lunar sky: black, huge lit Earth, harsh sun, grey regolith horizon
@@ -600,7 +600,7 @@ export function buildWorld(L, opt = {}) {
     if (!th.noTrim) { put(trims, f.px + ox, .285, f.pz + oz, col.copy(tB).multiplyScalar(dim), sx, .035, sz); if (!f.out) put(trims, f.px + ox * 1.4, WALL_H - .325, f.pz + oz * 1.4, col.copy(tA).multiplyScalar(dim), sx, .04, sz); } }
   // windows: sill, lintel and reflective glass
   const frames = inst(merge([[RB(CELL, 1, CELL, .05), null, th.frame ?? 0x30343a, .4, th.frame ? .5 : .9]]), kitM, cells.win.length * 2, true); all.push(frames);
-  const glass = inst(unit, new THREE.MeshStandardMaterial({ color: 0x6f9fc0, transparent: true, opacity: .16, roughness: .03, metalness: 1, envMapIntensity: 2.2, depthWrite: false }), cells.win.length, false, false); glass.layers.set(1); all.push(glass);
+  const glass = inst(unit, new THREE.MeshStandardMaterial({ color: 0x6f9fc0, transparent: true, opacity: .16, roughness: .03, metalness: 1, envMapIntensity: th.sky ? .5 : 2.2, depthWrite: false }), cells.win.length, false, false); glass.layers.set(1); all.push(glass);
   for (const [x, y] of cells.win) { const c = wallLight(x, y); put(frames, cx(x), .5, cx(y), c, 1, 1, 1); put(frames, cx(x), WALL_H - .45, cx(y), c, 1, .9, 1);
     const alongX = L.open(x, y - 1) || L.open(x, y + 1); put(glass, cx(x), 2.05, cx(y), null, alongX ? CELL : .06, 2.1, alongX ? .06 : CELL); }
   // ceiling fixtures: recessed housing, rectangular diffuser, faint light cone
