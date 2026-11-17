@@ -276,7 +276,7 @@ async function run(root, opts, resolve) {
   // ------------------------------------------------------------ state
   const audio = createAudio(), actors = [], projs = [], pickups = [], smoke = [], keys = {};
   const issued = skirmish || opts.allWeapons ? [...ARSENAL, ...GRENADES] : unlockedAt(def.index || 0);
-  const grenades = Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0]));
+  const gInit = () => Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0])), grenades = gInit();
   let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, nearAir = null, alarm = false;
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
   let swingT = 0, mouse0 = false, pressed = false, aiming = false, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, lastLog = 0, failT = 0, failWhy = '', ventT = 0;
@@ -313,7 +313,7 @@ async function run(root, opts, resolve) {
     actors.push(a); return a;
   }
   const P = mkActor('player', 0, cx(L.player.x), cx(L.player.y), 'Lt. Vale', 'auto'); P.isPlayer = true; P.eye = 1.62;
-  if (isClient) { P.team = opts.team === 1 ? 1 : 0; P.inf = true; P.name = opts.name || 'Friend'; }
+  if (isClient) { P.team = opts.team === 1 ? 1 : 0; P.name = opts.name || 'Friend'; }
   P.weapons = ARSENAL.filter(k => issued.includes(k)).map(k => ({ key: k, def: WEAPONS[k], mag: WEAPONS[k].mag, reserve: WEAPONS[k].pool === 'vharek' ? 0 : WEAPONS[k].reserve })); P.cur = Math.min(1, P.weapons.length - 1);
 
   function spawnFoe(kind, role = 'hunt', far = true) {
@@ -333,16 +333,16 @@ async function run(root, opts, resolve) {
     for (const w of a.weapons) { w.mag = w.def.mag; w.reserve = w.def.reserve || 0; }
     a.slab=a.K.slab||0;a.slabT=a.stunT=0;a.chirpT=-1;a.ai.spinAt=0; a.ai.target = null; a.ai.path = null; a.ai.goalCell = -1;
     resetModel(a); a.onGround = true; if (a.isPlayer) P.pitch = 0;
-    if (a.remote) { a.net.gren = 3; hostN?.teleport(a); }
+    if (a.remote) { a.net.gren = gInit(); hostN?.teleport(a); }
   }
   function resetModel(a) { a.deadT = 0; if (a.model) { const m = a.model; m.group.visible = true; m.group.rotation.set(0, a.yaw, 0); if (m.tag) m.tag.visible = true; if (m.blob) m.blob.visible = true; if (m.legL) for (const o of [m.legL, m.legR, m.shinL, m.shinR, m.upper, m.head]) o.rotation.set(0, 0, 0); } }
-  // co-op: the friend's body. Same actor/weapon code as everyone else; remoteUpdate (below) feeds it the input they report. UEN weapons for both teams, infinite reserve.
+  // co-op: the friend's body. Same actor/weapon code as everyone else; remoteUpdate (below) feeds it the input they report. UEN weapons for both teams, real host-authoritative ammo (sent to the friend as `am`).
   let uenFriends = 0; // UEN friends in the party: campaign foes hit harder per extra one (dmgScale)
   function mkRemote(team, name) {
     const a = mkActor(team ? 'trooper' : 'officer', team, 0, 0, name || (team ? 'Dominion Friend' : 'Ens. Friend'), 'remote');
-    Object.assign(a, { K: KINDS.player, remote: true, inf: true, hp: 100, maxHp: 100, shield: 100, maxShield: 100, eye: 1.62, yaw: P.yaw,
+    Object.assign(a, { K: KINDS.player, remote: true, hp: 100, maxHp: 100, shield: 100, maxShield: 100, eye: 1.62, yaw: P.yaw,
       weapons: ARSENAL.filter(k => issued.includes(k)).map(k => ({ key: k, def: WEAPONS[k], mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve })) }); a.cur = Math.min(1, a.weapons.length - 1);
-    a.net = { n: 0, rs: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: P.yaw, pitch: 0, crouch: false, aim: false, fire: false, pc: 0, rc: 0, gc: 0, gi: 0, uc: 0, slot: a.cur, pressT: 0, gren: 3, rc0: 0, gc0: 0, uc0: 0 };
+    a.net = { n: 0, rs: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: P.yaw, pitch: 0, crouch: false, aim: false, fire: false, pc: 0, rc: 0, gc: 0, gi: 0, uc: 0, slot: a.cur, pressT: 0, gren: gInit(), rc0: 0, gc0: 0, uc0: 0 };
     respawn(a); a.net.x = a.pos.x; a.net.y = a.pos.y; a.net.z = a.pos.z;
     if (!team) uenFriends++; if (skirmish) { const b = actors.findLast(o => o.team === team && !o.isPlayer && !o.remote); a.tookBot = !!b; if (b) dropRemote(b); } // skirmish: a friend takes a CPU slot of their side
     return a;
@@ -354,7 +354,7 @@ async function run(root, opts, resolve) {
     const eT = a.crouch ? 1.05 : 1.62; a.eye += (eT - a.eye) * Math.min(1, 12 * dt); a.headY = a.eye + .08; a.bodyHi = a.eye - .1; a.aimY = a.eye - .45;
     if (n.slot !== a.cur && n.slot >= 0 && n.slot < a.weapons.length && a.switchT <= 0) { a.cur = n.slot; a.reloadT = 0; a.charge = 0; a.switchT = .3; }
     if (n.rc > n.rc0) { n.rc0 = n.rc; reload(a); }
-    if (n.gc > n.gc0) { n.gc0 = n.gc; const k = GRENADES[n.gi]; if (k && n.gren > 0 && issued.includes(k)) { n.gren--; const g = WEAPONS[k], p = a.pitch;
+    if (n.gc > n.gc0) { n.gc0 = n.gc; const k = GRENADES[n.gi]; if (k && n.gren[k] > 0 && issued.includes(k)) { n.gren[k]--; const g = WEAPONS[k], p = a.pitch;
       launch(a, { ...g }, vO.set(a.pos.x, a.pos.y + a.eye, a.pos.z), vD.set(-Math.sin(a.yaw) * Math.cos(p), Math.sin(p) + .18, -Math.cos(a.yaw) * Math.cos(p)).normalize()); } }
     if (n.uc > n.uc0) { n.uc0 = n.uc; if (stage?.t === 'use' && a.team === 0) for (const c of world.consoles) if (!c.used && c.tag === stage.tag && Math.hypot(c.wx - a.pos.x, c.wz - a.pos.z) < 3.4) { useConsole(c); break; } }
     if (a.alive) collect(a); const w = a.weapons[a.cur], mag0 = w?.mag; if (w) updateWeapon(a, dt, n.fire, n.pressT > 0); if (w && w.mag < mag0) n.pressT = 0; n.pressT -= dt;
@@ -511,9 +511,9 @@ async function run(root, opts, resolve) {
     const w = a.weapons[a.cur]; if(!w)return; const def = w.def;
     a.fireCd -= dt; if (a.fireCd < -.08) a.heat = Math.max(0, a.heat - dt * (def.max || 1) * 2.2);
     if (a.switchT > 0) { a.switchT -= dt; return; }
-    if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) { const need = def.mag - w.mag, inf = !a.isPlayer || a.inf || w.key === 'sidearm', take = inf ? need : Math.min(need, w.reserve); w.mag += take; if (!inf) w.reserve -= take; } return; }
-    if (!def.melee && w.mag <= 0) { a.charge = 0; if (!a.isPlayer || a.inf || w.reserve > 0 || w.key === 'sidearm') reload(a);
-      else if (pendingW < 0) { let n = a.weapons.findIndex(x => x.mag + x.reserve > 0); if (n < 0) n = 0; if (press) sfx('empty'); if (auto) a.cur = n; else switchTo(n); } // dry: fall back to a weapon that still has ammo
+    if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) { const need = def.mag - w.mag, inf = !(a.isPlayer || a.remote) || w.key === 'sidearm', take = inf ? need : Math.min(need, w.reserve); w.mag += take; if (!inf) w.reserve -= take; } return; }
+    if (!def.melee && w.mag <= 0) { a.charge = 0; if (!(a.isPlayer || a.remote) || w.reserve > 0 || w.key === 'sidearm') reload(a);
+      else if (pendingW < 0 && !a.remote) { let n = a.weapons.findIndex(x => x.mag + x.reserve > 0); if (n < 0) n = 0; if (press) sfx('empty'); if (auto) a.cur = n; else switchTo(n); } // dry: fall back to a weapon that still has ammo
       return; }
     if (def.charge) {
       if (held || (a.charge > 0 && !human(a))) { if (a.fireCd <= 0) { if (a.charge === 0) { sfx(a.kind === 'sniper' ? 'snipecharge' : 'charge', a.isPlayer ? null : a.pos, .8); if (a.kind === 'sniper') log('sniper aim line (snipecharge)'); } a.charge += dt; if(a.kind==='sniper'&&a.ai.target) fx.aimLine(v1.set(a.pos.x,a.pos.y+a.eye,a.pos.z),v2.set(a.ai.target.pos.x,a.ai.target.pos.y+a.ai.target.aimY,a.ai.target.pos.z),Math.min(1,a.charge/(def.charge*(a.K.chargeMul||1)))); if (a.charge >= def.charge * (a.K.chargeMul||1)) { a.charge = 0; shoot(a, w); } } } else a.charge = 0;
@@ -522,7 +522,7 @@ async function run(root, opts, resolve) {
     if ((def.auto ? held : press) && a.fireCd <= 0) shoot(a, w);
   }
   function slabFacing(t,src){return (-(src.pos.x-t.pos.x)*Math.sin(t.yaw)-(src.pos.z-t.pos.z)*Math.cos(t.yaw))>0;}
-  function reload(a) { const w = a.weapons[a.cur]; if (w.def.melee || a.reloadT > 0 || w.mag >= w.def.mag || (a.isPlayer && !a.inf && w.reserve <= 0 && w.key !== 'sidearm')) return; a.reloadT = w.def.reload; a.charge = 0; sfx('reload', a.isPlayer ? null : a.pos, .7); }
+  function reload(a) { const w = a.weapons[a.cur]; if (w.def.melee || a.reloadT > 0 || w.mag >= w.def.mag || ((a.isPlayer || a.remote) && w.reserve <= 0 && w.key !== 'sidearm')) return; a.reloadT = w.def.reload; a.charge = 0; sfx('reload', a.isPlayer ? null : a.pos, .7); }
   function switchTo(i) { if ((stage && stage.carry && P.weapons[i]?.key !== 'sidearm') || i < 0 || i >= P.weapons.length || i === P.cur || !P.alive) return; pendingW = i; lowerT = .22; P.reloadT = 0; P.charge = 0; P.switchT = P.weapons[i].key === 'carbine' ? .3 : .45; sfx('swap'); }
 
   function prepareGrenade(){const k=GRENADES[grenadeI];if(!P.alive||grenadeHeld||grenadeCd>0||!grenades[k]||stage?.carry)return;grenades[k]--;grenadeHeld=k;grenadeCook=0;sfx('grenade');}
@@ -791,9 +791,9 @@ async function run(root, opts, resolve) {
     if (!isClient) collect(a);
   }
   function collect(a) { // pickups within reach of a human actor (the host player, or a co-op friend's body)
-    for (const p of pickups) { if (!p.on || Math.hypot(p.x - a.pos.x, p.z - a.pos.z) > 1.3 || (a.inf && p.type !== 'health')) continue; // a friend (inf ammo) only takes health
+    for (const p of pickups) { if (!p.on || Math.hypot(p.x - a.pos.x, p.z - a.pos.z) > 1.3 ) continue;
       if (p.type === 'health') { if (a.hp >= a.maxHp) continue; a.hp = Math.min(a.maxHp, a.hp + 45); }
-      else { let any = false; for (const w of a.weapons) { const cap = w.def.reserve * 1.5; if (!w.def.melee && w.key !== 'sidearm' && (w.def.pool === 'vharek') === (p.type === 'vharek') && w.reserve < cap) { w.reserve = Math.min(cap, w.reserve + Math.ceil(w.def.mag * 1.5)); any = true; } } if(p.type!=='vharek')for(const k of GRENADES)if(issued.includes(k)&&grenades[k]<WEAPONS[k].reserve){grenades[k]++;any=true;}if (!any) continue; }
+      else { let any = false; for (const w of a.weapons) { const cap = w.def.reserve * 1.5; if (!w.def.melee && w.key !== 'sidearm' && (w.def.pool === 'vharek') === (p.type === 'vharek') && w.reserve < cap) { w.reserve = Math.min(cap, w.reserve + Math.ceil(w.def.mag * 1.5)); any = true; } } const G = a.remote ? a.net.gren : grenades; if(p.type!=='vharek')for(const k of GRENADES)if(issued.includes(k)&&G[k]<WEAPONS[k].reserve){G[k]++;any=true;}if (!any) continue; }
       p.on = false; p.mesh.visible = false; p.t = skirmish ? 20 : 1e9; sfx('pickup', a.isPlayer ? null : a.pos); }
   }
   function animate(a, dt) {
@@ -1021,10 +1021,10 @@ async function run(root, opts, resolve) {
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
+  const dbg = { addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
-  const nc = { peer, peers, opts, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
+  const nc = { peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
     get objText() { return objText; }, set objText(v) { objText = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
     hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark: (k, hd) => { el.hm.className = 'hm'; void el.hm.offsetWidth; el.hm.className = 'hm on' + (k ? ' kl' : hd ? ' hd' : ''); sfx(k ? 'kill' : hd ? 'head' : 'hit', null, .7); },
     input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };
