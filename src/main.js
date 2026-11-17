@@ -146,7 +146,7 @@ function hookJoin(x) {
   });
   x.on('lobby', () => { if (!playing && following?.el.isConnected) coop(); });
 }
-const coopGo = (m, team) => { coopTeam = team; return play('./fps.js', { ...m.o, scoreLimit: m.o.scoreLimit < 0 ? Infinity : m.o.scoreLimit, client: true, team, peer: NET.net.peer, name: save.callsign }, coop); };
+const coopGo = (m, team) => { coopTeam = team; if (m.fleet) return play('./fleet.js', { ...m.o, client: true, team, peer: NET.net.peer }, coop); return play('./fps.js', { ...m.o, scoreLimit: m.o.scoreLimit < 0 ? Infinity : m.o.scoreLimit, client: true, team, peer: NET.net.peer, name: save.callsign }, coop); };
 const coopPick = m => screen('CO-OP · MISSION RUNNING', p => {
   p.append(h(`<label>${String(m.name).replace(/[<&]/g, '')} — your friend is playing. Pick a side (you keep it for the next missions):</label>`));
   btn(p, 'JOIN AS UEN SQUADMATE', 'Fight beside the host', () => coopGo(m, 0)); btn(p, 'JOIN AS VHAREK', 'Hunt the host and the Navy', () => coopGo(m, 1));
@@ -170,7 +170,7 @@ async function coop() {
       };
       const tick = setInterval(() => p.isConnected ? draw() : clearInterval(tick), 500);
       p.insertBefore(list, inv); draw();
-      p.insertBefore(h('<label>Start a Campaign or Skirmish mission from the main menu: your friends join it from their CO-OP screens and each picks a side. The links stay open while you browse.</label>'), inv);
+      p.insertBefore(h('<label>Start a Campaign or Skirmish mission or a Fleet battle from the main menu (in Fleet Command, friends on your side take over the Allied CPU ships): your friends join it from their CO-OP screens and each picks a side. The links stay open while you browse.</label>'), inv);
       return btn(p, 'DISCONNECT ALL', '', () => net.peers.slice().forEach(x => x.close()));
     }
     const peer = net.peer; status(p, 'CONNECTED'); hookJoin(peer); // joiner: missions and scenes arrive through hookJoin (the host re-sends on `hello`)
@@ -248,7 +248,7 @@ async function skirmish() {
 
 async function fleet() {
   const { SHIP_TYPES } = await import('./fleet.js');
-  const sides = [['player', 'Your command'], ['allies', 'Allied CPU'], ['enemy', 'Enemy CPU']];
+  const sides = [['player', 'Your command'], ['allies', 'Allied CPU / co-op friends'], ['enemy', 'Enemy CPU / Vharek friends']];
   screen('FLEET COMMAND', p => {
     p.append(h(`<table><tr><th>Class</th>${sides.map(s => `<th>${s[1]}</th>`).join('')}</tr>${SHIP_TYPES.map((t, i) =>
       `<tr><td>${t.name} <small>${t.role || ''}</small><br><small>${t.desc || ''}</small></td>${sides.map(([s]) =>

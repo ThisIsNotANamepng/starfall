@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8"><title>fleet coop test</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000}#h,#j{position:absolute;top:0;width:50%;height:100%;overflow:hidden}#h{left:0}#j{left:50%}</style>
+<div id="h"></div><div id="j"></div>
+<script type="module">
+// Fleet Command co-op in ONE page: host (left, CPU autoplay) + one joiner (right) joined by net.pair(). Prints FLEETCOOP lines and FLEETCOOP PASS / FAIL <why>.
+// ?team=0 (friend shares the UEN side: gets the Allied CPU ships) | 1 (friend commands the Vharek fleet) &lat=40 &ts=4 (host time scale) &draw=N (GPU-draw every Nth frame, 0 = never) &hold (no end: screenshot)
+// &raf = rAF loop instead of timerLoop (only for the &hold screenshot: timer-loop frames come out black in headless shots, rAF starves after the opening)
+import { pair } from '../src/net.js';
+const q = new URLSearchParams(location.search), team = +(q.get('team') ?? 0), sleep = ms => new Promise(r => setTimeout(r, ms));
+addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno)); addEventListener('unhandledrejection', e => console.log('REJECT', e.reason?.stack || e.reason));
+const out = (...a) => console.log('FLEETCOOP', ...a), probs = [], need = (ok, why) => { if (!ok) probs.push(why); };
+const wait = async (f, what, ms = 30000) => { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) throw new Error('timeout: ' + what); await sleep(50) } };
+try {
+  const { start } = await import('../src/fleet.js'), [A, B] = pair(+(q.get('lat') ?? 40)), draw = q.has('draw') ? +q.get('draw') : undefined, hr = document.getElementById('h'), jr = document.getElementById('j');
+  var H, J, maxB = 0, snaps = 0; B.on('snap', m => { snaps++; maxB = Math.max(maxB, JSON.stringify(m).length); });
+  const mission = new Promise(r => B.on('mission', r));
+  const F = ['battleship', 'cruiser', 'cruiser', 'destroyer', 'destroyer', 'frigate', 'frigate', 'carrier', 'support'], big = q.has('big'); // big: snapshot size of a large battle, then the host quits
+  const hp = start(hr, { ...(big ? { player: F, allies: F, enemy: [...F, ...F] } : { player: ['destroyer', 'frigate'], allies: ['frigate', 'frigate'], enemy: ['destroyer', 'frigate', 'frigate'] }), difficulty: 0, autoplay: true, timeScale: +(q.get('ts') ?? 4), quality: 'low', noAutoQuality: true, drawEvery: draw, timerLoop: !q.has("raf"), peers: [A], onReady: d => { H = d } });
+  const m = await mission; out('mission', m.name, 'fleet', m.fleet, 'rocks', m.o.rocks.length, 'names', m.o.names.join());
+  const jp = start(jr, { ...m.o, client: true, team, peer: B, quality: 'low', noAutoQuality: true, drawEvery: draw, timerLoop: !q.has("raf"), onReady: d => { J = d } });
+  await wait(() => J && H && H.hostN?.rem.size === 1 && J.who.own && J.ships.some(s => s.owner === J.who.own), 'join + ownership');
+  const own = H.ships.filter(s => s.owner === J.who.own);
+  if (big) {
+    for (let i = 0; i < 12; i++) { await sleep(5000); out(`t=${H.stats.shots} shots, ${H.projs.length} projectiles, ${H.fighters.length} fighters, max snapshot ${maxB} B, last ${H.hostN.bytes} B`); }
+    H.quit(); const hres = await hp; await wait(() => J.state === 'done', 'host left screen'); const txt = jr.querySelector('.end').innerText.replace(/\s+/g, ' ').slice(0, 60); J.end(); const jres = await jp;
+    out(`host quit ${JSON.stringify(hres)}; client "${txt}" -> ${JSON.stringify(jres)}, roots ${hr.childNodes.length}/${jr.childNodes.length}, max snapshot ${maxB} B over ${snaps}`);
+    need(/HOST LEFT/.test(txt) && !jres.won && !hr.childNodes.length && !jr.childNodes.length && maxB < 15000, 'big/host-left'); console.log(probs.length ? 'FLEETCOOP FAIL ' + probs.join('; ') : 'FLEETCOOP PASS'); throw 0;
+  }
+  out(`joined as ${J.who.own} team ${team}: owns ${own.map(s => s.id + ':' + s.typeId).join(' ')} (ai ${own.map(s => s.ai).join()}); host ships ${H.ships.filter(s => s.owner === 'player').length}`);
+  need(own.length === (team ? 3 : 2) && own.every(s => s.team === team && !s.ai), 'wrong ships dealt to the friend'); // team 0: the 2 Allied CPU frigates, team 1: all 3 enemy ships
+  need(H.ships.every((s, i) => J.ships[i].id === s.id && J.ships[i].name === s.name && J.ships[i].typeId === s.typeId), 'ship lists differ (id/name/class)');
+  // pause: host only; while paused the mirror must sit exactly on the host's positions
+  H.setPaused(true); await sleep(800);
+  const err = () => Math.max(...H.ships.filter(s => s.alive).map(s => { const c = J.ships.find(o => o.id === s.id); return Math.hypot(c.x - s.x, c.z - s.z); }));
+  const pe = err(); out(`paused: client paused ${J.paused}, banner "${jr.querySelector('.pause').textContent}" ${getComputedStyle(jr.querySelector('.pause')).display}, max position error ${pe.toFixed(2)}`);
+  need(J.paused, 'client not paused'); need(pe < 1, 'paused mirror position error ' + pe.toFixed(2));
+  // orders: the joiner moves its first ship; the host's copy must take the order and go there
+  const hs = own[0], cs = J.ships.find(o => o.id === hs.id), tx = Math.max(-700, Math.min(700, hs.x + (team ? -160 : 160))), tz = hs.z + 60, d0 = Math.hypot(tx - hs.x, tz - hs.z);
+  J.issue(cs, { k: 'move', x: tx, z: tz }); J.issue(cs, { k: 'st', v: 'hold' });
+  const foreign = J.ships.find(o => o.owner === 'player'), fo = JSON.stringify(H.ships.find(o => o.id === foreign.id).orders.map(o => o.k)); J.issue(foreign, { k: 'move', x: 0, z: 0 }); J.issue(foreign, { k: 'stop' }); // not the friend's ship
+  await sleep(400);
+  const ho = hs.orders[0]; out(`order: host ship ${hs.id} orders ${JSON.stringify(hs.orders.map(o => [o.k, o.x | 0, o.z | 0]))} stance ${hs.stance}; foreign ship orders before ${fo} after ${JSON.stringify(H.ships.find(o => o.id === foreign.id).orders.map(o => o.k))}; rejected ${H.hostN.rejected}`);
+  need(ho && ho.k === 'move' && Math.abs(ho.x - tx) < 1 && Math.abs(ho.z - tz) < 1 && hs.stance === 'hold', 'move/stance order not applied on the host');
+  need(H.hostN.rejected === 2, 'orders for a ship the friend does not own were not rejected');
+  need(cs.orders[0]?.k === 'move', 'client mirror does not show the order path');
+  H.setPaused(false); await sleep(2500);
+  const d1 = Math.hypot(tx - hs.x, tz - hs.z); out(`move: distance to goal ${d0.toFixed(0)} -> ${d1.toFixed(0)}; running max mirror error ${err().toFixed(1)} (interpolated ~120 ms behind at ts ${q.get('ts') ?? 4})`);
+  need(d1 < d0 - 20, 'host ship did not obey the move');
+  if (q.has('hold')) { out('holding for a screenshot'); await new Promise(() => {}); }
+  // fight it out: every friend ship attack-moves on the enemy
+  J.issue(cs, { k: 'st', v: 'aggressive' });
+  const foes = () => J.ships.filter(s => s.alive && s.team !== team);
+  const go = () => { const f = foes(); if (!f.length) return; const x = f.reduce((a, s) => a + s.x, 0) / f.length, z = f.reduce((a, s) => a + s.z, 0) / f.length; for (const s of J.ships.filter(s => s.alive && s.owner === J.who.own)) J.issue(s, { k: 'amove', x, z }); };
+  go(); const iv = setInterval(go, 4000);
+  await wait(() => J.state === 'done', 'battle end on the client', 600000); clearInterval(iv);
+  const hres = await hp, endTxt = jr.querySelector('.end').innerText.replace(/\s+/g, ' ').slice(0, 90), alive = t => H.ships.filter(s => s.alive && s.team === t).length;
+  const winner = alive(1) ? 1 : alive(0) ? 0 : -1;
+  out(`end: host result ${JSON.stringify(hres)} (UEN ${alive(0)} v ${alive(1)} Vharek), client screen "${endTxt}", host root children ${hr.childNodes.length}`);
+  need(hres.won === (winner === 0), 'host result'); need(new RegExp(winner === team ? 'VICTORY' : 'DEFEAT').test(endTxt), 'client end screen does not match the winner');
+  need(hr.childNodes.length === 0, 'host root not empty');
+  J.end(); const jres = await jp; out(`client result ${JSON.stringify(jres)} root children ${jr.childNodes.length}; host handlers off, B still open ${!B.closed}`);
+  need(jres.won === (winner === team), 'client result'); need(jr.childNodes.length === 0, 'client root not empty'); need(!B.closed && !A.closed, 'link closed');
+  out(`snapshots ${snaps}, max ${maxB} bytes (fast channel budget 15000)`); need(maxB < 15000, 'snapshot too big');
+  console.log(probs.length ? 'FLEETCOOP FAIL ' + probs.join('; ') : 'FLEETCOOP PASS');
+} catch (e) { if (e !== 0) console.log('FLEETCOOP FAIL', e.stack || e.message, 'debug', !!H, !!J, H?.hostN?.rem.size, J?.who.own, snaps, J?.state, H?.state) }
+</script>
