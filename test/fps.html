@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>fps test</title>
-<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
 <style>html,body{margin:0;height:100%;background:#000}#game{position:fixed;inset:0}</style><div id="game"></div>
 <script type="module">
 const q=new URLSearchParams(location.search), root=document.getElementById('game');
@@ -7,7 +7,7 @@ window.addEventListener('error',e=>console.log('PAGEERROR',e.message,e.filename,
 window.addEventListener('unhandledrejection',e=>console.log('REJECT',e.reason&&e.reason.stack||e.reason));
 const {start,CAMPAIGN,MAPS}=await import('../src/fps.js');
 console.log('CAMPAIGN',CAMPAIGN.length,'MAPS',MAPS.map(m=>m.id).join());
-const ts=+(q.get('ts')||1), god=q.get('god')!=='0';
+const ts=+(q.get('ts')||1), god=q.get('god')!=='0', quality=q.get('q')||'high';
 if(q.has('manual')){ // no autoplay: exercise briefing card, input handlers, pause menu and quit
   const pr=start(root,{mode:'campaign',level:+(q.get('level')||0)}); const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await sleep(300); console.log('BRIEF',root.querySelector('.ov').innerText.replace(/\s+/g,' ').slice(0,160));
@@ -17,14 +17,15 @@ if(q.has('manual')){ // no autoplay: exercise briefing card, input handlers, pau
   root.querySelector('.sfc').dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true})); root.querySelector('.sfc').dispatchEvent(new WheelEvent('wheel',{deltaY:1,bubbles:true,cancelable:true}));
   await sleep(500); window.dispatchEvent(new KeyboardEvent('keyup',{code:'Tab'})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'})); await sleep(200);
   console.log('PAUSE',root.querySelector('.ov').style.display,root.querySelector('.ov').innerText.replace(/\s+/g,' ').slice(0,80));
+  for(const n of ['low','medium','high']){ root.querySelector('[data-q='+n+']').click(); await sleep(150); console.log('QUALITY',n,'active',root.querySelector('.qrow .on').textContent, 'stored', localStorage.getItem('sfcQuality')); }
   root.querySelector('[data-a=quit]').click(); console.log('RESULT manual',JSON.stringify(await pr),'rootChildren',root.childNodes.length); console.log('ALLDONE');
 } else if(q.has('shot')){ // just run so a screenshot shows live gameplay
   const o=q.has('map')?{mode:'skirmish',map:q.get('map'),allies:4,enemies:6,difficulty:1,scoreLimit:999}:{mode:'campaign',level:+(q.get('level')||0)};
-  start(root,{...o,autoplay:true,god:true,timeScale:ts});
+  const pose=q.get('pose'); start(root,{...o,autoplay:true,god:true,timeScale:ts,quality,idle:q.has('idle'),pose:pose?pose.split(',').map(Number):null,weapon:q.get('w')});
 } else {
   const levels=(q.get('levels')||'0').split(',').filter(s=>s!=='').map(Number);
-  for(const l of levels){ const r=await start(root,{mode:'campaign',level:l,autoplay:true,god,timeScale:ts}); console.log('RESULT campaign',l,JSON.stringify(r),'rootChildren',root.childNodes.length,'lock',!!document.pointerLockElement); }
-  if(q.has('sk')){ const r=await start(root,{mode:'skirmish',map:q.get('sk'),allies:4,enemies:6,difficulty:1,scoreLimit:8,autoplay:true,timeScale:ts}); console.log('RESULT skirmish',JSON.stringify(r),'rootChildren',root.childNodes.length); }
+  for(const l of levels){ const r=await start(root,{mode:'campaign',level:l,autoplay:true,god,timeScale:ts,quality}); console.log('RESULT campaign',l,JSON.stringify(r),'rootChildren',root.childNodes.length,'lock',!!document.pointerLockElement); }
+  if(q.has('sk')){ const r=await start(root,{mode:'skirmish',map:q.get('sk'),allies:4,enemies:6,difficulty:1,scoreLimit:8,autoplay:true,timeScale:ts,quality}); console.log('RESULT skirmish',JSON.stringify(r),'rootChildren',root.childNodes.length); }
   console.log('ALLDONE');
 }
 </script>

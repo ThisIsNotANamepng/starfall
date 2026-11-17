@@ -3,7 +3,10 @@
 import * as THREE from 'three';
 import { ACTS } from './lore.js';
 import { CELL, WALL_H, CRATE_H, VOID, FLOOR, CRATE, DOOR, CONSOLE, CAMPAIGN_DEFS, MAP_DEFS, buildLevel } from './fps-levels.js';
-import { buildWorld, makeModels, makeFx, disposeAll, TEAM_COL } from './fps-world.js';
+import { buildWorld, makeEnv, disposeAll } from './fps-world.js';
+import { makeModels, TEAM_COL } from './fps-models.js';
+import { makeFx } from './fps-fx.js';
+import { makePost } from './fps-post.js';
 import { createAudio } from './fps-audio.js';
 
 export const CAMPAIGN = CAMPAIGN_DEFS.map(m => ({ name: m.name, brief: m.brief, act: m.act, place: m.place }));
@@ -92,7 +95,8 @@ const CSS = `
 .sfc .ov .go{margin-top:18px;font-size:11px;letter-spacing:.3em;color:#ff5a1f;animation:sfcbl 1s infinite alternate}@keyframes sfcbl{to{opacity:.35}}
 .sfc .ov .acc{color:#ff5a1f;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
 .sfc .ov button{display:block;width:100%;font:inherit;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#f2f2f2;background:transparent;border:1px solid rgba(255,255,255,.16);padding:13px 18px;margin:8px 0 0;cursor:pointer;text-align:left}.sfc .ov button:hover{border-color:#ff5a1f;color:#ff5a1f}
-.sfc .ov.bad h1{color:#ff3b30}`;
+.sfc .ov.bad h1{color:#ff3b30}
+.sfc .ov .qrow{display:flex;gap:8px}.sfc .ov .qrow button{text-align:center}.sfc .ov .qrow button.on{border-color:#ff5a1f;color:#ff5a1f}`;
 
 function run(root, opts, resolve) {
   const skirmish = opts.mode === 'skirmish';
@@ -116,29 +120,63 @@ function run(root, opts, resolve) {
     feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), prompt: $('.prompt'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
   const mapCtx = $('.map canvas').getContext('2d');
 
-  // ------------------------------------------------------------ renderer / scenes
+  // ------------------------------------------------------------ renderer / scenes / quality
+  // LOW = forward render only (no shadows/post). MEDIUM adds shadows + bloom + lens finish. HIGH adds GTAO, bigger shadow map, up to ~1440p.
+  const QUAL = { low: { px: 1600 * 900, post: 0, ao: 0, bloom: 0, shadow: 0, lights: 0 }, medium: { px: 1600 * 900, post: 1, ao: 0, bloom: 1, shadow: 1024, lights: 2 }, high: { px: 2560 * 1440, post: 1, ao: 1, bloom: 1, shadow: 2048, lights: 3 } };
+  let qName = opts.quality; if (!QUAL[qName]) { try { qName = localStorage.getItem('sfcQuality'); } catch (e) { /* storage blocked */ } } if (!QUAL[qName]) qName = 'high';
+  let q = { ...QUAL[qName], res: 1 }, post = null; // q is the live setting; the frame-time watchdog only ever lowers this copy
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.autoClear = false;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.autoClear = false; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), vmScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, 1, .08, 400), vmCam = new THREE.PerspectiveCamera(52, 1, .01, 6);
-  camera.rotation.order = 'YXZ'; scene.add(camera);
-  const world = buildWorld(L), th = world.th; scene.add(world.group);
+  camera.rotation.order = 'YXZ'; camera.layers.enable(1); scene.add(camera);
+  const world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()) }), th = world.th; scene.add(world.group);
+  renderer.toneMappingExposure = th.expo;
   scene.fog = new THREE.FogExp2(th.fog, th.fogD);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x80808c, th.hemi); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(th.sky ? 0xffd0a0 : 0xffffff, th.hemi * (th.sky ? 1.6 : .7)); sun.position.copy(th.sky ? world.sky.sun : new THREE.Vector3(.3, 1, .2)); scene.add(sun);
+  const envRT = makeEnv(renderer, world); scene.environment = vmScene.environment = envRT.texture; scene.environmentIntensity = th.env; vmScene.environmentIntensity = Math.max(.45, th.env);
+  const lightCol = new THREE.Color(th.light[0], th.light[1], th.light[2]); { const m = Math.max(lightCol.r, lightCol.g, lightCol.b); lightCol.multiplyScalar(1 / m); }
+  const hemi = new THREE.HemisphereLight(th.sky ? 0xbfd4ff : 0xffffff, th.sky ? 0x9a6a48 : 0xa8a8b4, th.hemi); scene.add(hemi);
+  // key light: the only shadow caster. Sun outdoors; indoors a steep overhead light whose shadow box follows the player.
+  const key = new THREE.DirectionalLight(th.sky ? 0xffd9b0 : lightCol, th.key), keyDir = th.sky ? world.sky.sun.clone() : new THREE.Vector3(.3, 1, .2).normalize(), keyR = th.sky ? 30 : 20;
+  Object.assign(key.shadow.camera, { left: -keyR, right: keyR, top: keyR, bottom: -keyR, near: 1, far: 110 }); key.shadow.bias = -.0006; key.shadow.normalBias = .05; key.shadow.radius = 2.5; scene.add(key, key.target);
   let torch;
-  if (th.torch) { torch = new THREE.SpotLight(0xdfeeff, 160, 34, .5, .6, 1.6); torch.position.set(.2, -.1, 0); camera.add(torch); torch.target.position.set(0, 0, -1); camera.add(torch.target); }
-  else { torch = new THREE.PointLight(0xffffff, 5, 14, 1.8); camera.add(torch); }
+  if (th.torch) { torch = new THREE.SpotLight(0xdfeeff, 190, 36, .5, .6, 1.5); torch.position.set(.2, -.1, 0); camera.add(torch); torch.target.position.set(0, 0, -1); camera.add(torch.target); }
+  else { torch = new THREE.PointLight(0xffffff, 3, 12, 1.8); camera.add(torch); }
   const fxLight = new THREE.PointLight(0xffffff, 0, 22, 1.6); scene.add(fxLight);
-  vmScene.add(new THREE.HemisphereLight(0xffffff, 0x334050, th.torch ? .7 : 1.6)); const vmSun = new THREE.DirectionalLight(0xffffff, th.torch ? .8 : 1.6); vmSun.position.set(-.4, 1, .6); vmScene.add(vmSun);
+  // a small pool of real point lights that hop between the ceiling fixtures nearest the player
+  const fillI = 24 * th.key, fill = [0, 1, 2].map(() => { const l = new THREE.PointLight(lightCol, 0, 14, 1.6); l.userData.f = null; scene.add(l); return l; });
+  vmScene.add(new THREE.HemisphereLight(0xffffff, 0x334050, th.torch ? .35 : .7)); const vmSun = new THREE.DirectionalLight(th.sky ? 0xffd9b0 : lightCol, th.torch ? .7 : 1.5); vmSun.position.set(-.4, 1, .6); vmScene.add(vmSun);
   const vmFlash = new THREE.PointLight(TEAM_COL[0], 0, 3, 1.5); vmFlash.position.set(.2, -.1, -1); vmScene.add(vmFlash);
-  const models = makeModels(), fx = makeFx(scene, models.flashT);
+  const models = makeModels(), fx = makeFx(scene);
   const vms = {}; for (const k of ARSENAL) { vms[k] = models.viewmodel(k); vms[k].group.visible = false; vms[k].group.scale.setScalar(.85); vmScene.add(vms[k].group); }
-  const exitRing = new THREE.Mesh(new THREE.TorusGeometry(1.1, .07, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x60ff90 })); exitRing.visible = false; scene.add(exitRing);
+  const exitRing = new THREE.Mesh(new THREE.TorusGeometry(1.1, .07, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x60ff90).multiplyScalar(2) })); exitRing.visible = false; exitRing.layers.set(1); scene.add(exitRing);
   function resize() {
-    const w = wrap.clientWidth || innerWidth, h = wrap.clientHeight || innerHeight, s = Math.min(devicePixelRatio || 1, Math.sqrt(1600 * 900 / (w * h)));
-    renderer.setPixelRatio(1); renderer.setSize(Math.max(2, Math.round(w * s)), Math.max(2, Math.round(h * s)), false);
+    const w = wrap.clientWidth || innerWidth, h = wrap.clientHeight || innerHeight, s = Math.min(devicePixelRatio || 1, Math.sqrt(q.px * q.res / (w * h)));
+    const pw = Math.max(2, Math.round(w * s)), ph = Math.max(2, Math.round(h * s));
+    renderer.setPixelRatio(1); renderer.setSize(pw, ph, false); if (post) post.setSize(pw, ph); fx.setScale(ph, camera.fov);
     camera.aspect = vmCam.aspect = w / h; camera.updateProjectionMatrix(); vmCam.updateProjectionMatrix();
+  }
+  function applyQuality() {
+    renderer.shadowMap.enabled = key.castShadow = q.shadow > 0;
+    if (q.shadow && key.shadow.mapSize.x !== q.shadow) { key.shadow.mapSize.set(q.shadow, q.shadow); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
+    fill.forEach((l, i) => { l.visible = i < q.lights; });
+    world.cones.visible = q.post > 0;
+    if (q.post && !post) post = makePost(renderer, scene, camera, vmScene, vmCam);
+    if (post) { post.gtao.enabled = !!q.ao; post.bloom.enabled = !!q.bloom; }
+    resize();
+  }
+  // watchdog: under ~50 fps drop resolution first, then AO, shadows, bloom, and finally the whole post chain
+  let fpsT = 0, fpsN = 0, fpsWarm = 2;
+  function stepDown() {
+    if (q.res > .7) q.res *= .8; else if (q.ao) q.ao = 0; else if (q.shadow) q.shadow = 0; else if (q.bloom) q.bloom = 0; else if (q.post) { q.post = 0; q.lights = 0; } else return;
+    log('quality step down', JSON.stringify(q)); applyQuality(); fpsWarm = 1.5;
+  }
+  function updateLights() {
+    key.target.position.set(Math.round(P.pos.x), 0, Math.round(P.pos.z)); key.position.copy(key.target.position).addScaledVector(keyDir, 50);
+    for (let i = 0; i < q.lights; i++) { const l = fill[i]; let f = l.userData.f, d = f ? Math.hypot(f.x - P.pos.x, f.z - P.pos.z) : 99;
+      if (!f || d > 15) { let best = null, bd = 13; for (const c of world.fixtures) { if (c.used) continue; const dd = Math.hypot(c.x - P.pos.x, c.z - P.pos.z); if (dd < bd) { bd = dd; best = c; } }
+        if (f) f.used = false; l.userData.f = f = best; d = bd; if (f) { f.used = true; l.position.set(f.x, WALL_H - .55, f.z); } }
+      l.intensity = f ? fillI * clamp(1 - (d - 8) / 6, 0, 1) : 0; }
   }
 
   // ------------------------------------------------------------ grid physics
@@ -233,7 +271,7 @@ function run(root, opts, resolve) {
   // ------------------------------------------------------------ state
   const audio = createAudio(), actors = [], projs = [], pickups = [], keys = {};
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
-  let mouse0 = false, pressed = false, aiming = false, onGround = true, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, lastLog = 0, failT = 0, failWhy = '';
+  let mouse0 = false, pressed = false, aiming = false, onGround = true, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, lastLog = 0, failT = 0, failWhy = '', ventT = 0;
   let stageI = -1, stage = null, st = {}, reachAt = null, objText = '', nearCon = null, nearPad = null;
   const radioQ = []; let radioT = 0; const radioEls = [], feedEls = [];
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), vO = new THREE.Vector3(), vD = new THREE.Vector3(), vM = new THREE.Vector3(), vE = new THREE.Vector3();
@@ -276,7 +314,7 @@ function run(root, opts, resolve) {
     const s = pickSpawn(a.team); a.pos.set(cx(s.x), a.fly ? 2.1 : 0, cx(s.y)); a.vel.set(0, 0, 0); a.hp = a.maxHp; a.shield = a.maxShield; a.alive = true; a.deadT = 0; a.reloadT = a.charge = a.heat = 0;
     for (const w of a.weapons) { w.mag = w.def.mag; w.reserve = w.def.reserve || 0; }
     a.ai.target = null; a.ai.path = null; a.ai.goalCell = -1;
-    if (a.model) { a.model.group.visible = true; a.model.group.rotation.set(0, a.yaw, 0); if (a.model.tag) a.model.tag.visible = true; }
+    if (a.model) { const m = a.model; m.group.visible = true; m.group.rotation.set(0, a.yaw, 0); if (m.tag) m.tag.visible = true; if (m.blob) m.blob.visible = true; if (m.legL) for (const o of [m.legL, m.legR, m.shinL, m.shinR, m.upper, m.head]) o.rotation.set(0, 0, 0); }
     if (a.isPlayer) { P.pitch = 0; onGround = true; }
   }
   function addPickup(type, x, z, temp) { const m = models.pickup(type); m.position.set(x, .9, z); scene.add(m); pickups.push({ type, x, z, mesh: m, on: true, t: 0, temp }); }
@@ -297,18 +335,19 @@ function run(root, opts, resolve) {
       spread += Math.hypot(a.vel.x, a.vel.z) * .22 + (onGround ? 0 : 2); if (aiming) spread *= .45; if (a.crouch) spread *= .7;
       vM.set(.2, -.15, -.8).applyQuaternion(camera.quaternion).add(camera.position);
       recoil += def.kick; vmKick += def.kick; shake = Math.min(1.2, shake + def.kick * .12); shots++;
-      const vm = vms[w.key]; vm.flash.visible = true; vm.flash.rotation.z = Math.random() * 6; a.flashT = .05; vmFlash.intensity = 6;
+      const vm = vms[w.key]; vm.flash.visible = true; vm.flash.rotation.z = Math.random() * 6; models.flashFrame(true); a.flashT = .05; vmFlash.intensity = 6;
     } else {
       const t = a.ai.target;
       if (t) { let lead = 0; if (def.proj) lead = dist(a, t) / def.proj.speed;
         vD.set(t.pos.x + t.vel.x * lead - vO.x, t.pos.y + t.aimY - vO.y + (def.proj && def.proj.grav ? .5 * def.proj.grav * lead * lead : 0), t.pos.z + t.vel.z * lead - vO.z).normalize();
         spread += (a.team === 1 ? foeErr : 2.6) * (1 + a.ai.settle) * (def.beam ? .35 : 1); }
       else vD.set(-Math.sin(a.yaw) * Math.cos(a.pitch), Math.sin(a.pitch), -Math.cos(a.yaw) * Math.cos(a.pitch));
-      vM.copy(vO).addScaledVector(vD, .9 * a.sc); if (!a.fly) vM.y -= .28 * a.sc; a.flashT = .06;
+      vM.copy(vO).addScaledVector(vD, 1.05 * a.sc); if (!a.fly) vM.y -= .26 * a.sc; a.flashT = .06; models.flashFrame(false);
       if (a.isPlayer) shots++;
     }
     fxLight.position.copy(vM); fxLight.color.set(TEAM_COL[a.team]); fxLight.intensity = Math.max(fxLight.intensity, 5);
     sfx(w.key, a.isPlayer ? null : a.pos, a.isPlayer ? .9 : 1);
+    if (!def.beam) fx.smoke(vM.x + vD.x * .15, vM.y, vM.z + vD.z * .15, vD.x * 1.2, .25, vD.z * 1.2, .5 + Math.random() * .3, def.pellets || def.proj ? .5 : .28, .1);
     for (let i = 0; i < (def.pellets || 1); i++) {
       const d = spreadDir(vE.copy(vD), spread);
       if (def.proj) launch(a, def, vO, d); else hitscan(a, def, d);
@@ -324,9 +363,9 @@ function run(root, opts, resolve) {
     if (hitA) {
       let dm = def.dmg * dmgScale(a, hitA); if (def.fall && t > def.fall[0]) dm *= 1 - (1 - def.fall[2]) * Math.min(1, (t - def.fall[0]) / (def.fall[1] - def.fall[0]));
       if (head && def.head) dm *= def.head;
-      fx.burst(v1, 6, hitA.shield > 0 ? 0x7fe8ff : hitA.fly || hitA.static ? 0xffc060 : 0xff3020, 3, .3);
+      if (hitA !== P) fx.burst(v1, 7, hitA.shield > 0 ? 0x7fe8ff : hitA.fly || hitA.static ? 0xffc060 : 0xff3020, 3, .3);
       damage(hitA, dm, a, head);
-    } else if (wall) { fx.burst(v1, def.beam ? 14 : 5, TEAM_COL[a.team], 3.5, .35, nx, ny, nz); fx.decal(v1, nx, ny, nz); if (Math.random() < .5) sfx('impact', v1, .5); }
+    } else if (wall) { fx.burst(v1, def.beam ? 16 : 6, TEAM_COL[a.team], 3.5, .35, nx, ny, nz); fx.decal(v1, nx, ny, nz, def.beam ? 1.8 : 1); if (def.beam || Math.random() < .5) fx.smoke(v1.x + nx * .1, v1.y + ny * .1, v1.z + nz * .1, nx * .6, .3 + ny * .5, nz * .6, .9, def.beam ? .7 : .35, .16, 0x6a6660); if (Math.random() < .5) sfx('impact', v1, .5); }
   }
   const projG = new THREE.SphereGeometry(1, 10, 8), projM = [0, 1].map(t => new THREE.MeshBasicMaterial({ color: new THREE.Color(t ? 0xff5a30 : 0x70ffd0).multiplyScalar(2), fog: false }));
   function launch(a, def, o, d) {
@@ -541,7 +580,7 @@ function run(root, opts, resolve) {
   function updatePlayer(dt) {
     const a = P;
     if (!a.alive) { a.deadT += dt; a.eye += (.35 - a.eye) * Math.min(1, 4 * dt); if (skirmish && (a.respawnT -= dt) <= 0) { respawn(a); a.eye = 1.62; } return; }
-    if (auto) { botUpdate(a, dt); a.crouch = false; }
+    if (auto) { if (!opts.idle) botUpdate(a, dt); a.crouch = false; } // opts.idle: debug, leaves the player standing (screenshots)
     else {
       let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); const l = Math.hypot(f, s) || 1; f /= l; s /= l;
       a.crouch = !!(keys.KeyC || keys.ControlLeft);
@@ -562,17 +601,27 @@ function run(root, opts, resolve) {
       p.on = false; p.mesh.visible = false; p.t = skirmish ? 20 : 1e9; sfx('pickup'); }
   }
   function animate(a, dt) {
-    const m = a.model; if (!m) return;
+    const m = a.model; if (!m) return; const ease = (o, t, r = 7) => { o.rotation.x += (t - o.rotation.x) * Math.min(1, r * dt); };
     if (!a.alive) { a.deadT += dt;
-      if (a.fly) { a.vel.y -= 12 * dt; a.pos.y = Math.max(.3, a.pos.y + a.vel.y * dt); m.group.rotation.z += dt * 5; m.group.position.copy(a.pos); }
-      else if (m.upper) { const f = Math.min(1, a.deadT / .5); m.group.rotation.x = f * f * 1.5; m.group.position.set(a.pos.x, .12 * f * a.sc - Math.max(0, a.deadT - 5) * .3, a.pos.z); }
+      if (a.fly) { a.vel.y -= 12 * dt; a.pos.y = Math.max(.3, a.pos.y + a.vel.y * dt); m.group.rotation.z += dt * 5; m.group.position.copy(a.pos); if (m.blob) m.blob.visible = false; }
+      else if (m.upper) { // crumple: knees buckle, torso folds, body tips over backwards with a slight twist
+        const f = Math.min(1, a.deadT / .6), e = f * f, side = a.id % 2 ? 1 : -1; m.group.rotation.x = e * 1.42; m.group.rotation.z = e * .3 * side;
+        m.group.position.set(a.pos.x, .16 * e * a.sc - Math.max(0, a.deadT - 5) * .3, a.pos.z);
+        ease(m.legL, -.55); ease(m.legR, .25); ease(m.shinL, -1.1); ease(m.shinR, -.45); ease(m.upper, -.3); ease(m.head, .4); m.upper.rotation.y += (side * .35 - m.upper.rotation.y) * Math.min(1, 5 * dt); }
       if (a.deadT > 7 && !skirmish) m.group.visible = false;
       if (m.flash) m.flash.visible = false; return; }
-    m.group.position.copy(a.pos); m.group.rotation.y = a.yaw;
-    if (m.legL) { const sp = Math.hypot(a.vel.x, a.vel.z), k = Math.min(1, sp / 3); a.walk += sp * dt * 2.6 / a.sc; const s = Math.sin(a.walk) * k * .7; m.legL.rotation.x = s; m.legR.rotation.x = -s;
-      m.upper.rotation.x = a.pitch * .8 - a.flinch * .3; m.upper.position.y = .9 + Math.abs(Math.cos(a.walk)) * .035 * k; }
-    else if (m.upper) { m.upper.rotation.x = a.pitch; m.upper.rotation.z = -a.flinch * .5 + Math.sin(time * 1.7 + a.id) * .08; }
-    if (m.glowMat) m.glowMat.color.setHSL(.8, 1, .5 + .2 * Math.sin(time * 5 + a.id) + (1 - a.hp / a.maxHp) * .25);
+    m.group.position.copy(a.pos); m.group.rotation.set(0, a.yaw, 0);
+    if (m.legL) {
+      const sp = Math.hypot(a.vel.x, a.vel.z), k = Math.min(1, sp / 3), fx_ = -Math.sin(a.yaw), fz_ = -Math.cos(a.yaw);
+      const fwd = sp > .2 ? (a.vel.x * fx_ + a.vel.z * fz_) / sp : 1, side = sp > .2 ? (a.vel.x * -fz_ + a.vel.z * fx_) / sp : 0, dir = fwd < -.3 ? -1 : 1, st = Math.max(.45, Math.abs(fwd));
+      a.walk += sp * dt * 2.5 / a.sc; const w = a.walk, br = Math.sin(time * 1.7 + a.id) * .012;
+      m.legL.rotation.x = Math.sin(w) * k * .78 * dir * st; m.legR.rotation.x = -Math.sin(w) * k * .78 * dir * st; m.legL.rotation.z = m.legR.rotation.z = -side * k * .16;
+      m.shinL.rotation.x = -Math.max(0, Math.sin(w + 1.25 * dir)) * k * 1.05 - .04; m.shinR.rotation.x = -Math.max(0, Math.sin(w + Math.PI + 1.25 * dir)) * k * 1.05 - .04;
+      m.group.rotation.z = side * k * .05;
+      m.upper.rotation.set(a.pitch * .72 - a.flinch * .3 + k * .07 * dir + br, Math.sin(w) * .07 * k + a.flinch * .22 * (a.id % 2 ? 1 : -1), 0); m.upper.position.y = .95 + Math.abs(Math.cos(w)) * .04 * k + br;
+      m.head.rotation.set(a.pitch * .28 - br * 2, -Math.sin(w) * .05 * k, 0);
+    } else if (m.upper) { m.upper.rotation.x = a.pitch + Math.hypot(a.vel.x, a.vel.z) * -.035; m.upper.rotation.z = -a.flinch * .5 + Math.sin(time * 1.7 + a.id) * .08; if (m.blob) m.blob.position.y = .03 - a.pos.y; }
+    if (m.glowMat) m.glowMat.color.setHSL(.8, 1, .5 + .2 * Math.sin(time * 5 + a.id) + (1 - a.hp / a.maxHp) * .25).multiplyScalar(2.2);
     a.flinch = Math.max(0, a.flinch - dt * 5);
     if (m.flash) { a.flashT -= dt; m.flash.visible = a.flashT > 0; if (a.flashT > 0) m.flash.rotation.z = Math.random() * 6; }
   }
@@ -591,6 +640,7 @@ function run(root, opts, resolve) {
       for (let j = i + 1; j < actors.length; j++) { const b = actors[j]; if (!b.alive || a.fly !== b.fly) continue; const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), m = a.r + b.r; if (d >= m || d < 1e-4) continue;
         const p = (m - d) / d * .5, wa = a.static ? 0 : b.static ? 2 : 1, wb = b.static ? 0 : a.static ? 2 : 1; a.pos.x -= dx * p * wa; a.pos.z -= dz * p * wa; b.pos.x += dx * p * wb; b.pos.z += dz * p * wb; } }
     updateProjs(dt);
+    if (tscale < 3 && (ventT -= dt) <= 0) { ventT = .09; for (const v of world.vents) if (Math.random() < .5 && Math.abs(v.x - P.pos.x) + Math.abs(v.z - P.pos.z) < 26) fx.smoke(v.x, .12, v.z, v.nx * .5 + (Math.random() - .5) * .2, .7 + Math.random() * .4, v.nz * .5 + (Math.random() - .5) * .2, 1.5 + Math.random(), .55, .11, 0xb4bcc4); }
     for (const p of pickups) { if (p.on) { p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .9 + Math.sin(time * 2 + p.x) * .08; } else if ((p.t -= dt) <= 0 && !p.temp) { p.on = true; p.mesh.visible = true; } }
     missionTick(dt);
     if (radioQ.length && (radioT -= dt) <= 0) { const [who, text] = radioQ.shift(), d = document.createElement('div'); if (/VRAX|SOOL/.test(who)) d.className = 'foe'; d.innerHTML = `<b>${esc(who)}</b>${esc(text)}`; el.radio.append(d); radioEls.push({ d, t: time + 7 }); radioT = 3; sfx('radio'); if (radioEls.length > 3) radioEls.shift().d.remove(); }
@@ -630,7 +680,7 @@ function run(root, opts, resolve) {
     const sh = shake * .035, w = P.weapons[P.cur], bobK = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5) * (onGround ? 1 : 0);
     camera.position.set(P.pos.x + (Math.random() - .5) * sh, P.pos.y + P.eye + Math.sin(bob * 2) * .035 * bobK + (Math.random() - .5) * sh, P.pos.z + (Math.random() - .5) * sh);
     camera.rotation.set(P.pitch + recoil * .012 + (Math.random() - .5) * sh * .4, P.yaw, P.alive ? Math.sin(bob) * .004 * bobK : Math.min(.9, P.deadT * 1.5));
-    const zoom = aiming && P.alive ? (w.key === 'lance' ? 26 : 52) : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); }
+    const zoom = aiming && P.alive ? (w.key === 'lance' ? 26 : 52) : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); fx.setScale(renderer.domElement.height, camera.fov); }
     world.sky.mesh.position.copy(camera.position);
     fxLight.intensity *= Math.exp(-22 * dt); vmFlash.intensity *= Math.exp(-30 * dt);
     // viewmodel
@@ -641,7 +691,9 @@ function run(root, opts, resolve) {
     vm.group.position.set(.23 - ads * .14 + swayX + Math.cos(bob) * .012 * bobK, -.23 + ads * .05 + swayY - Math.abs(Math.sin(bob)) * .014 * bobK - Math.min(1, low) * .3 + (P.vel.y * -.004), -.6 + vmKick * .05 + (P.charge > 0 ? (Math.random() - .5) * .006 : 0));
     vm.group.rotation.set(vmKick * .09 - Math.min(1, low) * .7 - swayY * 2, swayX * -3 + ads * .0, rp * .45 + swayX * -2);
     if (P.flashT > 0) P.flashT -= dt; else vm.flash.visible = false;
-    renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam);
+    vm.glowMat.color.setHex(0x58e0ff).multiplyScalar(w.key === 'lance' ? 1.5 + P.charge / w.def.charge * 7 : w.mag ? 2 : .25);
+    updateLights();
+    if (post && q.post) post.render(dt, time); else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
     // crosshair / overlays
     const spread = w.def.spread + P.heat + Math.hypot(P.vel.x, P.vel.z) * .22 + (onGround ? 0 : 2);
     el.x.style.setProperty('--g', (4 + spread * (aiming ? 2 : 4.5)) + 'px'); el.x.style.opacity = P.alive && !(aiming && w.key !== 'lance') ? 1 : 0;
@@ -652,7 +704,8 @@ function run(root, opts, resolve) {
   const nextFrame = auto && tscale > 1 ? fn => setTimeout(() => fn(performance.now()), 16) : fn => requestAnimationFrame(fn);
   function frame(now) {
     raf = nextFrame(frame);
-    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+    const raw = (now - last) / 1000 || .016, dt = Math.min(.05, raw); last = now;
+    if (state === 'play' && !paused && !raf2 && !opts.noAuto) { if (fpsWarm > 0) { fpsWarm -= raw; fpsT = fpsN = 0; } else { fpsT += raw; fpsN++; if (fpsT > 2.5) { if (fpsN / fpsT < 50) stepDown(); fpsT = fpsN = 0; } } }
     if (state === 'play' && !paused && !reading) { if (tscale > 1) for (let i = 0; i < tscale && state === 'play'; i++) step(1 / 60); else step(dt); }
     if (ended && !raf) return;
     fx.update(dt);
@@ -668,7 +721,7 @@ function run(root, opts, resolve) {
   function showOv(html, cls = '') { ov.className = 'ov ' + cls; ov.innerHTML = html; ov.style.display = 'flex'; }
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
-    if (p) { showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1-5 / wheel weapons · E interact · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button></div>`); ov.style.cursor = 'default'; }
+    if (p) { showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1-5 / wheel weapons · E interact · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button><p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div></div>`); ov.style.cursor = 'default'; }
     else ov.style.display = 'none';
   }
   function finish(won, why) {
@@ -685,7 +738,7 @@ function run(root, opts, resolve) {
     cancelAnimationFrame(raf); clearTimeout(raf); raf = 0; cancelAnimationFrame(raf2); timers.forEach(clearTimeout);
     for (const [t, ev, fn, o] of listeners) t.removeEventListener(ev, fn, o);
     if (locked()) document.exitPointerLock();
-    disposeAll(scene, vmScene); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* context already gone */ }
+    disposeAll(scene, vmScene); if (post) post.dispose(); envRT.dispose(); key.dispose(); if (torch.dispose) torch.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* context already gone */ }
     audio.close(); root.replaceChildren(); if (window.__fps === dbg) delete window.__fps;
     log('cleanup done'); resolve(result);
   }
@@ -696,6 +749,8 @@ function run(root, opts, resolve) {
     if (state === 'brief') return begin();
     if (state === 'end') { if (ov.dataset.ready) done({ won: ov.className.indexOf('bad') < 0 }); return; }
     if (a === 'quit') return done({ won: false, quit: true });
+    const nq = e.target.dataset && e.target.dataset.q;
+    if (nq && QUAL[nq]) { qName = nq; try { localStorage.setItem('sfcQuality', nq); } catch (err) { /* storage blocked */ } q = { ...QUAL[nq], res: 1 }; applyQuality(); fpsWarm = 2; return setPaused(true); }
     if (a === 'resume') { audio.resume(); if (auto) setPaused(false); else lock(); }
   });
   on(document, 'pointerlockchange', () => { if (state !== 'play' || auto) return; setPaused(!locked()); });
@@ -725,7 +780,8 @@ function run(root, opts, resolve) {
   on(window, 'resize', resize);
 
   const dbg = { actors, P, get time() { return time; }, get stage() { return stageI; }, score, finish }; window.__fps = dbg;
-  resize(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
+  if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
+  applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>First side to ${scoreLimit} kills holds the field.</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1-5 / wheel weapons · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
   else { const prevW = def.index ? CAMPAIGN_DEFS[def.index - 1].weapons : 2, nw = def.weapons > prevW ? `<p class="acc">NEW ISSUE — ${esc(WEAPONS[ARSENAL[def.weapons - 1]].name)}</p>` : '';
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
