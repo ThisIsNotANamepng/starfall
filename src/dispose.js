@@ -13,6 +13,7 @@ export function disposeTrees(roots, seen = new Set()) {
     if (n.geometry && !seen.has(n.geometry)) { seen.add(n.geometry); n.geometry.dispose(); }
     [].concat(n.material || []).forEach(killMat);
     if (n.isInstancedMesh) n.dispose();
+    if (n.isSkinnedMesh) n.skeleton.dispose();
   });
   return killMat;
 }
