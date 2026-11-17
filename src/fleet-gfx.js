@@ -62,7 +62,26 @@ const shieldMat = team => new THREE.ShaderMaterial({
   uniforms: { uHit: { value: new THREE.Vector3(1, 0, 0) }, uT: { value: 9 }, uA: { value: 0 }, uCol: { value: team ? new THREE.Color(1, 0.35, 0.15) : new THREE.Color(0.3, 0.8, 1) } },
   vertexShader: NV_VERT, fragmentShader: SHIELD_FRAG, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
 });
-export const buildShip = (id, team, c, mats) => buildShipModel(id, team, c, mats, shieldMat, mats.sprites);
+/** Jammer bubble edge: a faint crawling interference band on the battle plane. */
+const jamMat = team => new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 }, uCol: { value: team ? new THREE.Color(1.3, 0.5, 0.15) : new THREE.Color(0.35, 1.0, 1.2) } },
+  vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `uniform float uT; uniform vec3 uCol; varying vec3 vP;
+    void main(){ float r = length(vP.xz), a = atan(vP.z, vP.x);
+      float band = smoothstep(.93, .985, r) * smoothstep(1., .99, r);
+      float n = .5 + .5 * sin(a * 90. + uT * 3.) * sin(a * 23. - uT * 1.7 + r * 60.);
+      float inner = smoothstep(.80, .93, r) * (1. - smoothstep(.93, .95, r)) * (.5 + .5 * sin(r * 260. - uT * 6.)) * .25;
+      gl_FragColor = vec4(uCol, (band * (.2 + .6 * n) + inner * n * .5) * .22); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+});
+export function buildShip(id, team, c, mats) {
+  const g = buildShipModel(id, team, c, mats, shieldMat, mats.sprites);
+  if (c.ew) {
+    if (!mats.jam) { mats.jam = [jamMat(0), jamMat(1)]; mats.jamGeo = new THREE.RingGeometry(0.78, 1, 128, 4).rotateX(-Math.PI / 2); }
+    g.jam = new THREE.Mesh(mats.jamGeo, mats.jam[team]); g.jam.scale.setScalar(c.ew); g.jam.position.y = -0.4; g.group.add(g.jam);
+  }
+  return g;
+}
 
 // ---------- backdrop ----------
 const NOISE = `float hash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -381,6 +400,15 @@ export class FX {
     const f = this.flashes[this.fi]; this.fi = (this.fi + 1) % this.flashes.length;
     f.s.position.set(x, 3, z); f.s.material.color.setRGB(r, g, b); f.t = f.dur = dur; f.size = size; f.s.scale.setScalar(size * 0.7); f.s.material.opacity = 1; f.s.visible = true;
   }
+  ring(x, z, size, dur, r, g, b) { // expanding ground ring: shockwaves, blackout pulse, mine blast
+    const s = this.shocks[this.si]; this.si = (this.si + 1) % this.shocks.length;
+    s.m.position.set(x, 0.5, z); s.t = s.dur = dur; s.size = size; s.m.scale.setScalar(0.01); s.m.material.color.setRGB(r, g, b); s.m.visible = true;
+  }
+  flak(x, z, R) { // dirty proximity burst
+    this.flash(x, z, R * 1.4, 0.16, 2.6, 2, 1.2);
+    for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, v = Math.random() * R * 0.8; this.smoke(x, 2, z, Math.cos(a) * v, (Math.random() - 0.3) * 8, Math.sin(a) * v, 0.8 + Math.random() * 0.9, R * 0.3, R * 0.9, 0.09, 0.4); }
+    this.burst(x, z, 14, R * 3.2, 0.3, 0.8, 0.1, 3, 2.2, 1, 2);
+  }
   explode(x, z, R, big) {
     const rn = (a, b) => a + Math.random() * (b - a);
     this.flash(x, z, R * (big ? 3.6 : 3), big ? 0.22 : 0.18, 3.5, 2.8, 1.8);
@@ -395,8 +423,7 @@ export class FX {
     }
     this.burst(x, z, big ? 40 + R * 2.5 : 10, R * (big ? 4.5 : 4), big ? 1.3 : 0.6, big ? 1.4 : 1, 0.15, 3.4, 2.3, 1.0, 1, 1.2, 0.25, 0.04);
     if (!big) return;
-    const s = this.shocks[this.si]; this.si = (this.si + 1) % this.shocks.length;
-    s.m.position.set(x, 0.5, z); s.t = s.dur = 1.0; s.size = R * 6; s.m.scale.setScalar(0.01); s.m.material.color.setRGB(1.2, 0.6, 0.28); s.m.visible = true;
+    this.ring(x, z, R * 6, 1.0, 1.2, 0.6, 0.28);
     for (let i = 0; i < 8 + R / 2.5; i++) {
       const d = this.deb[this.di]; this.di = (this.di + 1) % 96;
       const a = Math.random() * 6.283, v = 8 + Math.random() * 34, life = 5 + Math.random() * 4;
@@ -429,10 +456,13 @@ export class FX {
   sync(projs, fighters, ships, dt) {
     const o = this.o, c = this.col; let n = 0;
     for (const p of projs) {
-      if (p.kind !== 'pulse' || n >= 500) continue;
+      const rail = p.kind === 'rail';
+      if ((p.kind !== 'pulse' && !rail) || n >= 500) continue;
       o.position.set(p.x, 1.5, p.z); o.rotation.set(0, -Math.atan2(p.vz, p.vx), 0);
-      o.scale.set(p.small ? 4 : 9, p.small ? 0.3 : 0.5, p.small ? 0.3 : 0.5); o.updateMatrix();
-      this.bolts.setMatrixAt(n, o.matrix); const f = FACTION[p.team].pulse; this.bolts.setColorAt(n, c.setRGB(f[0] * 2.6, f[1] * 2.6, f[2] * 2.6)); n++;
+      if (rail) o.scale.set(p.pierce ? 44 : 30, p.pierce ? 1.3 : 0.8, p.pierce ? 1.3 : 0.8); else o.scale.set(p.small ? 4 : 9, p.small ? 0.3 : 0.5, p.small ? 0.3 : 0.5);
+      o.updateMatrix(); this.bolts.setMatrixAt(n, o.matrix); const f = FACTION[p.team].pulse;
+      if (rail) this.bolts.setColorAt(n, p.team ? c.setRGB(5, 2.6, 1.2) : c.setRGB(3, 4, 5)); else this.bolts.setColorAt(n, c.setRGB(f[0] * 2.6, f[1] * 2.6, f[2] * 2.6));
+      n++;
     }
     this.bolts.count = n; this.bolts.instanceMatrix.needsUpdate = true; this.bolts.instanceColor.needsUpdate = true;
     const cnt = [0, 0];
@@ -441,6 +471,11 @@ export class FX {
       o.position.set(f.x, 3, f.z); o.rotation.set(f.bank, -f.a, 0); o.scale.set(4.5, 0.6, 2.2); o.updateMatrix();
       this.fighters[f.team].setMatrixAt(i, o.matrix); cnt[f.team]++;
     }
+    for (const p of projs) { // boarding pods: stubby solid craft
+      if (p.kind !== 'pod') continue; const i = cnt[p.team]; if (i >= 80) continue;
+      o.position.set(p.x, 2, p.z); o.rotation.set(0, -p.a, 0); o.scale.set(4, 1.5, 1.7); o.updateMatrix();
+      this.fighters[p.team].setMatrixAt(i, o.matrix); cnt[p.team]++;
+    }
     for (const t of [0, 1]) { this.fighters[t].count = cnt[t]; this.fighters[t].instanceMatrix.needsUpdate = true; }
     n = 0; const turn = 2.5 * dt;
     for (const s of ships) {
@@ -448,13 +483,13 @@ export class FX {
       s.gfx.model.updateWorldMatrix(true, false);
       const hp = s.gfx.hard, k0 = 0.55 + s.c.radius / 30;
       for (let i = 0; i < s.weapons.length && n < 400; i++) {
-        const w = s.weapons[i], d = w.d; if (d.type === 'torp') continue;
+        const w = s.weapons[i], d = w.d; if (!TURRETED[d.type]) continue;
         let aim = d.dir;
-        if (w.tgt && w.tgt.alive && d.type !== 'pd') aim = Math.atan2(w.tgt.z - s.z, w.tgt.x - s.x) - s.a;
+        if (w.tgt && w.tgt.alive && d.type !== 'pd' && d.type !== 'flak') aim = Math.atan2(w.tgt.z - s.z, w.tgt.x - s.x) - s.a;
         let da = aim - (w.aim || 0); da = Math.atan2(Math.sin(da), Math.cos(da));
         w.aim = (w.aim || 0) + Math.max(-turn, Math.min(turn, da));
         o.position.set(hp[i][0], hp[i][1], hp[i][2]); o.rotation.set(0, -w.aim, 0);
-        o.scale.setScalar(k0 * (d.type === 'beam' ? 1.15 : d.type === 'pd' ? 0.5 : 0.85)); o.updateMatrix();
+        o.scale.setScalar(k0 * (d.type === 'beam' || d.type === 'flak' ? 1.15 : d.type === 'pd' ? 0.5 : 0.85)); o.updateMatrix();
         this.turrets.setMatrixAt(n, this.m4.multiplyMatrices(s.gfx.model.matrixWorld, o.matrix));
         this.turrets.setColorAt(n, s.team ? c.setRGB(0.22, 0.2, 0.21) : c.setRGB(0.6, 0.62, 0.66)); n++;
       }
@@ -462,6 +497,8 @@ export class FX {
     this.turrets.count = n; this.turrets.instanceMatrix.needsUpdate = true; this.turrets.instanceColor.needsUpdate = true;
   }
 }
+
+const TURRETED = { pulse: 1, beam: 1, pd: 1, flak: 1, repair: 1 };
 
 // ---------- post-processing: HDR bloom -> ACES output -> FXAA -> vignette + grain ----------
 export class Post {
@@ -495,7 +532,7 @@ export function disposeAll(scene, extra = [], mats = null) {
     if (n.isInstancedMesh) n.dispose();
   });
   kill(scene); extra.forEach(kill);
-  if (mats) { mats.f.forEach(f => { killMat(f.body); killMat(f.glow); }); mats.ring.forEach(killMat); killMat(mats.turret); Object.values(mats.sprites).flat().forEach(killMat); mats.gt.dispose(); mats.puff.dispose(); }
+  if (mats) { mats.f.forEach(f => { killMat(f.body); killMat(f.glow); }); mats.ring.forEach(killMat); killMat(mats.turret); Object.values(mats.sprites).flat().forEach(killMat); mats.gt.dispose(); mats.puff.dispose(); if (mats.jam) { mats.jam.forEach(killMat); mats.jamGeo.dispose(); } }
   disposeShips();
 }
 
@@ -537,6 +574,12 @@ export class Sfx {
       case 'pulse': this.tone('square', 720, 180, 0.09, 0.06 * vol); break;
       case 'torp': this.tone('sine', 220, 60, 0.5, 0.2 * vol); this.hiss(1800, 200, 0.4, 0.1 * vol); break;
       case 'hit': this.hiss(2500, 300, 0.18, 0.14 * vol); break;
+      case 'rail': this.tone('square', 2400, 90, 0.16, 0.2 * vol); this.tone('sine', 120, 30, 0.7, 0.45 * vol); this.hiss(6000, 400, 0.35, 0.3 * vol); break;
+      case 'missile': this.hiss(900, 3200, 0.55, 0.16 * vol); this.tone('sawtooth', 160, 320, 0.4, 0.05 * vol); break;
+      case 'flak': this.hiss(3000, 200, 0.12, 0.2 * vol); this.tone('sine', 150, 60, 0.12, 0.15 * vol); break;
+      case 'jam': this.tone('sawtooth', 90, 1400, 0.9, 0.1 * vol); this.tone('square', 1300, 70, 1.1, 0.07 * vol); this.hiss(4000, 800, 1.0, 0.12 * vol); break;
+      case 'pod': this.tone('triangle', 300, 110, 0.35, 0.16 * vol); this.hiss(700, 150, 0.3, 0.12 * vol); break;
+      case 'mine': this.tone('square', 980, 980, 0.05, 0.08 * vol); this.tone('square', 740, 740, 0.12, 0.06 * vol); break;
       case 'shield': this.tone('sine', 1500, 700, 0.14, 0.05 * vol); break;
       case 'boom': this.hiss(1200, 50, 1.4, 0.7 * vol); this.tone('sine', 90, 28, 1.1, 0.5 * vol); break;
       case 'click': this.tone('sine', 880, 660, 0.06, 0.12); break;

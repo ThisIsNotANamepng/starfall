@@ -24,6 +24,10 @@ const SKINS = {
   warden: { A: 0x302b32, D: 0x100e12, T: 0xc79a2a, glow: 0xffb040, am: .9, crest: 1 },
   archon: { A: 0x261d24, D: 0x0c090b, T: 0xd8a830, glow: 0xffd060, am: .95, crest: 1, bulk: 1, horns: 1 },
 };
+SKINS.sniper={...SKINS.vharek,A:0x3c3d4a,T:0x696270,glow:0xff1818};
+SKINS.saboteur={...SKINS.vharek,A:0x252f30,T:0x32625c,glow:0xb5ff7d};
+SKINS.bulwark={...SKINS.brute,T:0x8a622a};
+SKINS.breacher={...SKINS.brute,T:0xc83a17};
 const GUN = [0x1c1e23, .36, .9], GLV = [0x15171b, .72, .1];
 
 function muzzleSheet() { // 2x2 sheet of star-shaped flashes
@@ -115,8 +119,35 @@ export function makeModels() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const s = fx1(new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, fog: false }))); s.scale.set(1.5, .375, 1); s.renderOrder = 5; return s;
   }
+  function walker() {
+    const g=new THREE.Group(),upper=new THREE.Group(),legs=[],H=[0x403c3a,.4,.85],R=[0x86261d,.5,.65];
+    upper.position.y=1.45;
+    upper.add(mk(merge([[RB(1.35,.52,1.8,.16),null,...H],[RB(.85,.22,1.2,.08),T(0,.35,0),...R],[Cy(.22,.3,.6,16),T(0,.28,-.7,Z),...GUN],
+      [Cy(.09,.11,1.1,12),T(.35,.3,-1.1,Z),...GUN],[Cy(.09,.11,1.1,12),T(-.35,.3,-1.1,Z),...GUN],
+      ...[-1,1].flatMap(x=>[-.65,.6].map(z=>[RB(.22,.32,.45,.06),T(x*.72,0,z),...R])),
+      ...[-.28,0,.28].map(x=>[B(.12,.4,.16),T(x,.0,.97),...GUN])])));
+    const glowMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0xff8020).multiplyScalar(2.2)});
+    upper.add(new THREE.Mesh(merge([[RB(.6,.28,.03,.01),T(0,0,.99)],[Sp(.1),T(0,.18,-.96)]]),glowMat));
+    for(const x of [-1,1])for(const z of [-.65,.65]){const leg=new THREE.Group();leg.position.set(x*.62,1.4,z);
+      leg.add(mk(merge([[Sp(.17),null,...R],[...seg(0,0,0,x*.6,-.55,z*.2,.12),...H],[RB(.22,.45,.25,.04),T(x*.55,-.8,z*.2,0,0,-x*.25),...R],[...seg(x*.6,-.55,z*.2,x*.8,-1.25,z*.25,.09),...GUN],[RB(.42,.12,.6,.04),T(x*.8,-1.31,z*.25),...H]])));legs.push(leg);g.add(leg);}
+    const flash=fx1(new THREE.Mesh(flashG,flashM[1]));flash.position.set(0,.3,-1.7);flash.visible=false;upper.add(flash);g.add(upper,blob(3.8));return{group:g,upper,legs,flash,glowMat};
+  }
+  function limpet() {const g=new THREE.Group(),glowMat=new THREE.MeshBasicMaterial({color:0xff3820});g.add(mk(merge([[Cy(.22,.25,.13,12),T(0,.1,0),...GUN],[RB(.27,.09,.18,.02),T(0,.21,0),0x6b3620,.5,.7]])),new THREE.Mesh(merge([[Sp(.035),T(0,.28,0)]]),glowMat));return{group:g,glowMat};}
+  function station(type) {
+    const g=new THREE.Group();g.add(mk(merge([[RB(.85,1.8,.65,.12),T(0,.9,0),0xc5d0d7,.45,.4],[Cy(.16,.16,1.1,14),T(-.22,1,0),0x658f9a,.35,.8],[Cy(.16,.16,1.1,14),T(.22,1,0),0x658f9a,.35,.8],[RB(.7,.4,.1,.03),T(0,1.45,-.34),...GUN],[new THREE.TorusGeometry(.19,.035,8,16),T(.42,.55,-.25,0,.7,0),...GUN]])));
+    g.add(new THREE.Mesh(merge([[B(.52,.15,.015),T(0,1.45,-.4)],[B(.1,.32,.02),T(0,.6,-.34)],[B(.32,.1,.02),T(0,.6,-.34)]]),new THREE.MeshBasicMaterial({color:0x8dffc5})));return g;
+  }
   function actor(kind, team, scale, name) {
-    const m = kind === 'drone' ? drone() : kind === 'core' ? core() : humanoid({ officer: 'concord', torv: 'torv', vip: 'vip', trooper: team ? 'vharek' : 'concord', brute: 'brute', warden: 'warden', archon: 'archon' }[kind] || (team ? 'vharek' : 'concord'), scale, team);
+    let m;
+    if(kind==='walker')m=walker();else if(kind==='limpet')m=limpet();else if(kind==='drone'||kind==='mite'){m=drone();if(kind==='mite')m.group.scale.setScalar(.52);}
+    else if(kind==='core'||kind==='guard'){m=core();if(kind==='guard')m.glowMat.color.setHex(0x40ccff);}
+    else m=humanoid({officer:'concord',torv:'torv',vip:'vip',trooper:team?'vharek':'concord',brute:'brute',warden:'warden',archon:'archon',sniper:'sniper',saboteur:'saboteur',bulwark:'bulwark',breacher:'breacher'}[kind]||(team?'vharek':'concord'),scale,team);
+    if(kind==='sniper'){m.upper.add(mk(merge([[Cy(.025,.025,.65,10),T(.13,.385,-1.32,Z),...GUN],[Cy(.065,.055,.26,12),T(.13,.53,-.6,Z),...GUN],[Cy(.006,.006,.5,6),T(.26,.8,.2),...GUN]])));}
+    if(kind==='bulwark') {m.slab=new THREE.Group();m.slab.position.set(-.18,1,-.78);m.slab.add(mk(merge([[RB(.9,1.65,.13,.1),null,0x403c36,.35,.9],[B(.7,.12,.14),T(0,.58,0),0xb8892a,.4,.6],[B(.7,.12,.14),T(0,-.58,0),0xb8892a,.4,.6]])));
+      const slabM=new THREE.MeshStandardMaterial({color:0xff8a32,emissive:0xff5a18,emissiveIntensity:1.4,transparent:true,opacity:.3,roughness:.2,metalness:.6,depthWrite:false});const energy=fx1(new THREE.Mesh(RB(1.13,1.83,.05,.06),slabM));energy.position.z=-.1;m.slab.add(energy);m.group.add(m.slab);}
+    if(kind==='breacher'){m.upper.add(mk(merge([...[1,-1].map(x=>[new THREE.ConeGeometry(.07,.3,8),T(x*.38,.82,-.02,0,0,-x*.6),0xc5b3a0,.3,.8]),[RB(.17,.16,.34,.02),T(0,.7,-.12),0x963422,.45,.6]])));}
+    if(kind==='saboteur'){m.upper.add(mk(merge([...[1,-1].flatMap(x=>[0,1,2].map(i=>[Cy(.04,.045,.12,8),T(x*.2,.25+i*.14,.28,Z),0x8d5532,.4,.8]))])));
+      m.group.traverse(o=>{if(o.isMesh&&o.material===mat){o.material=mat.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=true;}});}
     if (team === 0 && name) { m.tag = tag(name); m.tag.position.y = 2.3 / scale; m.group.add(m.tag); }
     return m;
   }
@@ -147,6 +178,14 @@ export function makeModels() {
       [RB(.07, .09, .2, .02), T(0, .03, .13), ...Dk], [RB(.076, .1, .03, .012), T(0, .03, .24), ...GLV]],
       g: [[new THREE.TorusGeometry(.078, .008, 6, 20), T(0, .05, -.6)], [new THREE.TorusGeometry(.078, .008, 6, 20), T(0, .05, -.5)], [B(.02, .02, .004), T(0, .14, -.149)]], mz: -.82, lh: [0, -.13, -.42] },
   };
+  VM.carbine={p:[[RB(.076,.12,.32,.025),T(0,.02,-.17),...Wc],[RB(.084,.09,.19,.022),T(0,.025,-.42),...Dk],[Cy(.025,.025,.12,12),T(0,.02,-.56,Z),...St],grip(),[RB(.06,.17,.09,.015),T(0,-.1,-.18,.2),...Dk],[RB(.06,.08,.12,.02),T(0,.01,.12),...Dk],[new THREE.TorusGeometry(.035,.008,6,14),T(0,.13,-.16),...Dk]],g:[[B(.078,.014,.17),T(0,.05,-.2)]],mz:-.64,lh:[0,-.07,-.4]};
+  VM.marksman={p:[...VM.rifle.p,[Cy(.018,.018,.48,12),T(0,.03,-1.02,Z),...St],[Cy(.043,.05,.35,16),T(0,.18,-.24,Z),...Dk],[Cy(.065,.065,.06,16),T(0,.18,-.44,Z),...Wc],[RB(.025,.08,.08,.01),T(0,.13,-.18),...Dk],...[1,-1].map(x=>[Cy(.008,.008,.3,8),T(x*.06,-.13,-.67,0,0,x*.25),...St])],g:[[B(.068,.014,.22),T(0,.048,-.2)],[Cy(.055,.055,.005,16),T(0,.18,-.475,Z)]],mz:-1.28,lh:[0,-.085,-.55]};
+  VM.lmg={p:[...VM.rifle.p,[RB(.13,.13,.36,.025),T(0,.01,-.49),...Wc],[Cy(.105,.105,.18,16),T(0,-.12,-.19,Z),...Dk],[RB(.035,.035,.3,.01),T(.1,.1,-.2),...St],...[0,1,2,3,4,5].map(i=>[B(.135,.016,.022),T(0,.04,-.42-i*.045),...Dk]),...[0,1,2,3,4].map(i=>[Cy(.014,.014,.065,8),T(.09,-.07+i*.023,-.17,0,0,Z),0xc49332,.35,.8])],g:[[B(.137,.014,.24),T(0,.06,-.53)]],mz:-.94,lh:[0,-.09,-.55]};
+  VM.coil={p:[[RB(.085,.12,.35,.02),T(0,.01,-.12),...Dk],[Cy(.023,.023,.9,14),T(0,.05,-.67,Z),...St],...[0,1,2,3,4,5,6,7].map(i=>[new THREE.TorusGeometry(.062,.014,8,16),T(0,.05,-.4-i*.095),...Wc]),[RB(.06,.1,.24,.02),T(0,.01,.17),...Dk],grip(),[Cy(.032,.032,.2,12),T(0,.16,-.15,Z),...Dk],[RB(.065,.17,.08,.012),T(0,-.1,-.17),...Dk]],g:[...[0,1,2,3,4,5,6,7].map(i=>[new THREE.TorusGeometry(.046,.005,6,14),T(0,.05,-.4-i*.095)])],mz:-1.15,lh:[0,-.065,-.55]};
+  VM.arc={p:[[RB(.12,.12,.36,.035),T(0,.02,-.18),...Wc],grip(),...[1,-1].flatMap(x=>[[Cy(.026,.04,.4,12),T(x*.075,.03,-.57,Z),...Dk],[Cy(.017,.025,.12,12),T(x*.075,.03,-.81,Z),...St]]),[Cy(.075,.075,.2,16),T(0,-.055,-.23,0,0,Z),...Dk],[RB(.07,.09,.12,.02),T(0,.01,.1),...Dk],...[0,1,2].map(i=>[new THREE.TorusGeometry(.065,.013,8,16,Math.PI),T(0,-.08,-.19-i*.035,0,Z,Z),...Dk])],g:[[Cy(.055,.055,.13,16),T(0,-.055,-.23,0,0,Z)],...[1,-1].map(x=>[Sp(.026),T(x*.075,.03,-.88)])],mz:-.88,lh:[0,-.1,-.43]};
+  VM.rivet={p:[[RB(.12,.13,.28,.025),T(0,.02,-.14),0x66372c,.5,.85],[Cy(.045,.065,.38,12),T(0,.045,-.45,Z),...St],[Cy(.065,.065,.06,12),T(0,.045,-.66,Z),...Dk],grip(),[Cy(.08,.08,.25,12),T(0,-.1,-.2,Z),...Dk],[RB(.07,.08,.16,.02),T(0,.02,.11),...Dk],...[1,-1].map(x=>[Cy(.012,.012,.35,8),T(x*.075,.07,-.35,Z),...St]),...[0,1,2].map(i=>[B(.125,.015,.02),T(0,.1,-.06-i*.07),...Dk])],g:[[Cy(.033,.033,.08,12),T(0,.045,-.665,Z)],[B(.123,.02,.1),T(0,.035,-.16)]],mz:-.7,lh:[0,-.12,-.39]};
+  const blade=new THREE.Shape();blade.moveTo(-.035,0);blade.lineTo(-.22,.07);blade.lineTo(-.27,.27);blade.lineTo(-.17,.22);blade.lineTo(.04,.29);blade.lineTo(.18,.18);blade.lineTo(.045,.11);blade.closePath();
+  VM.hookaxe={p:[[Cy(.025,.03,.63,12),T(.035,.08,-.23,0,0,.12),...Dk],[new THREE.ExtrudeGeometry(blade,{depth:.035,bevelEnabled:true,bevelSize:.008,bevelThickness:.006,bevelSegments:2,steps:1}),T(.03,.31,-.25,0,.15,.12),...St],...[0,1,2,3].map(i=>[Cy(.029,.029,.027,10),T(.05,-.1+i*.05,-.23),...GLV])],g:[[B(.018,.1,.015),T(.07,.48,-.22)]],mz:-.24,lh:[-.01,-.13,-.24]};
   const vmSheet = sheet.clone(), vmFlashM = new THREE.MeshBasicMaterial({ map: vmSheet, color: new THREE.Color(0xa8ecff).multiplyScalar(2.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   function viewmodel(key) {
     const s = VM[key], g = new THREE.Group(); g.add(new THREE.Mesh(merge([...s.p, ...rArm, ...lArm(...s.lh)]), mat));
@@ -164,5 +203,5 @@ export function makeModels() {
     const h = fx1(new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: flashT, color: c, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }))); h.position.y = -.42; g.add(h);
     return g;
   }
-  return { actor, viewmodel, pickup, flashT, flashFrame, mat };
+  return { actor, viewmodel, pickup, station, flashT, flashFrame, mat };
 }

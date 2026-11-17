@@ -221,6 +221,46 @@ function concord(id, b) {
     pods(-14, -0.8, 16.2, 24, 2.4);
     b.add(g.rbox, [-6, 4.4, 7.4], [7, 3.6, 2.6]); b.add(g.rbox, [-7, 6.6, 7.4], [3.6, 1.2, 2]); b.lit(g.box, [-4.7, 6.7, 7.4], [0.1, 0.4, 1.7], C_WIN);
     b.add(g.cylY, [-8, 9, 7.4], [0.1, 4, 0.1], C_DK); b.add(g.sph, [-5, 7.6, 7.4], [0.7, 0.3, 0.7], C_DK); nav(10, 2.8, 4.6);
+  } else if (id === 'missile') { // Quiver: boxy hull, two flat-topped launcher blocks with hatch grids
+    b.add(g.rbox, [-1, 0, 0], [19, 4, 7.4]); H([2, 0, 0], [12.5, 3.8, 6.6]); H([0, -1.5, 0], [10, 1.2, 9], C_AC);
+    for (const x of [4, -4.5]) {
+      b.add(g.rbox, [x, 2.5, 0], [6.6, 2.2, 7]);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { b.add(g.box, [x - 2 + i * 2, 3.64, -2.4 + j * 1.6], [1.5, 0.1, 1.2], [0.16, 0.16, 0.18]); }
+      b.add(g.box, [x, 3.6, 0], [6.9, 0.06, 7.3], [0.5, 0.5, 0.52]); // blast scorching under the hatches
+      for (const z of [-3.56, 3.56]) b.lit(g.box, [x, 3.5, z], [6.2, 0.14, 0.12], C_GL);
+    }
+    b.add(g.rbox, [-6, 0.4, -4.6], [3, 0.7, 3]); b.add(g.rbox, [-6, 0.4, 4.6], [3, 0.7, 3]);
+    pods(-7, 0.4, 6.3, 7, 1); b.add(g.sph, [10.5, -1.3, 0], [1.3, 0.9, 1.1], C_DK);
+    bridge(9.5, 1.5, 3.4, 2.2, 0.7); nav(0, 0, 3.9);
+  } else if (id === 'command') { // Chorus: long spine, three dish arrays, crown of emitter fins, lit gallery band
+    H([0, 0, 0], [16, 3.6, 3.8]); H([-2, -0.9, 0], [9, 1.1, 7], C_AC);
+    for (const [x, y, z, tilt] of [[7, 3.4, 0, 0.3], [0, 3.8, 0, -0.2], [-6.5, 3.2, 0, 0.5]]) {
+      b.add(g.cylY, [x, y - 1, z], [0.16, 2.2, 0.16], C_DK);
+      b.add(g.sph, [x, y, z], [2.7, 0.5, 2.7], WHITE, [tilt, 0, tilt * 0.6]); b.lit(g.sph, [x, y + 0.42, z], [0.6, 0.25, 0.6], C_GL, [tilt, 0, tilt * 0.6]);
+      b.add(g.cylY, [x, y + 0.9, z], [0.05, 1.2, 0.05], C_DK, [tilt, 0, tilt * 0.6]);
+    }
+    for (let i = 0; i < 9; i++) { const x = -12 + i * 2.9; b.add(g.cylY, [x, (i % 3) * 0.5 + 2.6, (i % 2 ? 1 : -1) * 1.1], [0.045, 2.2 + (i % 3), 0.045], C_DK); b.add(g.box, [x, 2.4 + (i % 3) * 0.6, (i % 2 ? 1 : -1) * 1.1], [0.06, 0.06, 1.4], C_DK); }
+    for (let i = -2; i <= 2; i++) { b.add(g.rbox, [-11, 2.6, i * 1.3], [3.2, 3.4, 0.16], WHITE, [i * 0.28, 0, 0]); b.lit(g.box, [-11, 4.3 - Math.abs(i) * 0.2, i * 1.75], [2.6, 0.12, 0.12], C_GL); }
+    b.lit(g.ringX, [11, 0, 0], [1, 1.75, 1.9], C_WIN); collar(12, 1.5, 1.6); collar(-13, 1.4, 1.5);
+    b.add(g.rbox, [-7, 0, -3.6], [2.4, 0.5, 4.5]); b.add(g.rbox, [-7, 0, 3.6], [2.4, 0.5, 4.5]);
+    pods(-9, 0, 5.8, 9, 1.1); b.add(g.cone, [17.4, 0, 0], [4, 0.1, 0.1], C_DK); nav(3, 0, 1.9);
+  } else if (id === 'assault') { // Threshold: squat grey ablative brick, cutter bays behind hazard doors, grapple boom
+    const GR = [0.74, 0.76, 0.8];
+    b.add(g.rbox, [-2, 0, 0], [22, 6.4, 15], GR); H([5, 0, 0], [13, 6, 13.6], GR); b.add(g.rbox, [-2, 3, 0], [18, 1.2, 11], WHITE);
+    for (let i = 0; i < 5; i++) b.add(g.rbox, [-10 + i * 4.2, 3.7, 0], [3.4, 0.5, 9.6], GR); // ablative tiles
+    for (const z of [-7.55, 7.55]) for (let i = 0; i < 3; i++) { b.add(g.rbox, [-8 + i * 6, -0.6, z], [4.6, 3.4, 0.5], [1.5, 0.52, 0.12]); b.add(g.box, [-8 + i * 6, -0.6, z * 1.004], [4.7, 0.4, 0.5], [0.12, 0.12, 0.13]); }
+    b.add(g.cylX, [19, 0.4, 0], [14, 0.9, 0.9], C_DK); b.add(g.rbox, [13.5, 0.4, 0], [4, 2.6, 4.4], GR);
+    for (const sg of [-1, 1]) { b.add(g.rbox, [26, 0.4, sg * 1.5], [5, 0.7, 0.7], C_DK, [0, -sg * 0.45, 0]); b.add(g.cone, [28.6, 0.4, sg * 2.6], [2.4, 0.4, 0.4], C_DK, [0, sg * 0.6, 0]); }
+    b.add(g.rbox, [-11, 0, -8.6], [4, 0.9, 3.4], GR); b.add(g.rbox, [-11, 0, 8.6], [4, 0.9, 3.4], GR);
+    pods(-12, 0, 10.6, 11, 1.5); bridge(-5, 4.2, 6, 3.4, 1); nav(4, 3.3, 5.6);
+  } else if (id === 'battlecruiser') { // Vigil: long fluted lance-head built around the keel driver
+    H([0, 0, 0], [25, 5.2, 6.4]);
+    for (const [y, z, sy, sz] of [[2.2, 0, 1.6, 1.3], [-2, 0, 1.6, 1.6], [0.3, 2.9, 1.2, 1.5], [0.3, -2.9, 1.2, 1.5], [1.5, 1.9, 1.1, 1.1], [1.5, -1.9, 1.1, 1.1]]) H([2, y, z], [21, sy, sz], y > 2 ? C_AC : WHITE); // fluting
+    b.add(g.cylX, [24.4, 0, 0], [3.4, 1.25, 1.25], C_DK); b.add(g.cylX, [26.14, 0, 0], [0.1, 0.8, 0.8], [0.03, 0.03, 0.04]); b.add(g.ringX, [26.1, 0, 0], [6, 1.35, 1.35], C_DK);
+    for (let i = 0; i < 8; i++) { const x = 20 - i * 3.6, k = 1 - Math.pow(Math.abs(x) / 26, 2.2); b.lit(g.ringX, [x, 0, 0], [1.4, 2.65 * k + 0.3, 3.25 * k + 0.3], C_GL); b.add(g.ringX, [x - 0.7, 0, 0], [5, 2.7 * k + 0.3, 3.3 * k + 0.3], C_DK); }
+    b.add(g.arc, [-13, 0.6, 0], [10, 4, 11.5]); pods(-17, 0.8, 11.5, 18, 2.1);
+    bridge(-9, 2.9, 9, 3.6, 1.3); b.add(g.rbox, [-16, 2.6, 0], [5, 1.4, 4.4]); H([-12, -2.4, 0], [9, 4, 0.8]);
+    nav(-13, 1, 13.7);
   } else { // support: ring ship
     H([0, 0, 0], [15, 4.2, 4.6]);
     b.add(g.ringX, [-1, 0, 0], [16, 10, 10]); b.lit(g.ringX, [-1, 0, 0], [3, 9.15, 9.15], C_GL);
@@ -239,6 +279,45 @@ const VH = {
   battleship: { p: [[31, 0], [14, 5], [10, 12], [17, 15.5], [4, 18], [-16, 21], [-27, 12], [-23, 5], [-29, 3]], t: 6, sp: [[12, 8.5, 12], [-6, 20, 12], [20, 0, 10]], en: [[-28, 0, 3.4], [-25, 8.5, 3], [-20, 16, 2.4]] },
   carrier: { p: [[10, 0], [12, 8], [25, 16], [27, 20.5], [6, 22.5], [-14, 18.5], [-21, 8], [-17, 0]], t: 5, sp: [[14, 21, 9]], en: [[-19, 4, 3], [-16, 13, 2.6]] },
   support: { p: [[12, 0], [9, 5], [0, 9.5], [-9, 7.5], [-13, 3], [-11, 0]], t: 3.4, sp: [[6, 6, 7], [10, 0, 6]], en: [[-12, 1.8, 2]] },
+  missile: { p: [[10, 0], [9, 3.4], [-8, 4], [-11, 2.6], [-10, 0]], t: 3.6, sp: [], en: [[-10.5, 1.6, 1.6]] },
+  command: { p: [[13, 0], [10, 5.5], [1, 8.5], [-9, 7], [-14, 3], [-13, 0]], t: 4.6, sp: [], en: [[-13, 2.2, 1.8]] },
+  assault: { p: [[14, 0], [11, 7], [-5, 11.5], [-14, 9.5], [-15, 4], [-14, 0]], t: 6, sp: [], en: [[-14.5, 0, 2.6], [-14, 6, 2.2]] },
+  battlecruiser: { p: [[31, 0], [28, 6.5], [15, 9.5], [10, 5], [-17, 7.5], [-26, 5.5], [-28, 2.4], [-27, 0]], t: 4.6, sp: [[16, 8.6, 9]], en: [[-27.5, 0, 2.8], [-26, 4.6, 2.2]] },
+};
+// class-specific Vharek hardware on top of the generic plate stack
+const VX = {
+  missile(b, g, T) { // Sleet: barrel hull ringed with open rocket tubes, exposed ammunition hoist
+    b.add(g.cylX, [0, 0.6, 0], [17, 3.6, 3.6]);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, y = 0.6 + Math.cos(a) * 4.3, z = Math.sin(a) * 4.3; b.add(g.cylX, [3.5, y, z], [9, 0.72, 0.72], [0.28, 0.26, 0.27]); b.lit(g.disc, [8.02, y, z], [1, 0.5, 0.5], [1.6, 0.5, 0.15], [0, Math.PI, 0]); b.add(g.cylX, [8.2, y, z], [0.5, 0.82, 0.82], [0.08, 0.07, 0.07]); }
+    for (const z of [-1.2, 1.2]) b.add(g.box, [-5, 5.6, z], [0.4, 5, 0.4], V_DK); b.add(g.box, [-5, 8, 0], [0.5, 0.5, 3], V_DK); b.add(g.rbox, [-5, 6, 0], [1.6, 1.4, 1.6], V_AC);
+  },
+  command(b, g, T) { // Shroud: bulbous hull, crude dish clusters, trailing antenna cables, orange emitter cage
+    b.add(g.sph, [1, 1.2, 0], [10.5, 5.6, 7.4]);
+    for (const [x, y, z, r, tx, tz] of [[6, 5.6, 2, 2.2, 0.4, 0.3], [1, 6.6, -2.4, 2.8, -0.3, -0.4], [-4, 6, 2.6, 1.8, 0.5, -0.2], [7, 4.2, -4, 1.5, -0.6, 0.5], [-2, 5, 5, 1.4, 0.2, 0.7]]) {
+      b.add(g.sph, [x, y, z], [r, r * 0.22, r], V_DK, [tx, 0, tz]); b.add(g.cylY, [x, y - 1, z], [0.14, 2, 0.14], V_DK); b.lit(g.sph, [x, y + 0.3, z], [0.3, 0.3, 0.3], V_WIN);
+    }
+    for (let i = 0; i < 7; i++) { const z = (i - 3) * 1.9, len = 9 + (i * 5 % 7) * 1.6; b.add(g.cone, [-13 - len / 2, 1 + (i % 3) * 0.8, z], [len, 0.1, 0.1], V_DK, [0, Math.PI, (i % 3 - 1) * 0.07]); }
+    b.lit(g.sph, [-13.5, 2.6, 0], [1.5, 1.5, 1.5], V_GL);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; b.add(g.box, [-13.5, 2.6 + Math.cos(a) * 2, Math.sin(a) * 2], [3.4, 0.22, 0.22], V_DK); }
+    b.add(g.ringX, [-12, 2.6, 0], [4, 2.1, 2.1], V_DK); b.add(g.ringX, [-15, 2.6, 0], [4, 2.1, 2.1], V_DK);
+  },
+  assault(b, g, T) { // Grapple: four clamp-arms folded forward like mandibles, rust-red pod racks on the flanks, dented ram bow
+    for (const sg of [-1, 1]) for (const [z, y, len] of [[4.2, 1.8, 13], [8.2, -0.6, 11]]) {
+      b.add(g.rbox, [13 + len * 0.42, y, sg * (z - 1.2)], [len, 1.5, 1.7], V_DK, [0, sg * 0.24, 0]);
+      b.add(g.rbox, [14 + len * 0.9, y, sg * (z - 3.4)], [4.4, 1.2, 1.3], WHITE, [0, sg * 0.95, 0]);
+      b.add(g.cone, [15.4 + len * 0.98, y, sg * (z - 5.2)], [2.6, 0.5, 0.5], V_DK, [0, sg * 1.3, 0]);
+      b.add(g.sph, [12.5, y, sg * z], [1.5, 1.5, 1.5], V_DK);
+    }
+    for (const sg of [-1, 1]) for (let i = 0; i < 5; i++) b.add(g.cone, [-9 + i * 3.6, 1.2, sg * (10.6 - i * 0.5)], [3, 0.9, 0.9], V_AC, [0, -sg * 0.5, 0]);
+    b.add(g.rbox, [11, 0, 0], [7, T * 1.3, 9], WHITE); b.add(g.rbox, [14.6, 0, 0], [1.4, T * 0.9, 6.5], V_DK);
+  },
+  battlecruiser(b, g, T) { // Cleaver: axe-head ram bow, dark slug-port, red-hot driver rings along the spine
+    b.add(g.cylX, [2, T * 1.25, 0], [48, 1.7, 1.7], V_DK);
+    for (let i = 0; i < 9; i++) { const x = 22 - i * 5; b.lit(g.ringX, [x, T * 1.25, 0], [1.6, 2.25, 2.25], V_GL); b.add(g.ringX, [x - 0.8, T * 1.25, 0], [6, 2.3, 2.3], V_DK); }
+    b.add(g.cylX, [27, T * 1.25, 0], [4.5, 2.5, 2.5], V_DK); b.add(g.cylX, [29.3, T * 1.25, 0], [0.1, 1.5, 1.5], [0.03, 0.02, 0.02]); b.lit(g.ringX, [29.2, T * 1.25, 0], [1, 1.75, 1.75], [1.6, 0.4, 0.12]);
+    for (let i = 0; i < 4; i++) b.add(g.rbox, [24 - i * 4.5, 0, 0], [3.4, T * (1.5 + i * 0.25), 13 + i * 1.6], i % 2 ? V_DK : WHITE); // plates stacked toward the bow
+    b.add(g.rbox, [30.5, 0, 0], [2.4, T * 1.2, 8], V_DK);
+  },
 };
 const V_AC = [1.7, 0.5, 0.4], V_DK = [0.55, 0.52, 0.54], V_GL = [3.2, 0.7, 0.18], V_WIN = [3, 1.1, 0.3];
 function plateGeo(pts, t, k) {
@@ -274,6 +353,7 @@ function vharek(id, b) {
       b.eng.push([x - s * 1.6, 0, sg * z, s * 3.6]);
     }
   }
+  if (VX[id]) VX[id](b, g, T);
 }
 
 // ---------- assembly ----------
@@ -328,7 +408,7 @@ export function makeShipMats(hi, aniso) {
   return {
     f,
     ring: [0xff5a1f, 0xff3b30].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false })),
-    line: { beam: 0xffffff, pulse: 0x9a9a9a, torp: 0xff5a1f, repair: 0x9a9a9a },
+    line: { beam: 0xffffff, pulse: 0x9a9a9a, torp: 0xff5a1f, repair: 0x9a9a9a, rail: 0xffffff, missile: 0xff5a1f, boarding: 0xff5a1f, ew: 0x9a9a9a },
     turret: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.75, roughness: 0.42 }),
   };
 }
@@ -351,7 +431,7 @@ export function buildShip(id, team, c, mats, shieldMat, spriteMats) {
 export function buildArcs(c, mats) {
   const g = new THREE.Group(), seen = new Set();
   for (const w of c.weapons) {
-    if (w.type === 'pd') continue;
+    if (w.type === 'pd' || w.type === 'flak') continue;
     const key = w.type + w.dir.toFixed(2) + w.range; if (seen.has(key)) continue; seen.add(key);
     const pts = [];
     if (w.arc < Math.PI) pts.push(new THREE.Vector3(Math.cos(w.dir - w.arc) * c.radius, 0, Math.sin(w.dir - w.arc) * c.radius));

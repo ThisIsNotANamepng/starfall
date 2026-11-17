@@ -1,4 +1,5 @@
 <!doctype html><iframe id=f src="/index.html" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
 <script>
 const q=new URLSearchParams(location.search),path=(q.get('path')||'').split(',').filter(Boolean),f=document.getElementById('f');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -7,7 +8,26 @@ f.onload=async()=>{const w=f.contentWindow,d=f.contentDocument;
   w.addEventListener('unhandledrejection',e=>console.log('REJECT',e.reason&&e.reason.stack||e.reason));
   await sleep(800);
   for(const label of path){const b=[...d.querySelectorAll('#menu button')].find(b=>b.textContent.includes(label));
-    console.log('click',label,!!b,b&&b.disabled);b&&b.click();await sleep(1500)}
+    console.log('click',label,!!b,b&&b.disabled);
+    if(!b||b.disabled){console.log('PAGEERR','Menu option unavailable:',label);return}
+    b.click();await sleep(1500)}
+  const title=d.querySelector('#menu h2')?.textContent;
+  if(d.getElementById('menu').style.display!=='none'){
+    if(title==='CAMPAIGN'){
+      const {CAMPAIGN}=await import('../src/fps.js'),{ACTS}=await import('../src/lore.js');
+      const missions=d.querySelectorAll('#menu .panel button:not(:last-child)').length,acts=d.querySelectorAll('#menu h3').length;
+      console.log('CAMPAIGN MENU',missions,'missions',acts,'acts');
+      if(missions!==CAMPAIGN.length||acts!==ACTS.length)console.log('PAGEERR','Campaign menu counts do not match campaign data');
+    }else if(title==='SKIRMISH'){
+      const {MAPS}=await import('../src/fps.js');
+      console.log('SKIRMISH MENU',d.querySelectorAll('#map option').length,'arenas');
+      if(d.querySelectorAll('#map option').length!==MAPS.length)console.log('PAGEERR','Missing skirmish arenas');
+    }else if(title==='FLEET COMMAND'){
+      const {SHIP_TYPES}=await import('../src/fleet.js');
+      console.log('FLEET MENU',d.querySelectorAll('input[data-side=player]').length,'classes');
+      if(d.querySelectorAll('input[data-side=player]').length!==SHIP_TYPES.length)console.log('PAGEERR','Missing fleet classes');
+    }
+  }
   console.log('MENU',d.getElementById('menu').style.display||'shown','buttons',[...d.querySelectorAll('#menu button')].map(b=>b.firstChild.textContent).join('|').slice(0,300),'gameKids',d.getElementById('game').children.length,'err',d.getElementById('err')?.textContent.slice(0,300)||'none');
 };
 </script>

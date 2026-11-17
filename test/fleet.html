@@ -27,10 +27,13 @@ if (q.has('input')) setTimeout(() => {
   ov.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, cancelable: true })); key('KeyF'); key('KeyS'); key('Digit1');
   setTimeout(() => { console.log('INPUT pause banner', getComputedStyle(root.querySelector('.pause')).display, '| panel:', root.querySelector('.sel .nm').textContent, '| sel', root.querySelectorAll('.ros .chip.cs').length);
     root.querySelector('.sel [data-act="st-evasive"]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-    key("Space");
+    key("Escape");
     setTimeout(() => { console.log('INPUT menu', getComputedStyle(root.querySelector('.menu')).display); if (q.get('input') === 'quit') { const b = root.querySelector('[data-act="gfx"]'), saved = localStorage.getItem('sfcQuality'); const seq = [b.textContent]; for (let i = 0; i < 3; i++) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); seq.push(b.textContent + '/' + window.__sfcFleet.gq.shadows); } console.log('GFX cycle', seq.join(' > '), '| stored', localStorage.getItem('sfcQuality')); saved === null ? localStorage.removeItem('sfcQuality') : localStorage.setItem('sfcQuality', saved); } if (q.get('input') === 'quit') root.querySelector('[data-act="quit"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 300); }, 400);
 }, 300);
-const res = await start(root, { player: fleet, allies: ['cruiser', 'frigate', 'destroyer'], enemy: [...fleet, 'cruiser', 'frigate', 'destroyer'],
+const ALL = SHIP_TYPES.map(t => t.id), pick = q.get('fleet');
+const sides = pick === 'all' ? { player: ALL, allies: [], enemy: ALL } : pick ? { player: pick.split(','), allies: [], enemy: pick.split(',') }
+  : { player: fleet, allies: ['cruiser', 'frigate', 'destroyer'], enemy: [...fleet, 'cruiser', 'frigate', 'destroyer'] };
+const res = await start(root, { ...sides, reveal: q.has('reveal'),
   difficulty: +(q.get('d') ?? 1), autoplay: q.has('auto'), timeScale: +(q.get('ts') || 1), debug: true, quality: q.get('q') || undefined, yaw: +(q.get('yaw') || 0), pitch: +(q.get('pitch') || 0), noAutoQuality: true, camTeam: q.has('team') ? +q.get('team') : undefined, zoom: +(q.get('zoom') || 0), warmup: +(q.get('warm') || 0) });
 console.log('RESOLVED', JSON.stringify(res), 'rootChildren=' + root.childElementCount);
 </script></body></html>

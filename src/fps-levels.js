@@ -1,6 +1,6 @@
 // Level + mission data for the FPS module. Pure data/logic (no three.js) so it can be checked in node:
 //   node -e "import('./src/fps-levels.js').then(m=>m.selfCheck())"
-import { MISSIONS } from './lore.js';
+import { CAMPAIGN_LAYOUT_DEFS, buildCampaignLayout, buildCampaignArena } from './fps-layouts.js';
 
 export const CELL = 2, WALL_H = 4, CRATE_H = 1.3;
 export const VOID = 0, FLOOR = 1, WALL = 2, WINDOW = 3, CRATE = 4, DOOR = 5, CONSOLE = 6;
@@ -228,95 +228,21 @@ const G = {
   },
 };
 
-const M = 'CAPT. MARROW', O = 'CHIEF OKOYE', T = 'DR. THESSALY', V = 'SGT. TORV', S = 'MERIDIAN', X = 'WARDEN VRAX', A = 'ARCHON SOOL';
-const TORV = ['Sgt. Torv', 'torv'], SEC = n => [n, 'officer'];
-
-// One entry per lore.js mission, same order. stages: kill | waves | hold | use | destroy | reach | boss
-const DEFS = [
-  { gen: 'meridian', size: [46, 30], theme: 'concord', weapons: 2, allies: [TORV, SEC('Ens. Ilyan')],
-    intro: [[S, 'Red alert. Boarding pods have breached the shuttle bay and cargo hold on Deck 4.'], [M, 'Lieutenant Vale, the deck is yours. Clear it.']],
-    stages: [{ t: 'waves', text: 'Repel the Vharek boarders', waves: [['trooper', 'trooper', 'trooper'], ['trooper', 'trooper', 'trooper', 'drone', 'drone'], ['trooper', 'trooper', 'trooper', 'trooper', 'brute', 'drone']],
-      each: [[V, 'Contacts in the shuttle bay. Weapons free!'], [S, 'Second pod on the hull. They brought drones.'], [V, 'Heavy coming through — put everything on it!']] }],
-    pads: [['Duty Roster, Deck 4', 'Lt. Aren Vale — chief of security, eleven days aboard. Note from Sgt. Torv: "The new chief checks every locker twice. I like the new chief."'], ['Survey Log', 'Day 31 in the Kessar Drift. Shard density is triple the charts. Dr. Thessaly says the fragments here are still "singing" to one another. Nobody enjoys hearing that.']],
-    debrief: 'Deck 4 is clear — but the raiders were never after the crew. Main power just died, and they are cutting toward the ship\'s shard.' },
-  { gen: 'engineering', size: [40, 34], theme: 'dark', weapons: 2, allies: [],
-    intro: [[O, 'Vale, it\'s Okoye. They tripped three breakers and my reactor is sulking. Reset them, then I can relight her from Control.'], [S, 'Emergency lighting only. I am sorry — I cannot see for you down there.']],
-    stages: [{ t: 'use', tag: 'a', text: 'Reset the breakers', reinforce: ['trooper', 'drone'], each: [[O, 'That\'s one. She\'s listening.'], [O, 'Two. Keep going, Lieutenant.'], [O, 'All three! Get to Control on the south side and hit the master.']] },
-      { t: 'use', tag: 'b', text: 'Relight the reactor from Control', done: [[O, 'There she is. Hello, you difficult old thing.']] }],
-    pads: [['Okoye\'s Maintenance Note', 'Pylon three drifts out of tune every time we pass a big shard. Torvan tuning or not, the Drift pulls at it. It is like the reactor hears something we don\'t.'], ['Vharek Cutting Order', '"Take the shard whole. Leave the crew their lives if they yield; the Warden does not tithe in blood without need." — stamped with the sigil of the Iron Tithe.']],
-    debrief: 'The Meridian limps to Tessa Station with her shard intact. Warden Vrax\'s fleet, the Iron Tithe, is right behind her.' },
-  { gen: 'ring', size: [40, 40], theme: 'tessa', weapons: 3, allies: [TORV, SEC('Ens. Ilyan'), SEC('Cpl. Hadd')],
-    intro: [[M, 'The Iron Tithe is at the docking ring. Civilian shuttles need two and a half minutes. Buy them.'], [V, 'Scatterguns from the station lockers, Lieutenant. For when they get close. They will get close.']],
-    stages: [{ t: 'hold', time: 150, cap: 9, pool: ['trooper', 'trooper', 'trooper', 'drone', 'trooper', 'brute', 'drone'], text: 'Hold the docking ring until the shuttles launch',
-      done: [[M, 'Last shuttle is away. Well held, all of you.']] }],
-    pads: [['Accord Plaque', '"Here forty-one worlds agreed that what fell on all of us belongs to all of us. First the open hand." — Accord of Tessa, 140 years after the Starfall.'], ['Dockmaster\'s Slate', 'Shuttle manifests: 2,300 souls, nine hulls. If the ring falls before launch they never clear the clamps.']],
-    debrief: 'The shuttles are away, but the station\'s relay is dark. Dr. Thessaly must reach the spire to warn the Assembly.' },
-  { gen: 'relay', size: [30, 48], theme: 'tessa', weapons: 3, allies: [],
-    intro: [[T, 'Lieutenant. I walk slowly, and I remember everything. Please keep the first from ending the second.'], [M, 'Get the Doctor to the relay spire. Whatever the raiders wanted, the Assembly has to hear it.']],
-    stages: [{ t: 'use', tag: 'a', vip: true, text: 'Escort Dr. Thessaly to the relay chamber', done: [[T, 'It is sent. They were never raiding for shards alone — they are assembling a set. The script calls it a crown.']] }],
-    pads: [['Thessaly\'s Notes', 'The raiders took nothing from the Meridian\'s labs except my rubbings of Lattice script. One does not steal a translation unless one already owns the text.'], ['Station Bulletin', 'Assembly session suspended. All Survey vessels within six days of Tessa are recalled. There are four.']],
-    debrief: 'The Assembly is warned. Thessaly\'s translation points to a buried Lattice vault on the dust world Kessar IV.' },
-  { gen: 'kessar', size: [44, 40], theme: 'kessar', weapons: 4, allies: [TORV, SEC('Ens. Ilyan')],
-    intro: [[M, 'Vrax\'s troopers are already digging. The vault is in the north ridge — get the script before they do.'], [T, 'You are issued a lance, Lieutenant. Shard-light. Hold the trigger and be patient; it rewards patience.']],
-    stages: [{ t: 'use', tag: 'a', text: 'Reach the vault and take the Lattice script', reinforce: ['trooper', 'trooper', 'brute', 'drone'], done: [[T, 'You have it? Then run. I can read it aboard.']] },
-      { t: 'reach', text: 'Return to the landing zone', done: [[V, 'Shuttle\'s hot. Go, go!']] }],
-    pads: [['Lattice Fragment', 'Thessaly\'s gloss: "…the ring that was broken may be worn again. Set the scattered lights about the dead sun and the Lattice will remember itself." She has underlined remember three times.'], ['Dig Foreman\'s Slate', 'Warden Vrax orders the vault opened, not looted. "We are not here for trophies. We are here for what was paid for." The Archon\'s courier arrives tomorrow.']],
-    debrief: 'The script names the Crown — a ring of shards that could wake the Lattice. Sool is building it, and his drones come from one place.' },
-  { gen: 'foundry', size: [46, 32], theme: 'foundry', weapons: 5, allies: [SEC('Ens. Ilyan')],
-    intro: [[M, 'Three forge cores, three charges. Plasma launcher is yours for this one — mind the splash.'], [S, 'I will hold the Meridian in the belt\'s shadow. Do not make me wait long.']],
-    stages: [{ t: 'use', tag: 'a', text: 'Plant charges on the forge cores', reinforce: ['trooper', 'drone', 'drone'], each: [[S, 'Charge one armed.'], [S, 'Charge two armed.'], [S, 'All charges armed. Timer is running, Lieutenant.']] },
-      { t: 'reach', timer: 80, text: 'Get back to the dock before the foundry blows', done: [[M, 'Detonation confirmed. That is every drone line they had.']] }],
-    pads: [['Forge Ledger', 'Output this cycle: 4,100 drones. Shards consumed: none. The machines need no shard — which is why the Archon trusts them more than he trusts us.'], ['Foundry Hand\'s Prayer', '"Iron for the orbit, iron for the grief. We built our sky back by hand. Let no one say it was given."']],
-    debrief: 'The Foundry is slag. In its nav logs: a nine-year-old distress beacon from the lost survey ship CSV Halcyon, drifting near Ilum.' },
-  { gen: 'halcyon', size: [44, 28], theme: 'derelict', weapons: 5, allies: [],
-    intro: [[S, 'I knew the Halcyon\'s shipmind. There is nothing answering now. Suit lamp only, Lieutenant.'], [M, 'Three logs: the lab, the cargo hold, the bridge. Find out what she saw.']],
-    stages: [{ t: 'use', tag: 'a', text: 'Recover the Halcyon\'s logs', reinforce: ['drone', 'drone', 'drone'], each: [[T, 'The science log… they found the Crown\'s cradle at Ilum. Nine years ago.'], [S, 'Motion on every deck. The drones were left here to keep her quiet.'], [M, 'That is the captain\'s log. Get out of there, Vale.']] },
-      { t: 'reach', text: 'Return to the airlock', done: [[S, 'I have you. Welcome back to the light.']] }],
-    pads: [['Halcyon Science Log', 'We have found a ring of empty sockets in orbit of Ilum, each the size of a shard. Something was meant to sit here. Something was meant to be worn.'], ['Halcyon Medbay Note', 'Crew are dreaming the same dream: a sky full of lights going out, one at a time, in order.'], ['Captain\'s Last Entry', 'Dominion drones on the hull. They are not boarding. They are waiting for us to stop talking. To whoever reads this: tell the Concord it is a warning, not a gift.']],
-    debrief: 'The Halcyon found the Crown first, and was silenced. While you were aboard, the Iron Tithe struck the Meridian — Captain Marrow has been taken.' },
-  { gen: 'brig', size: [44, 30], theme: 'brig', weapons: 5, allies: [TORV],
-    intro: [[V, 'Three cells lit on the scan. The Captain is in one of them. We open them all.'], [S, 'Lieutenant — someone aboard the Penance just lowered the outer wards for you. I did not do that.']],
-    stages: [{ t: 'use', tag: 'a', free: ['Crew. Oran', 'Crew. Sethe', 'Capt. Marrow'], text: 'Free the Meridian\'s crew', reinforce: ['trooper', 'drone'], each: [[V, 'One out. Grab a rifle, crewman.'], [V, 'Two. Keep moving.'], [M, 'Lieutenant Vale. You took your time. …Thank you.']] },
-      { t: 'reach', at: 'vrax', text: 'Cross the Warden\'s gallery', done: [[X, 'Stand down. I am not here to stop you.'], [X, 'I read the script too. The Archon calls it a promise. It is a second Starfall.'], [X, 'Take my codes. The Maw will open for them. Go, before I remember my oaths.']] },
-      { t: 'reach', text: 'Reach the escape pods' }],
-    pads: [['Prisoner Tally', 'Concord crew held: 31. Orders from the Archon: interrogate for shard-tuning. Orders from the Warden, appended by hand: "They will be fed and they will not be touched."'], ['Vrax\'s Private Slate', 'Varkhul burned because the sky broke. He would break it again and call it justice. I have removed my helm once tonight, alone, to see if I could.']],
-    debrief: 'Captain Marrow is free, and Warden Vrax has given you the codes to Sool\'s dreadnought, Varkhul\'s Maw.' },
-  { gen: 'deck', size: [42, 30], theme: 'maw', weapons: 5, allies: [TORV, SEC('Ens. Ilyan'), SEC('Cpl. Hadd'), SEC('Crew. Oran')],
-    intro: [[M, 'Vrax\'s codes held. Strike team, take the hangar — every gun in it.'], [V, 'Eight kilometres of iron and we get the front door. Stay tight on the Lieutenant.']],
-    stages: [{ t: 'kill', text: 'Clear the Maw\'s hangar', done: [[V, 'Hangar\'s ours!']] },
-      { t: 'use', tag: 'a', text: 'Open the inner blast doors from the far ready room', done: [[M, 'Doors are cycling. Meridian is sending the second wave through behind you.']] }],
-    pads: [['Hangar Standing Order', 'By word of Archon Dravak Sool: the Maw sails for Ilum. Wardens who question the course will give up their helms.'], ['Deckhand\'s Scratchings', 'They say the Warden of the Iron Tithe let prisoners walk. They say it quietly.']],
-    debrief: 'The hangar is yours. Deep in the Maw, four reactor cradles hold the Crown\'s shards — and the dreadnought is already under way for Ilum.' },
-  { gen: 'reactors', size: [42, 42], theme: 'maw', weapons: 5, allies: [TORV, SEC('Capt. Marrow')],
-    intro: [[O, 'Four cradles, four shards. Shoot the cradle housings until they overload — the shards will survive. The ship won\'t.'], [A, 'Concord. You come into my house with your open hand. I see what is in the other one.']],
-    stages: [{ t: 'destroy', text: 'Overload the four reactor cradles', each: [[O, 'One cradle gone!'], [O, 'Two. She\'s losing trim.'], [O, 'Three. One more, Vale!'], [S, 'All cradles overloaded. The Maw is breaking up.']] },
-      { t: 'reach', timer: 90, text: 'Get back to the breach point', done: [[M, 'We are clear. But Sool launched before the end — he has the last shards.']] }],
-    pads: [['Cradle Tuning Log', 'The shards strain toward Ilum like iron to a lodestone. The cradles do not hold them. They only slow them.'], ['Sool\'s Address to the Maw', '"I was a child on the last barge off Varkhul. I watched the sky finish what it started. I have never forgiven it. Tonight I will make it answer."']],
-    debrief: 'The Maw is dying, but Archon Sool has fled to the Lattice spire at Ilum with the last shards of the Crown.' },
-  { gen: 'spire', size: [30, 50], theme: 'lattice', weapons: 5, allies: [TORV, SEC('Ens. Ilyan')],
-    intro: [[T, 'This place was built by the ones who made the Lattice. The script on the walls is counting down.'], [M, 'Everything Sool has left is between you and the control chamber. Go through it.']],
-    stages: [{ t: 'reach', text: 'Fight up the spire to the Crown chamber gate', done: [[V, 'Gate\'s open. Lieutenant — this one is yours. We hold the door.']] }],
-    pads: [['Wall Script, First Tier', 'Thessaly: "It says: we made a net to hold a star, and the star was patient."'], ['Wall Script, Second Tier', '"…and when the net broke we asked those who came after to leave it broken."'], ['Vharek Field Slate', 'The Archon went up alone with the shards. He told the Wardens to hold the tiers until the sky changes.']],
-    debrief: 'The gate is open. Beyond it, Archon Dravak Sool is setting the last shard into the Crown.' },
-  { gen: 'crown', size: [38, 40], theme: 'lattice', weapons: 5, allies: [],
-    intro: [[M, 'First the open hand, Lieutenant. Offer it. Then do what you must.'], [A, 'Lieutenant Vale. You may kneel, or you may watch. The sky owes my people a night.']],
-    stages: [{ t: 'boss', text: 'Stop Archon Dravak Sool',
-      phases: [{ at: .66, adds: ['drone', 'drone', 'drone', 'trooper'], say: [[A, 'You think iron is all I brought? The Foundry was not my only forge.']] }, { at: .33, adds: ['warden', 'warden', 'drone', 'drone'], say: [[A, 'Then burn with it! Wardens — to me!'], [T, 'The Crown is waking, Lieutenant. End it now.']] }],
-      done: [[A, 'I only wanted… the sky… to answer.'], [M, 'It is over. Bring the shards home, Lieutenant. All of us will hold them.']] }],
-    pads: [['Wall Script, Crown Chamber', '"Here is the crown. We set it down. Do not take it up."'], ['Sool\'s Helm-Record', 'If I fail, let it be written that I did not do this for conquest. I did it because no one else would grieve us properly.']],
-    debrief: 'The Crown is dark and the shards are in Concord keeping. Warden Vrax has asked the Assembly at Tessa for terms. First the open hand.' },
-];
-
-export const CAMPAIGN_DEFS = MISSIONS.map((m, i) => ({ ...m, ...DEFS[i], index: i }));
+export const CAMPAIGN_DEFS = CAMPAIGN_LAYOUT_DEFS;
 export const MAP_DEFS = [
   { id: 'deck', name: 'Meridian Flight Deck', gen: 'deck', size: [42, 30], theme: 'concord' },
   { id: 'ring', name: 'Tessa Docking Ring', gen: 'ring', size: [40, 40], theme: 'tessa' },
   { id: 'yard', name: 'Kessar Dust Yard', gen: 'kessar', size: [44, 40], theme: 'kessar' },
+  { id: 'forge', name: 'Orrin Assembly Halls', gen: 'arena-forge', size: [54, 54], theme: 'foundry' },
+  { id: 'frost', name: 'Harrow Reactor District', gen: 'arena-frost', size: [62, 56], theme: 'ice' },
+  { id: 'sanctum', name: 'Crown Galleries', gen: 'arena-sanctum', size: [66, 66], theme: 'lattice' },
 ];
 
 export function buildLevel(def, skirmish) {
   const L = new Level(def.size[0], def.size[1], def.theme);
-  G[def.gen](L, skirmish);
+  if (def.gen.startsWith('campaign-')) buildCampaignLayout(L, def);
+  else if (def.gen.startsWith('arena-')) buildCampaignArena(L, def.id);
+  else G[def.gen](L, skirmish);
   if (skirmish) { L.player = L.spawns[0][0]; L.exit = null; }
   return L.validate(def.name);
 }
