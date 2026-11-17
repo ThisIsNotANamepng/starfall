@@ -139,7 +139,7 @@ export function pair(latency = 0, drop = 0) {
         if (fast && Math.random() < drop) return true;
         const data = JSON.stringify(msg); setTimeout(() => p.other.recv(data), latency); return true;
       },
-      recv(data) { if (p.closed) return; const m = JSON.parse(data); for (const fn of hs[m.t] || []) try { fn(m, p) } catch (e) { console.error('[net]', e) } },
+      recv(data) { if (p.closed) return; const m = JSON.parse(data); for (const fn of hs[m.t] || []) try { fn(m, p) } catch (e) { console.error('[net]', e?.stack || e) } },
       on(type, fn) { (hs[type] ||= []).push(fn) },
       off(type, fn) { hs[type] = (hs[type] || []).filter(f => f !== fn) },
       close() { if (p.closed) return; p.closed = true; setTimeout(() => p.other.close(), latency); p.onclose?.() },

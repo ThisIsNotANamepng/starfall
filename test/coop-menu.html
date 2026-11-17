@@ -4,7 +4,7 @@
 <div id="h"></div><div id="menu"></div><div id="game"></div>
 <script type="module">
 // The real menu glue (src/main.js, joiner side) against a host fps running in the left half. net.pair stands in for WebRTC.
-// CO-OP shows "waiting" -> host's mission arrives -> side picker -> JOIN AS VHAREK/UEN starts a client -> host quits -> "Host left" -> click -> back in the connected lobby. Prints MENUCOOP PASS / FAIL.
+// CO-OP shows "waiting" -> host's mission arrives -> side picker -> JOIN AS VHAREK/UEN starts a client -> host quits -> "Host left" -> click -> back in the connected lobby -> (4c-1) host scene lines drive the joiner's scene -> next mission auto-starts on the kept side -> `lobby` returns. Prints MENUCOOP PASS / FAIL.
 import { net, pair } from '../src/net.js';
 const q = new URLSearchParams(location.search), team = +(q.get('team') ?? 1), sleep = ms => new Promise(r => setTimeout(r, ms));
 addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno)); addEventListener('unhandledrejection', e => console.log('REJECT', e.reason?.stack || e.reason));
@@ -22,6 +22,19 @@ try {
   await sleep(6000); out('joiner HUD:', g.querySelector('.coop').textContent, '| objective:', g.querySelector('.obj p').textContent.slice(0, 50));
   H.quit(); await hp; await wait(() => /Host left/i.test(g.innerText), 'host left overlay'); out('overlay:', g.querySelector('.ov').innerText.replace(/\s+/g, ' ').slice(0, 60));
   g.querySelector('.ov').click(); await wait(() => !g.childNodes.length && btnOf('DISCONNECT'), 'back to lobby'); out('back in lobby (link stays open):', document.querySelector('.st')?.textContent, '| game root children', g.childNodes.length);
+  // 4c-1 session follow: the host's scene lines drive the joiner's menu, then the next mission starts on the side picked before (no picker).
+  const { INTERLUDES } = await import('../story/interludes.js'), sc = INTERLUDES[0], unl = localStorage.sfcUnlocked2, M = () => document.querySelector('#menu').innerText;
+  if (!btnOf('SIDE')) throw new Error('no side toggle in the lobby'); out('side button:', btnOf('SIDE').innerText.replace(/\s+/g, ' '));
+  A.send({ t: 'scene', i: 0, v: '', n: 0 }); A.send({ t: 'scene', i: 0, v: '', n: 2 });
+  await wait(() => document.querySelector('#menu .say p')?.textContent === sc.lines[2][1], 'scene line 3'); out('scene follows:', document.querySelector('#menu h2').textContent, '| line 3 ok');
+  document.querySelector('#menu .say').click(); await sleep(200); if (document.querySelector('#menu .say p').textContent !== sc.lines[2][1]) throw new Error('joiner advanced the scene by itself');
+  A.send({ t: 'scene', i: 0, v: '', n: sc.lines.length }); await wait(() => /Waiting for the host to continue/.test(M()), 'scene end wait');
+  const hp2 = start(document.getElementById('h'), { mode: 'campaign', level: 1, autoplay: true, god: true, quality: 'low', timerLoop: true, peer: A, onReady: d => { H = d } });
+  await wait(() => g.querySelector('.ov'), 'auto launch'); out('next mission auto-launched:', g.querySelector('.ov').innerText.replace(/\s+/g, ' ').slice(0, 80));
+  g.querySelector('.ov').click(); await wait(() => H.actors.some(a => a.remote), 'remote spawned 2'); if (H.actors.find(a => a.remote).team !== team) throw new Error('side not kept');
+  H.quit(); await hp2; await wait(() => /Host left/i.test(g.innerText), 'host left 2'); g.querySelector('.ov').click(); await wait(() => btnOf('DISCONNECT'), 'lobby 2');
+  A.send({ t: 'scene', i: 0, v: '', n: 1 }); await wait(() => document.querySelector('#menu .say'), 'scene 2'); A.send({ t: 'lobby' }); await wait(() => btnOf('DISCONNECT'), 'lobby msg');
+  if (localStorage.sfcUnlocked2 !== unl) throw new Error('friend save changed'); out('follow ok, side kept', team, '| own save untouched', unl);
   console.log('MENUCOOP PASS');
 } catch (e) { console.log('MENUCOOP FAIL', e.message) }
 </script>
