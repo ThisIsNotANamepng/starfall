@@ -1,6 +1,6 @@
 # Realism: materials stream
 
-**Status: IN PROGRESS** (sets + loader committed; preview page / screenshots next)
+**Status: DONE** (sets, loader, test/materials.html verified for concord, earth, kessar, foundry)
 
 ## Done
 - 25 ambientCG CC0 1K sets in `assets/materials/<lowercase id>/` (color/normal/rough, ao/disp/metal where present), ~24 MB, all in `assets/LICENSE.md` with sha256.
@@ -30,3 +30,8 @@ import { THEME_MATS, MATERIALS } from '../src/fps-materials.js';
 for (const [t, s] of Object.entries(THEME_MATS)) for (const k of ['wall', 'floor', 'ceil', 'crate']) assert.ok(MATERIALS[s[k]], `THEME_MATS.${t}.${k} -> unknown material ${s[k]}`);
 for (const [id, e] of Object.entries(MATERIALS)) for (const f of Object.values(e.files)) assert.ok(fs.existsSync(new URL(`../assets/materials/${e.dir}/${f}`, import.meta.url)), `missing assets/materials/${e.dir}/${f}`);
 ```
+
+## Verified
+- node: every THEME_MATS id in MATERIALS, every referenced file exists, unknown theme -> null; `npm test` passes.
+- `nice -n 10 test/chrome.sh mat_<t> "materials.html?t=<t>"` for concord/earth/kessar/foundry: `MATS ok`, screenshots read (textures tile, normals lit, tint multiply works). Preview needs an environment map: metal sets have metalness=1 and render black without one (engine has makeEnv).
+- Not verified: other 12 themes visually, real-GPU memory (25 sets x ~5 maps x 1024^2; load one theme at a time = ~6 sets max ~ 60 MB GPU with mips), in-engine look (world agent).
