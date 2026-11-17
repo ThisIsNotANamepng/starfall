@@ -43,4 +43,5 @@
 `npm test`; menu paths CAMPAIGN / CODEX / SKIRMISH,DEPLOY / FLEET,ENGAGE; autoplay all 24 missions (+ finale variant) and 6 skirmish maps with `god` (`test/fps.html?levels=…&ts=60&q=low`, ≤4 parallel); fleet `test/fleet.html?auto…` and `fleet-systems.html`; screenshots of each new theme and of humans/aliens/frames; then update `CLAUDE.md`, merge `earth` → `main`.
 
 ## Log (coordinator; newest first)
+- 2026-11-17 — 8 Sonnet agents started in parallel (story-campaign, story-scenes, story-codex, world, humans, models, robots, fleet), each briefed with this README + EARTH.md and told to keep journal/<stream>.md current and commit its own files. Coordinator committed menu text (UEN titles). Next for coordinator: review each stream as it reports (diff, tests, screenshots), then integration pass.
 - 2026-11-17 — branch `earth` created; engine hook for glTF humans (`fps.js` start/animate, `fps-models.js` makeModels(humans)); stub `src/fps-humans.js`; `story/EARTH.md`; HOB cast entry; navy/gold portraits; `frame` ally mapping. Spawning 8 Sonnet agents.
