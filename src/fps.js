@@ -626,7 +626,7 @@ function run(root, opts, resolve) {
       st.targets=actors.filter(a=>a.kind==='guard'&&a.alive&&(a.stage===undefined||a.stage===stageI)&&(!stage.tag||a.tag===stage.tag)).slice(0,stage.count||Infinity);
       if(!st.targets.length){console.warn('[fps] WARN missing defend props, using exit');const p={kind:'guard',...L.exit};st.targets=[spawnProp(p)];}
     }
-    if (stage.t === 'boss') { const kind=stage.kind||'archon';st.boss=actors.find(a=>a.kind===kind&&a.alive&&(a.stage===stageI||a.stage===undefined));
+    if (stage.t === 'boss') { const kind=stage.kind||'archon';st.boss=actors.find(a=>a.team===1&&a.kind===kind&&a.alive&&(a.stage===stageI||a.stage===undefined)); // team 1 only: ally Warden Vrax is also a 'warden'
       if(!st.boss){const p=stage.bossAt||stage.area;st.boss=p?mkActor(kind,1,cx(p[0]),cx(p[1]),stage.bossName,'hunt'):spawnFoe(kind);}
       el.boss.style.display = 'block'; el.bossN.textContent = st.boss.name;
     }
