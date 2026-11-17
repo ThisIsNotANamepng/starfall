@@ -8,15 +8,14 @@ import { makeModels, TEAM_COL } from './fps-models.js';
 import { makeFx } from './fps-fx.js';
 import { makePost } from './fps-post.js';
 import { createAudio } from './fps-audio.js';
+import { showLoading, paint } from './loading.js';
 import { textSlider, bindTextSlider } from './text-scale.js';
 import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts, isRobot, headMult, stunFor, repairRate, ROBOT } from './fps-arsenal.js';
 
 export const CAMPAIGN = CAMPAIGN_DEFS.map(m => ({ name: m.name, brief: m.brief, act: m.act, place: m.place }));
 export const MAPS = MAP_DEFS.map(m => ({ id: m.id, name: m.name }));
-export async function start(root, opts = {}) {
-  // Optional glTF human models (src/fps-humans.js). Any failure → procedural figures; the game must never depend on the asset loading.
-  let humans = null; try { humans = await (await import('./fps-humans.js')).loadHumans(); } catch (e) { console.warn('[fps] humans unavailable:', e.message); }
-  return new Promise((resolve, reject) => { try { run(root, { ...opts, humans }, resolve); } catch (e) { root.replaceChildren(); reject(e); } });
+export function start(root, opts = {}) {
+  return new Promise((resolve, reject) => run(root, { ...opts }, resolve).catch(e => { root.replaceChildren(); reject(e); }));
 }
 
 // skirmish Vharek mix: troopers, drones/mites, brutes, wardens, plus the newer kinds at low frequency
@@ -85,7 +84,7 @@ const CSS = `
 .sfc .ov .clog{max-height:30vh;overflow:auto;font-size:13px;line-height:1.45;color:#c8c8c8;border-top:1px solid rgba(255,255,255,.16);margin-top:6px}.sfc .ov .clog div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}.sfc .ov .clog b{color:#8a8a8a;font-size:10px;letter-spacing:.2em;font-weight:500;margin-right:6px}
 .sfc .ov .qrow{display:flex;gap:8px}.sfc .ov .qrow button{text-align:center}.sfc .ov .qrow button.on{border-color:#ff5a1f;color:#ff5a1f}`;
 
-function run(root, opts, resolve) {
+async function run(root, opts, resolve) {
   const skirmish = opts.mode === 'skirmish';
   const base = opts.testDef || (skirmish ? (MAP_DEFS.find(m => m.id === opts.map) || MAP_DEFS[0]) : CAMPAIGN_DEFS[clamp(opts.level | 0, 0, CAMPAIGN_DEFS.length - 1)]);
   const vr = !skirmish && opts.variant && base.variants && base.variants[opts.variant]; // finale choice: same layout and stage mechanics, new words
@@ -96,6 +95,15 @@ function run(root, opts, resolve) {
   const foeDmg = skirmish ? .45 + .55 * dlev : .3 + .3 * dlev, foeErr = skirmish ? 5 - 3.2 * dlev : 5 - 2 * dlev, foeReact = skirmish ? .7 - .45 * dlev : .6 - .25 * dlev;
   const scoreLimit = opts.scoreLimit === Infinity ? Infinity : Math.max(1, opts.scoreLimit | 0 || 20), score = [0, 0]; // Infinity = endless skirmish (quit from the pause menu)
   const log = (...a) => { if (auto || opts.debug) console.log('[fps]', ...a); };
+  const QUAL = { low: { px: 1600 * 900, post: 0, ao: 0, bloom: 0, shadow: 0, lights: 0 }, medium: { px: 1600 * 900, post: 1, ao: 0, bloom: 1, shadow: 1024, lights: 2 }, high: { px: 2560 * 1440, post: 1, ao: 1, bloom: 1, shadow: 2048, lights: 3, pom: 1 } };
+  let qName = opts.quality; if (!QUAL[qName]) { try { qName = localStorage.getItem('sfcQuality'); } catch (e) { /* storage blocked */ } } if (!QUAL[qName]) qName = 'high';
+  // loading screen: glTF humans and the photo-scan set for this theme load in parallel before anything is built (no texture pop-in)
+  const setLoad = showLoading(root, def.name || (skirmish ? 'Skirmish' : 'Mission')); let nLoad = 0; const stepLoad = v => { setLoad(++nLoad / 3); return v; };
+  const noMats = /[?&]mats=/.test(location.search); // test hook ?mats=… is handled inside buildWorld
+  const [humans, mats] = await Promise.all([
+    import('./fps-humans.js').then(m => m.loadHumans()).catch(e => { console.warn('[fps] humans unavailable:', e.message); return null; }).then(stepLoad), // any failure → procedural figures
+    noMats ? stepLoad() : import('./fps-materials.js').then(m => m.loadThemeMaterials(L.theme, { maxAniso: 8, disp: qName === 'high' })).catch(e => { console.warn('[fps] WARN materials:', e.message); return null; }).then(stepLoad)]); // null = procedural surfaces
+  opts.humans = humans; setLoad(1); await paint(+(/[?&]hold=(\d+)/.exec(location.search) || [])[1]); // ?hold=<ms> keeps the panel up (screenshot hook)
 
   // ------------------------------------------------------------ DOM
   root.innerHTML = `<div class="sfc"><style>${CSS}</style><canvas class="v"></canvas><div class="hud"><div class="vig"></div>
@@ -112,15 +120,13 @@ function run(root, opts, resolve) {
 
   // ------------------------------------------------------------ renderer / scenes / quality
   // LOW = forward render only (no shadows/post). MEDIUM adds shadows + bloom + lens finish. HIGH adds GTAO, bigger shadow map, up to ~1440p.
-  const QUAL = { low: { px: 1600 * 900, post: 0, ao: 0, bloom: 0, shadow: 0, lights: 0 }, medium: { px: 1600 * 900, post: 1, ao: 0, bloom: 1, shadow: 1024, lights: 2 }, high: { px: 2560 * 1440, post: 1, ao: 1, bloom: 1, shadow: 2048, lights: 3, pom: 1 } };
-  let qName = opts.quality; if (!QUAL[qName]) { try { qName = localStorage.getItem('sfcQuality'); } catch (e) { /* storage blocked */ } } if (!QUAL[qName]) qName = 'high';
   let q = { ...QUAL[qName], res: 1 }, post = null; // q is the live setting; the frame-time watchdog only ever lowers this copy
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.autoClear = false; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), vmScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, 1, .08, 400), vmCam = new THREE.PerspectiveCamera(52, 1, .01, 6);
   camera.rotation.order = 'YXZ'; camera.layers.enable(1); scene.add(camera);
-  const world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), quality: qName }), th = world.th; scene.add(world.group); // scans load async (world.ready); first frames sit under the briefing card
+  const world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), quality: qName, ...(noMats ? {} : { mats }) }), th = world.th; scene.add(world.group); // scans are preloaded above (world.ready is already resolved)
   renderer.toneMappingExposure = th.expo;
   scene.fog = new THREE.FogExp2(th.fog, th.fogD);
   const envRT = makeEnv(renderer, world); scene.environment = vmScene.environment = envRT.texture; scene.environmentIntensity = th.env; vmScene.environmentIntensity = Math.max(.45, th.env);

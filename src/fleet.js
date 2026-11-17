@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { CLASSES, SHIP_TYPES, DMG } from './fleet-data.js';
 import { textSlider, bindTextSlider } from './text-scale.js';
+import { showLoading, paint } from './loading.js';
 import { FACTION, makeMats, buildShip, buildArcs, buildWorld, FX, Post, Sfx, disposeAll } from './fleet-gfx.js';
 
 export { SHIP_TYPES };
@@ -29,6 +30,7 @@ const BARK = {
 };
 
 export async function start(root, opts = {}) {
+  showLoading(root, 'Fleet Command')(1); await paint(); // textures and meshes are built synchronously (seconds on slow machines): paint the panel first
   return new Promise((resolve, reject) => { try { runBattle(root, opts, resolve); } catch (e) { root.replaceChildren(); reject(e); } });
 }
 
