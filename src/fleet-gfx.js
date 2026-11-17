@@ -9,6 +9,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { NOISE, makePlanet } from './planet-gfx.js';
 import { mkNoise, normalFromHeight, makeShipMats, buildShip as buildShipModel, buildArcs, turretGeometry, disposeShips } from './fleet-ships.js';
 
 export { buildArcs };
@@ -85,14 +86,6 @@ export function buildShip(id, team, c, mats) {
 }
 
 // ---------- backdrop ----------
-const NOISE = `float hash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
-  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
-float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++){ s += a * noise(p); p = p * 2.03 + 11.3; a *= .5; } return s; }`;
-const BAKE_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
-const BAKE_DIR = `vec3 dirOf(vec2 uv){ float lon = uv.x * 6.2831853, lat = (uv.y - .5) * 3.14159265; return vec3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon)); }`;
-
 function rockGeometry(detail, seed) {
   const N = mkNoise(seed), g = mergeVertices(new THREE.IcosahedronGeometry(1, detail)), p = g.attributes.position, v = new THREE.Vector3();
   const craters = Array.from({ length: 12 }, () => ({ c: new THREE.Vector3().randomDirection(), r: 0.18 + N.r() * 0.4, d: 0.05 + N.r() * 0.09 }));
@@ -173,76 +166,9 @@ export function buildWorld(renderer, scene, mats, asteroids, nebulae, hi, kind =
   const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: mats.gt, color: new THREE.Color(5, 4.6, 3.8), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
   glare.position.copy(SUN).multiplyScalar(9000); glare.scale.setScalar(2600); scene.add(glare);
 
-  // --- planet: surface + cloud/city maps baked once, cheap textured shader at runtime ---
-  const pw = hi ? 2048 : 1024, rtOpt = { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, depthBuffer: false };
-  const tA = new THREE.WebGLRenderTarget(pw, pw / 2, rtOpt), tB = new THREE.WebGLRenderTarget(pw, pw / 2, rtOpt);
-  tA.texture.anisotropy = tB.texture.anisotropy = aniso;
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null), bakeCam = new THREE.Camera();
-  const bake = (target, body) => {
-    quad.material = new THREE.ShaderMaterial({ vertexShader: BAKE_VERT, fragmentShader: `varying vec2 vUv; ${NOISE} ${BAKE_DIR} void main(){ vec3 p = dirOf(vUv); ${body} }`, depthTest: false });
-    renderer.setRenderTarget(target); renderer.render(quad, bakeCam); renderer.setRenderTarget(null); quad.material.dispose();
-  };
-  const HEIGHT = `float h = fbm(p * 1.9 + fbm(p * 3.7) * .7); float ice = smoothstep(.80, .9, abs(p.y) + (fbm(p * 9.) - .5) * .22);`;
-  const A_EARTH = `${HEIGHT}
-    float land = smoothstep(.505, .525, h);
-    vec3 sea = mix(vec3(.004, .020, .060), vec3(.012, .085, .13), smoothstep(.40, .505, h));
-    float dry = smoothstep(.35, .7, fbm(p * 4.2 + 3.) + (.5 - abs(p.y)) * .35);
-    vec3 gnd = mix(vec3(.045, .085, .030), vec3(.30, .22, .12), dry);
-    gnd = mix(gnd, vec3(.20, .17, .15), smoothstep(.62, .75, h)) * (.7 + .6 * fbm(p * 22.));
-    vec3 col = mix(sea, gnd, land); col = mix(col, vec3(.82, .86, .9), ice);
-    gl_FragColor = vec4(col, max(land, ice));`;
-  const A_DESERT = `${HEIGHT}
-    float land = smoothstep(.40, .43, h);
-    vec3 sand = mix(vec3(.36, .13, .06), vec3(.62, .30, .13), fbm(p * 5.)) * (.7 + .6 * fbm(p * 24.));
-    sand = mix(sand, vec3(.20, .08, .05), smoothstep(.6, .72, h));
-    vec3 col = mix(vec3(.10, .035, .025), sand, land); col = mix(col, vec3(.8, .62, .55), ice * .6);
-    gl_FragColor = vec4(col, land * .6);`;
-  const A_ICE = `${HEIGHT}
-    float cr = smoothstep(.55, .75, fbm(p * 14.)) * .35 + fbm(p * 40.) * .15;
-    vec3 col = mix(vec3(.55, .62, .70), vec3(.88, .92, .95), fbm(p * 6.)) * (.8 - cr * .8) + vec3(.05, .09, .14) * smoothstep(.5, .6, fbm(p * 3. + 8.)) * .5;
-    gl_FragColor = vec4(col, 0.);`;
-  bake(tA, [A_EARTH, A_DESERT, A_ICE][kind]);
-  bake(tB, `${HEIGHT}
-    vec3 q = p * vec3(1., 1.8, 1.);
-    float c = fbm(q * 2.6 + vec3(fbm(q * 3.4 + 4.), fbm(q * 3.4 + 9.), 0.) * 1.5);
-    float cl = smoothstep(.47, .72, c) * (.55 + .6 * fbm(p * 17.)) + smoothstep(.6, .8, fbm(q * 7. + 20.)) * .35;
-    float land = smoothstep(.505, .525, h);
-    float city = land * (1. - ice) * smoothstep(.56, .7, fbm(p * 7. + 31.)) * smoothstep(.6, .78, fbm(p * 70.)) * step(h, .64);
-    gl_FragColor = vec4(clamp(cl * ${['1.', '.25', '0.'][kind]}, 0., 1.), city * ${['1.', '.12', '0.'][kind]}, h, 1.);`);
-  quad.geometry.dispose();
-  const planetU = { tA: { value: tA.texture }, tB: { value: tB.texture }, uSun: { value: SUN }, uSunO: { value: new THREE.Vector3() }, uT: { value: 0 }, uAtm: { value: new THREE.Vector3(...[[.26, .5, 1.], [.9, .45, .22], [.5, .6, .75]][kind]) }, uRim: { value: [.85, .6, .08][kind] } };
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.ShaderMaterial({
-    uniforms: planetU,
-    vertexShader: `varying vec3 vP, vN, vW; varying vec2 vUv; void main(){ vUv = uv; vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform sampler2D tA, tB; uniform vec3 uSun, uSunO, uAtm; uniform float uT, uRim; varying vec3 vP, vN, vW; varying vec2 vUv;
-      void main(){ vec3 p = normalize(vP), n = normalize(vN), v = normalize(cameraPosition - vW);
-        vec4 s = texture2D(tA, vUv);
-        vec2 cuv = vUv + vec2(uT, 0.);
-        vec3 tu = normalize(cross(vec3(0., 1., 0.), p)), tv = cross(p, tu);
-        vec2 off = vec2(-dot(uSunO, tu), dot(uSunO, tv)) * .0035;
-        float cl = texture2D(tB, cuv).r, sh = texture2D(tB, cuv + off).r, city = texture2D(tB, vUv).g;
-        float ndl = dot(n, uSun), day = smoothstep(-.08, .32, ndl), ndv = max(dot(n, v), 0.);
-        vec3 col = s.rgb * (1. - sh * .6) * 1.5;
-        float spec = pow(max(dot(reflect(-uSun, n), v), 0.), 70.) * (1. - s.a) * (1. - cl);
-        col = (col + spec * vec3(1., .88, .7) * .9) * day;
-        col = mix(col, vec3(.86, .88, .9) * (day * .95 + .004) * (1. - sh * .25), cl);
-        col += vec3(1., .66, .3) * city * (1. - day) * (1. - cl * .85) * 2.4;
-        vec3 atm = mix(vec3(1., .42, .16), uAtm, smoothstep(-.02, .4, ndl));
-        float rim = pow(1. - ndv, 2.6);
-        col = mix(col, atm * (day * .9 + .02), rim * uRim) + uAtm * .07 * day * uRim;
-        gl_FragColor = vec4(col * .55, 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  }));
+  // --- planet: shared procedural planet (src/planet-gfx.js) ---
+  const pl = makePlanet(renderer, kind, { sun: SUN, hi }), { planet, halo } = pl;
   planet.scale.setScalar(PLANET_R); planet.position.copy(PLANET_POS); planet.rotation.set(0.5, 1.2, 0.3); scene.add(planet);
-  const halo = new THREE.Mesh(planet.geometry, new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: SUN }, uAtm: { value: planetU.uAtm.value }, uRim: planetU.uRim }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `varying vec3 vN, vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform vec3 uSun, uAtm; uniform float uRim; varying vec3 vN, vW; void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
-      float a = pow(smoothstep(0., -.24, dot(n, v)), 2.2), day = smoothstep(-.25, .3, dot(n, uSun));
-      gl_FragColor = vec4(mix(vec3(1., .45, .2), uAtm, smoothstep(-.1, .3, dot(n, uSun))), a * day * .45 * uRim); }`,
-  }));
   halo.scale.setScalar(PLANET_R * 1.03); halo.position.copy(PLANET_POS); scene.add(halo);
 
   // --- lights: hard sun (one shadow map following the camera focus), faint cool fill, planet bounce ---
@@ -279,7 +205,6 @@ export function buildWorld(renderer, scene, mats, asteroids, nebulae, hi, kind =
   });
 
   let shadowSize = 0, t = 0;
-  const inv = new THREE.Matrix4();
   return {
     planet, sun,
     setShadows(size) { // 0 disables; changing size reallocates the single shadow map
@@ -290,15 +215,14 @@ export function buildWorld(renderer, scene, mats, asteroids, nebulae, hi, kind =
     },
     setPixelRatio(pr) { starMat.uniforms.uPx.value = Math.max(1, pr * 1.15); },
     update(dt, cx, cz, d) {
-      t += dt; planet.rotation.y += dt * 0.002; planetU.uT.value = t * 0.0004;
-      planet.updateMatrixWorld(); planetU.uSunO.value.copy(SUN).transformDirection(inv.copy(planet.matrixWorld).invert());
+      t += dt; planet.rotation.y += dt * 0.002; pl.update(t);
       // shadow frustum hugs the camera focus; quantised so the map doesn't swim
       const h = 110 * Math.pow(1.3, Math.ceil(Math.log(Math.max(1, d * 0.8 / 110)) / Math.log(1.3))), q = h / 64;
       const tx = Math.round(cx / q) * q, tz = Math.round(cz / q) * q, c = sun.shadow.camera;
       sun.target.position.set(tx, 0, tz); sun.position.set(tx, 0, tz).addScaledVector(SUN, 1500);
       if (c.right !== h) { c.left = c.bottom = -h; c.right = c.top = h; c.near = 600; c.far = 2400; c.updateProjectionMatrix(); }
     },
-    dispose() { rt.dispose(); envRT.dispose(); tA.dispose(); tB.dispose(); if (sun.shadow.map) sun.shadow.map.dispose(); },
+    dispose() { rt.dispose(); envRT.dispose(); pl.dispose(); if (sun.shadow.map) sun.shadow.map.dispose(); },
   };
 }
 

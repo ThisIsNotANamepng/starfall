@@ -12,6 +12,7 @@ f.onload=async()=>{const w=f.contentWindow,d=f.contentDocument;
     console.log('click',label,!!b,b&&b.disabled);
     if(!b||b.disabled){console.log('PAGEERR','Menu option unavailable:',label);return}
     b.click();await sleep(1500)}
+  if(q.has('esc')){w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'Escape'}));await sleep(2500);console.log('ESC pview',d.querySelectorAll('.pview').length,'canvases',d.querySelectorAll('#menu canvas').length)} // planet view: Esc swoops out and disposes
   for(let i=+(q.get('space')||0);i--;){w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'Space'}));await sleep(150)} // advance story-scene lines
   if(q.has('range')){const r=d.querySelector('input[type=range]');r.value=q.get('range');r.dispatchEvent(new Event('input'));r.dispatchEvent(new Event('change'));await sleep(300);console.log('UI',getComputedStyle(d.documentElement).getPropertyValue('--ui'));for(const label of (q.get('then')||'').split(',').filter(Boolean)){const b=[...d.querySelectorAll('#menu button')].find(b=>b.textContent.includes(label));b&&b.click();await sleep(1500)}}
   if(q.has('scalecheck')){
@@ -57,6 +58,6 @@ f.onload=async()=>{const w=f.contentWindow,d=f.contentDocument;
       if(d.querySelectorAll('input[data-side=player]').length!==SHIP_TYPES.length)console.log('PAGEERR','Missing fleet classes');
     }
   }
-  console.log('MENU',d.getElementById('menu').style.display||'shown','buttons',[...d.querySelectorAll('#menu button')].map(b=>b.firstChild.textContent).join('|').slice(0,300),'gameKids',d.getElementById('game').children.length,'err',d.getElementById('err')?.textContent.slice(0,300)||'none');
+  console.log('MENU',d.getElementById('menu').style.display||'shown','buttons',[...d.querySelectorAll('#menu button')].map(b=>b.firstChild.textContent).join('|').slice(0,300),'gameKids',d.getElementById('game').children.length,'menuCanvases',d.querySelectorAll('#menu canvas').length,'err',d.getElementById('err')?.textContent.slice(0,300)||'none');
 };
 </script>

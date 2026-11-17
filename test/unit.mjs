@@ -9,7 +9,9 @@ import { portrait } from '../src/portraits.js';
 import { loadHumans } from '../src/fps-humans.js';
 import fs from 'node:fs';
 import { THEME_MATS, MATERIALS } from '../src/fps-materials.js';
-import { SYSTEMS, EARTH } from '../src/campaign-map.js';
+import { SYSTEMS } from '../src/campaign-map.js';
+import { VIEWS } from '../src/campaign-planet.js';
+import { PLANETS } from '../src/planet-gfx.js';
 import { THEMES } from '../src/fps-world.js';
 
 const L = levels();
@@ -53,8 +55,14 @@ for (const [t, s] of Object.entries(THEME_MATS)) for (const k of ['wall', 'floor
 for (const e of Object.values(MATERIALS)) for (const f of Object.values(e.files)) assert.ok(fs.existsSync(new URL(`../assets/materials/${e.dir}/${f}`, import.meta.url)), `missing assets/materials/${e.dir}/${f}`);
 console.log('unit ok', JSON.stringify(L));
 
-// Campaign map: every mission sits on exactly one map node
-assert.deepEqual([...EARTH.flatMap(e => e.m), ...SYSTEMS.slice(1).flatMap(s => s.m)].sort((a, b) => a - b), CAMPAIGN.map((_, i) => i), 'campaign map must place each mission once');
+// Campaign map: every mission sits on exactly one star-map node, and in that system's planet view on exactly one site
+assert.deepEqual(SYSTEMS.flatMap(s => s.m).sort((a, b) => a - b), CAMPAIGN.map((_, i) => i), 'campaign map must place each mission once');
+for (const s of SYSTEMS) {
+  const v = VIEWS[s.name]; assert.ok(v, `no planet view for ${s.name}`);
+  assert.deepEqual(v.sites.flatMap(x => x.m).sort((a, b) => a - b), [...s.m].sort((a, b) => a - b), `planet view sites of ${s.name} must hold exactly its missions`);
+  for (const x of v.sites) { assert.ok(v.bodies[x.b], `${x.n}: bad body`); assert.ok(!!x.ll !== !!x.o, `${x.n}: surface (ll) or orbit (o), not both`); }
+  for (const b of v.bodies) assert.ok(PLANETS[b.k], `${s.name}: unknown planet kind ${b.k}`);
+}
 
 // Net codes (src/net.js): round trip, whitespace tolerance, and clear errors for bad / wrong-kind / damaged codes
 { const { encodeCode, decodeCode } = await import('../src/net.js');
