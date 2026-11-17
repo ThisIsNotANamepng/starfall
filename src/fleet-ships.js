@@ -108,7 +108,7 @@ function hullTextures(team, S, aniso) {
 
 // ---------- geometry kit ----------
 let G = null;
-function kit() {
+export function kit() {
   if (G) return G;
   const hullPts = [[-1, 0], [-0.985, 0.16], [-0.93, 0.28], [-0.7, 0.42], [-0.3, 0.49], [0.05, 0.5], [0.4, 0.44], [0.7, 0.3], [0.9, 0.14], [0.98, 0.05], [1, 0]].map(([x, r]) => new THREE.Vector2(r, x));
   G = {
@@ -135,8 +135,8 @@ function kit() {
 }
 
 const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
-const WHITE = [1, 1, 1];
-class Builder {
+export const WHITE = [1, 1, 1];
+export class Builder {
   constructor() { this.body = []; this.glow = []; this.eng = []; }
   put(list, geo, p, s, c, r) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -152,7 +152,7 @@ class Builder {
 }
 
 /** Box-projected UVs so plating/window texel density is uniform over every part (1 tile = 32 units). */
-function triplanar(g) {
+export function triplanar(g) {
   const p = g.attributes.position, n = p.count, uv = new Float32Array(n * 2), k = 1 / 32;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   for (let i = 0; i < n; i += 3) {
@@ -168,7 +168,7 @@ function triplanar(g) {
 }
 
 // ---------- UEN (team 0): navy hulls with gold trim, gold-white drive pods ----------
-const C_AC = [1.5, 1.45, 1.3], C_DK = [0.3, 0.31, 0.34], C_GL = [1.7, 1.4, 0.7], C_WIN = [2.2, 2.0, 1.5];
+export const C_AC = [1.5, 1.45, 1.3], C_DK = [0.3, 0.31, 0.34], C_GL = [1.7, 1.4, 0.7], C_WIN = [2.2, 2.0, 1.5];
 function concord(id, b) {
   const g = kit();
   const H = (p, s, c) => b.add(g.hull, p, s, c);
@@ -322,7 +322,7 @@ const VX = {
     b.add(g.rbox, [30.5, 0, 0], [2.4, T * 1.2, 8], V_DK);
   },
 };
-const V_AC = [1.7, 0.5, 0.4], V_DK = [0.55, 0.52, 0.54], V_GL = [3.2, 0.7, 0.18], V_WIN = [3, 1.1, 0.3];
+export const V_AC = [1.7, 0.5, 0.4], V_DK = [0.55, 0.52, 0.54], V_GL = [3.2, 0.7, 0.18], V_WIN = [3, 1.1, 0.3];
 function plateGeo(pts, t, k) {
   const full = pts.concat(pts.slice().reverse().filter(q => q[1] !== 0).map(q => [q[0], -q[1]]));
   const sh = new THREE.Shape(full.map(q => new THREE.Vector2(q[0] * k, q[1] * k)));
@@ -362,16 +362,17 @@ function vharek(id, b) {
 // ---------- assembly ----------
 const cache = new Map();
 const DOWN = new THREE.Vector3(0, -1, 0);
-function shipGeometry(id, team, c) {
+/** custom = (builder) => void replaces the class model (stations etc.); c only needs .weapons then. */
+export function shipGeometry(id, team, c, custom) {
   const key = id + team; if (cache.has(key)) return cache.get(key);
   const g = kit(), b = new Builder(), N = mkNoise(id.length * 31 + team * 7 + 5), R = N.r;
-  (team ? vharek : concord)(id, b);
+  if (custom) custom(b); else (team ? vharek : concord)(id, b);
   const base = mergeGeometries(b.body); b.body.forEach(x => x.dispose());
   base.computeBoundingBox(); base.computeBoundingSphere();
   const probe = new THREE.Mesh(base, new THREE.MeshBasicMaterial()), rc = new THREE.Raycaster(), bb = base.boundingBox, o = new THREE.Vector3();
   const top = (x, z) => { rc.set(o.set(x, 300, z), DOWN); const h = rc.intersectObject(probe, false)[0]; return h && h.face.normal.y > 0.5 ? h.point.y : null; };
   // greebles: small fixed-size machinery so bigger hulls read as bigger
-  const gb = new Builder(), dk = team ? V_DK : C_DK, count = Math.round((bb.max.x - bb.min.x) * (team ? 2.4 : 1.1));
+  const gb = new Builder(), dk = team ? V_DK : C_DK, count = Math.round((bb.max.x - bb.min.x) * (team ? 2.4 : 1.1) * (c.greebles ?? 1));
   for (let i = 0; i < count; i++) {
     const x = bb.min.x * 0.82 + R() * (bb.max.x * 0.78 - bb.min.x * 0.82), z = R() * bb.max.z * 0.88, y = top(x, z), t = R();
     if (y === null) continue;
@@ -395,9 +396,11 @@ function shipGeometry(id, team, c) {
   cache.set(key, out); return out;
 }
 
-export function makeShipMats(hi, aniso) {
-  const S = hi ? 1024 : 512;
+/** hi: true = 1024 px hull tiles, false = 512, or an exact size; teams = which factions to generate (the other slot stays null). */
+export function makeShipMats(hi, aniso, teams = [0, 1]) {
+  const S = typeof hi === 'number' ? hi : hi ? 1024 : 512;
   const f = [0, 1].map(team => {
+    if (!teams.includes(team)) return null;
     const t = hullTextures(team, S, aniso);
     return {
       body: new THREE.MeshStandardMaterial({
