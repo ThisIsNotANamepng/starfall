@@ -22,7 +22,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
    - **4c-2 DONE** (host-authoritative friend ammo: per-friend `am` message, real per-friend grenades, friends take ammo pickups once; COOP PASS campaign/3-friend/skirmish, MENUCOOP PASS, M1 single-player won).
    - 4d: Fleet multiplayer (each player commands a side or shares one).
    - 4e: static hosting — build ready (`npm run site` → `site/`, Deploy recipe in CLAUDE.md). **There is no git remote: ask the user before creating a repo or pushing.**
-2. **Playtest notes (user, 2026-11-17, first few campaign missions)**, ordered easiest → hardest to implement. Coordinator's findings from the code are in brackets.
+2. **Playtest notes (user, 2026-11-17, first few campaign missions)**. The user wants these started now, in parallel with multiplayer. Ordered easiest → hardest to implement. Coordinator's findings from the code are in brackets.
    1. **Enemy drops ~25 %**: enemies drop ammo/health only sometimes, not on every kill (death drop in `fps.js`).
    2. **Fire while sprinting**: shooting must not require stopping/aiming. [`updateWeapon(a, dt, mouse0 && !sprint, …)` in `fps.js` blocks fire while sprinting; make fire cancel the sprint (or hip-fire while running).]
    3. **Allies keep up**: team-0 NPCs move as fast as the player (walk 5, sprint 7.6 m/s); bots use `K.speed`; let followers sprint when they fall behind.
@@ -48,7 +48,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
    19. **Living backgrounds + real environment detail**:
        - Background activity in space and planet missions: ships dogfighting, traffic, distant battles.
        - Real set dressing instead of only walls/doors/crates: consoles, lockers, pipes, cable trays, bunks, galleys, med bays, signage, wear.
-       - The user likes the current space background and wall look. **The user asked for options/questions on this one** (see the question asked 2026-11-17).
+       - The user likes the current space background and wall look. Decisions (user, 2026-11-17): **backgrounds = calm ambient traffic (patrol craft, shuttles, distant ships) + scripted story set-pieces** (not a constant battle); **interior detail = procedural room-type prop kits** (bridge, armory, med bay, galley, quarters, engineering, signage, wear) placed by each room's story role. No new CC0 prop packs.
    20. **Campaign ≥ 3× longer with checkpoints**: triple each mission's length with a well-constructed story, and add natural checkpoints (stage boundaries / key rooms) so death respawns at the last checkpoint instead of failing the mission. Biggest job: layouts, stage scripts, story rewrite (`story/campaign.js`, `story/STORY.md`), checkpoint save/restore of stage state, then a full regression of every mission.
 3. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles); optional: style the native checkboxes (Settings → Multiplayer, Skirmish → Infinite) to the mission-control look.
 
