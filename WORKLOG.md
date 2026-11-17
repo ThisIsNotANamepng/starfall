@@ -1,31 +1,32 @@
-# Saltline continuation journal
+# Saltline / Starfall Concord — work journal
 
-Updated 2026-11-17. Working branch: `codex/resume-campaign-fleet`.
+Read this together with `CLAUDE.md` (the codebase guide). This file is the running "where are we, what's next" log for whoever (human, Claude, Codex) picks the work up. Newest entry first; keep it short.
 
-## Recovered stopping point
+## 2026-11-17 08:30 — coordinator (Claude Opus 5.5)
 
-Claude session `77534afc-df3a-49f6-b520-fb78866041a9` exhausted its limit at 00:23 Chicago time. Its transcripts are in `/home/jack/.claude-work/projects/-home-jack-code-vibe-gaming-saltline/`, not the ordinary `.claude` directory. Readable context and tool-action extracts are in `/tmp/saltline-handoff/{coordinator,engine,levels,fleet}.md` and corresponding `*-actions.md` files.
+**Branch:** `codex/resume-campaign-fleet` (not yet merged to `main`). `main` = last verified state (`c35ed5c`).
 
-Already committed: story/arsenal design (`975d1f0`), fleet graphics/orbit camera (`c3d0452`), FPS graphics (`25b9050`), story codex integration (`ab5e596`), guide (`c35ed5c`).
+**What happened overnight**
+- 00:23 the Claude session and its three subagents (FPS engine, levels, fleet) hit the 5-hour usage limit mid-task.
+- A Codex agent then reconstructed context (transcript extracts in `/tmp/saltline-handoff/`, may be cleared on reboot) and started three GPT coding agents. They wrote: `src/fps-layouts.js` (room-based layouts for 24 missions), switched `src/lore.js` + `src/fps-levels.js` to the 24-mission `story/campaign.js`, started `src/fps-arsenal.js` (weapon/enemy adapter), extended fleet modules. Nothing was committed and nothing was verified by them.
+- 08:25 I committed that tree as WIP snapshot `1dca410`. Checked: all `src/*.js` pass `node --check`; menu lists 24 missions in 5 acts; Fleet launches with `err none`; mission 1 autoplay starts and fights. Known broken: `selfCheck()` still asserts 12 missions; new stage mechanics / enemies / weapons / themes not implemented or only partly.
 
-Uncommitted at takeover: four fleet modules, `test/fleet.html`, `test/balance.sh`, and `src/fps-arsenal.js`. Preserve and complete this work. The fleet agent's last six Officer battles returned four wins/two losses. The engine agent had just created the arsenal adapter; the level agent had only read the code. The playable campaign still had 12 missions.
+**Running now (Sonnet 5.5 agents, per user request to use smaller agents where effective) — strict file ownership, agents do not commit:**
+| Agent | Owns | Task |
+|---|---|---|
+| engine | `src/fps.js`, `src/fps-arsenal.js`, `test/fps*` | full stage vocabulary (defend, alarm, air, carry, escort, free, boss kind/phases, spawnAt), 6 new enemy behaviours, 12 weapons + 3 grenades, damage rules, 12-slot HUD |
+| visuals | `src/fps-world.js`, `fps-models.js`, `fps-fx.js`, `fps-audio.js`, `fps-post.js`, `test/vis*` | themes ice/hull/ringhold/ashfall, models for sniper/bulwark/saboteur/walker/breacher/mite + props (air, guard, limpet, grenades, smoke), 7 new viewmodels, sounds |
+| levels | `src/fps-levels.js`, `src/fps-layouts*.js`, `src/lore.js` (ACTS/MISSIONS), `test/levels*` | finish/validate 24 distinct larger layouts, extend `selfCheck`, 6 skirmish maps, autoplay each mission |
+| fleet | `src/fleet*.js`, `test/fleet*`, `test/balance.sh` | finish 4 new classes/side, armor, rail/missile/flak/mine/ew/boarding, abilities, AI, balance, screenshots |
 
-## Active ownership
+**Interfaces between them:** props `{kind,x,y,tag?,name?}` with kinds `air`, `guard`, named `at` targets; optional `stage.spawnAt`; enemy ids `sniper bulwark saboteur walker breacher mite`; engine falls back to existing models/viewmodels when the visuals agent hasn't delivered one; unknown theme → `concord`.
 
-Three GPT-6.1 Sol coding agents resume the recovered assignments:
+**Next steps for the coordinator (in order)**
+1. As each agent reports: review its diff, re-run its checks myself (syntax, `selfCheck`, menu smoke test, a couple of autoplay runs, read screenshots), commit its files on the branch.
+2. After engine + visuals + levels all land: full integration pass — autoplay all 24 missions + 6 skirmish maps with `god`, fix cross-agent mismatches (dispatch small Sonnet fix agents per file owner).
+3. Update `CLAUDE.md` (FPS internals: new stage fields, enemy ids, weapons, themes, files; fleet section; roadmap/status), then merge the branch to `main`.
+4. Ask the user to playtest: real-GPU fps per quality level, feel, balance, mission length (target 12–20 min).
 
-- `engine`: FPS engine, arsenal adapter, world/models/effects/audio/post, `test/fps*`, feature checks. Implement the full story stage vocabulary, six new enemy types, twelve player weapons and three grenades, four themes.
-- `levels`: `fps-levels.js`, new layout/mission files, `lore.js` campaign exports, `test/levels*`. Implement 24 distinct larger layouts and three additional skirmish maps; preserve story scripts and validate every placement/objective.
-- `fleet`: `fleet*.js`, fleet harness and balance scripts. Review existing additions, finish weapon/ability behavior, balance and browser verification.
-- Coordinator: menu integration, independent review/checks, `CLAUDE.md`, this journal, final commits. Agents do not commit or edit shared documentation.
+**Open questions for the user:** rename the "Reaver" cruiser class (shares a name with a *Firefly* faction)?
 
-## Integration contracts and checks
-
-Stage props are `{kind,x,y,tag?,name?}`: `air` refill stations, `guard` defend objectives, and named reach destinations. Coordinate any stage-local spawn/placement fields between engine and levels. Enemy IDs are `sniper`, `bulwark`, `saboteur`, `walker`, `breacher`, `mite`; themes `ice`, `hull`, `ringhold`, `ashfall`. Preserve CODEX exports while switching campaign exports to story data. No new runtime dependencies or asset files.
-
-Before completion: syntax-check sources; run layout and engine/fleet feature checks; exercise real menu launches and all campaign missions/skirmish maps; verify cleanup; inspect screenshots of additions; update guide and record actual results here. Existing server on 8124 is running; network sandbox prevents reaching it without escalation. Chromium is also installed outside snap at `/home/jack/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`; prefer unique screenshot/log/profile paths for concurrent tests.
-
-## Current verification
-
-- Takeover syntax check: all existing `src/*.js` passed.
-- No new campaign or fleet completion claim yet. Live GPU performance, audio, pointer-lock feel and human difficulty balance require a human playthrough.
+**Testing notes:** static server on port 8124 (project root) must stay up; snap chromium only writes under `~/snap/chromium/common`; the 24-mission levels are large, so autoplay runs need `ts=40`, small windows, and stderr saved to a log (piping through `tail` lost output when the run was killed by `timeout`). A non-snap chromium also exists at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`.
