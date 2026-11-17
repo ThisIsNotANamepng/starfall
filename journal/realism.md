@@ -19,7 +19,7 @@
 ## Streams
 | Stream | Agent | Owns | Status |
 |---|---|---|---|
-| materials | Sonnet | `assets/materials/**`, `assets/LICENSE.md` (append), `src/fps-materials.js`, `test/materials.html` (new) | started |
+| materials | Sonnet | `assets/materials/**`, `assets/LICENSE.md` (append), `src/fps-materials.js`, `test/materials.html` (new) | **DONE** `d80ba06` `eaf0ce4`, reviewed |
 | world-realism | Sonnet | `src/fps-world.js`, `test/vis.html`, `src/fps-post.js` | started |
 
 ## Queued for AFTER this pass (user, 2026-11-17 — do not start before realism is merged)
@@ -28,5 +28,6 @@
 3. Text-size slider: rescales the menu live while dragging, so it jumps/flickers and can't be set (fix: apply on release / keep the slider unscaled). Also add text size to the in-game pause menu (FPS and fleet).
 
 ## Log (coordinator; newest first)
+- 16:05 — materials DONE: 25 ambientCG 1K sets (24 MB, jpg only), all 16 themes mapped. Coordinator review: ambientCG licence page re-checked (CC0 1.0), sha256 of 2 files match LICENSE.md, previews of lattice + maw read (load ok; Metal027 crates render black without env map). Added unit checks (theme→ids→files) to test/unit.mjs. Forwarded tint + black-metal notes to world-realism (still running).
 - 2026-11-17 15:45 — 2 Sonnet agents running (materials, world-realism). Shared brief = Earth-rewrite brief with: branch realism, assets CC0 under assets/ only, headless ONE at a time with `nice -n 10`. If this session dies: check each agent journal status line + `git log realism`; relaunch unfinished stream with the task text in this file's Streams table.
 - 2026-11-17 15:40 — branch + interface stub (`e609603`) + this journal.
