@@ -5,7 +5,7 @@
 S=$HOME/snap/chromium/common; name=$1; log=$S/$name.log
 timeout ${5:-600} "${CHROMIUM:-chromium}" --headless --no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader \
   --window-size=${4:-960,540} --virtual-time-budget=${3:-8000} --enable-logging=stderr --v=0 --screenshot="$S/$name.png" \
-  "http://localhost:8124/test/$2" > "$log" 2>&1
+  "http://localhost:${PORT:-8124}/test/$2" > "$log" 2>&1
 grep -a CONSOLE "$log" | grep -av AudioContext | sed 's/", source.*//; s/^.*CONSOLE:[0-9]*\] "//'
 [ -f "$S/$name.png" ] && mv "$S/$name.png" "$(dirname "$0")/shots/$name.png"
 true
