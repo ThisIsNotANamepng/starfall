@@ -36,9 +36,10 @@ export function campaignMap(p, { C, unlocked, go }) {
     const sub = s.sub || (s.m.length > 1 ? `${n}/${s.m.length} cleared` : esc(C[s.m[0]].name));
     return `<button class="node ${st} ${s.l ? 'left' : ''} ${cls}" data-m="${s.m}" style="${pos(s)}" ${s.m.length === 1 && s.m[0] > unlocked ? 'disabled' : ''}><span>${esc(s.name)}<small>${sub}</small></span></button>`;
   };
+  p.insertAdjacentHTML('beforeend', `<svg class=bg viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden=true>${stars(240)}</svg>`);
   const root = p.appendChild(Object.assign(document.createElement('div'), { className: 'cmap', innerHTML: `
-<div class="layer stars"><svg viewBox="0 0 1000 560" preserveAspectRatio=none aria-hidden=true>${stars(170)}${[...routes.values()].map(line).join('')}</svg>${SYSTEMS.map(s => node(s, s.sol ? 'sol' : '')).join('')}</div>
-<div class="layer earth"><svg viewBox="0 0 1000 560" preserveAspectRatio=none aria-hidden=true fill=none stroke=#fff>${stars(50)}
+<div class="layer stars"><svg viewBox="0 0 1000 560" preserveAspectRatio=none aria-hidden=true>${[...routes.values()].map(line).join('')}</svg>${SYSTEMS.map(s => node(s, s.sol ? 'sol' : '')).join('')}</div>
+<div class="layer earth"><svg viewBox="0 0 1000 560" preserveAspectRatio=none aria-hidden=true fill=none stroke=#fff>
 <circle cx=330 cy=300 r=190 fill=#050505 stroke-opacity=.3 /><ellipse cx=330 cy=300 rx=190 ry=60 stroke-opacity=.1 /><ellipse cx=330 cy=300 rx=70 ry=190 stroke-opacity=.1 /><ellipse cx=330 cy=300 rx=190 ry=150 stroke-opacity=.06 />
 <circle cx=330 cy=300 r=487 stroke-opacity=.1 stroke-dasharray="3 7" /><circle cx=800 cy=170 r=34 fill=#0b0b0b stroke-opacity=.3 /><line x1=196 y1=434 x2=130 y2=500 stroke-opacity=.5 /></svg>
 <button class=zback>← Star map<small>Sol system · Earth &amp; Luna</small></button>${EARTH.map(e => node(e)).join('')}</div>
