@@ -139,7 +139,7 @@ export function planetView(host, { sys, C, unlocked, go, onClose }) {
     cam.aspect = w / h; if (w / h > 1.3) cam.setViewOffset(w, h, w * .07, 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix();
   };
   size(); addEventListener('resize', size);
-  const pointer = e => { if (e.type === 'pointerdown') drag = [e.clientX, e.clientY]; else if (e.type === 'pointermove' && drag && e.buttons) { user.az = Math.max(-1.1, Math.min(1.1, user.az - (e.clientX - drag[0]) * .005)); user.el = Math.max(-.2, Math.min(.5, user.el + (e.clientY - drag[1]) * .004)); drag = [e.clientX, e.clientY]; } else drag = null; };
+  const pointer = e => { if (e.type === 'pointerdown') drag = [e.clientX, e.clientY]; else if (e.type === 'pointermove' && drag && e.buttons) { user.az = (user.az - (e.clientX - drag[0]) * .005) % (2 * Math.PI); user.el = Math.max(-.2, Math.min(.5, user.el + (e.clientY - drag[1]) * .004)); drag = [e.clientX, e.clientY]; } else drag = null; };
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointerleave']) renderer.domElement.addEventListener(t, pointer);
 
   function frame() { // own clock: rAF timestamps and performance.now() can disagree (virtual time), and the timer below also calls this
