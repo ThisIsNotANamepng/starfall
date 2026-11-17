@@ -123,7 +123,7 @@ export const CAMPAIGN_LAYOUT_DEFS = STORY.map((m, i) => {
       ...(stage.t === 'defend' ? { tag: `defend-${j}` } : {}) };
   });
   return { ...m, index: i, gen: `campaign-${i}`, size: spec.size, stages,
-    allies: m.allies.map(name => [name, name.includes('Torv') ? 'torv' : name.includes('Vrax') ? 'warden' : 'officer']),
+    allies: m.allies.map(name => [name, name.includes('Torv') ? 'torv' : name.includes('Vrax') ? 'warden' : /HOB|Frame/.test(name) ? 'frame' : 'officer']),
     weapons: i < 2 ? 2 : i < 4 ? 3 : i < 6 ? 4 : 5 };
 });
 

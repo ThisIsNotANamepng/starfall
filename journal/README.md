@@ -1,0 +1,46 @@
+# Journal — "Earth" rewrite (started 2026-11-17)
+
+**If you are a new session picking this up (e.g. after a usage-limit cut-off), read in this order:**
+1. `CLAUDE.md` — codebase guide (how to run, test, file layout, rules).
+2. `story/EARTH.md` — the design decisions for this rewrite (source of truth: names, settings, colours, robots).
+3. This file — who owns what and the status of each workstream.
+4. `journal/<workstream>.md` — each agent's own running log: what is done, what is in progress, what is next, decisions made.
+5. `git log --oneline earth` — what has actually been committed.
+
+## The user's request (verbatim intent)
+- Story stays largely the same **with its twist**, but good guys = **United Earth Navy**, bad guys = **alien invaders**.
+- UEN colours: **deep navy blue + royal gold**.
+- Human side mostly **humans** (currently all figures look like robots); some characters can be robots; **robots get different stats/abilities** from humans (table in `story/EARTH.md` §5).
+- **More detailed, realistic settings**: some in space (ships, stations), some on colonies, some **on Earth**.
+- A **free (CC0) 3D human model** is allowed (first asset file in the repo). **Photorealistic people: revisit later** (noted in `story/EARTH.md` §8 and `CLAUDE.md` roadmap).
+- Use Sonnet subagents, split the work as much as possible, **commit as you go**, keep this journal current.
+
+## Branch and git rules
+- All work on branch **`earth`** (branched from `main` at `39b2f79`). `main` = last verified state before the rewrite. Merge `earth` → `main` only after the integration pass (below).
+- Each agent commits **only its own paths** (`git add <paths>`; never `git add -A`, never `checkout/reset/stash/rebase/merge`). If git reports `index.lock`, wait a few seconds and retry. Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (coordinator) or `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` (Sonnet agents).
+- Test server: `python3 -m http.server 8124 --bind 127.0.0.1` from the project root. Reuse it if one is already listening; only kill a server you started, by PID (`ss -ltnp | grep 8124`).
+
+## Workstreams and file ownership (nobody edits another stream's files)
+| Stream | Agent | Owns | Task | Status |
+|---|---|---|---|---|
+| coordinator | Opus (main session) | `src/main.js`, `index.html`, `src/portraits.js`, `src/lore.js`, `src/fps-layouts.js` (ally mapping only), `CLAUDE.md`, `WORKLOG.md`, `journal/README.md`, `story/EARTH.md` | plan, hooks, menu text, review + test each stream, integration | in progress |
+| story-campaign | Sonnet | `story/STORY.md`, `story/campaign.js` | rewrite bible + 24 missions per EARTH.md | see journal/story-campaign.md |
+| story-scenes | Sonnet | `story/interludes.js` | rewrite CAST roles/factions, 23 scenes, CHOICE, ENDINGS per EARTH.md | see journal/story-scenes.md |
+| story-codex | Sonnet | `story/codex.js`, `story/codex-hardware.js`, `story/arsenal-data.js` (names/descriptions only — no stat changes), `story/arsenal.md` | rename/rewrite codex + hardware + ship/weapon names | see journal/story-codex.md |
+| world | Sonnet | `src/fps-world.js`, `test/vis.html` | new themes `earth`, `skyhook`, `luna`; UEN navy/gold ship interiors; realism/detail pass | see journal/world.md |
+| humans | Sonnet | `src/fps-humans.js`, `assets/` (new) | CC0 rigged glTF human, loader, per-faction recolour, animations, fallback | see journal/humans.md |
+| models | Sonnet | `src/fps-models.js` | procedural humans with faces (fallback), clearly-alien Vharek, `frame` robot, navy/gold, TEAM_COL gold | see journal/models.md |
+| robots | Sonnet | `src/fps.js`, `src/fps-arsenal.js`, `test/unit.mjs`, `test/fps-feature.html` | robot vs human rules, `frame` kind, HUD text Concord→UEN | see journal/robots.md |
+| fleet | Sonnet | `src/fleet.js`, `src/fleet-data.js`, `src/fleet-ships.js`, `src/fleet-gfx.js`, `test/fleet*` | navy/gold UEN hulls, UI text, Earth-side flavour | see journal/fleet.md |
+
+## Interfaces fixed by the coordinator before the agents started
+- `src/fps-humans.js` contract (header of that file): `loadHumans()` → `{ actor(kind, team, scale, name) → handle|null }`; handle has `update(dt, state)`; `fps.js start()` awaits it and passes it to `makeModels(humans)`; any failure falls back to procedural figures.
+- Engine kind **`frame`** = UEN Atlas robot ally. `src/fps-layouts.js` maps campaign allies whose name contains `HOB` or `Frame` to it. `robots` adds `KINDS.frame`; `models` adds its model; `humans` returns null for it.
+- CAST key **`'HOB'`** (faction `ai`) already exists in `story/interludes.js`.
+- Portrait uniforms for `concord`/`fleet` are already navy/gold (`src/portraits.js`).
+
+## Integration pass (coordinator, after streams land)
+`npm test`; menu paths CAMPAIGN / CODEX / SKIRMISH,DEPLOY / FLEET,ENGAGE; autoplay all 24 missions (+ finale variant) and 6 skirmish maps with `god` (`test/fps.html?levels=…&ts=60&q=low`, ≤4 parallel); fleet `test/fleet.html?auto…` and `fleet-systems.html`; screenshots of each new theme and of humans/aliens/frames; then update `CLAUDE.md`, merge `earth` → `main`.
+
+## Log (coordinator; newest first)
+- 2026-11-17 — branch `earth` created; engine hook for glTF humans (`fps.js` start/animate, `fps-models.js` makeModels(humans)); stub `src/fps-humans.js`; `story/EARTH.md`; HOB cast entry; navy/gold portraits; `frame` ally mapping. Spawning 8 Sonnet agents.

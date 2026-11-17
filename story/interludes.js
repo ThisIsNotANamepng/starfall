@@ -25,6 +25,7 @@ export const CAST = {
     look: { tone: 4, hair: 'shaved', grey: false, beard: true, scar: true, glasses: false, build: 'broad' } },
   [I]: { name: 'Ens. Dario Ilyan', role: 'Security detail, CSV Meridian', faction: 'concord',
     look: { tone: 2, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'HOB': { name: 'HOB', role: 'UEN Atlas combat frame, serial H0-B', faction: 'ai' },
   [H]: { name: 'Cpl. Mira Hadd', role: 'Tessa station security, marksman', faction: 'concord',
     look: { tone: 1, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
   [S]: { name: 'MERIDIAN', role: 'Shipmind, CSV Meridian', faction: 'ai' },

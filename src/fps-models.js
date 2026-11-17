@@ -72,7 +72,7 @@ function muzzleSheet() { // 2x2 sheet of star-shaped flashes
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(.5, .5); return t;
 }
 
-export function makeModels() {
+export function makeModels(humans = null) { // humans: optional { actor(kind, team, scale, name) -> handle|null } from fps-humans.js
   const mat = pbrMat({ envMapIntensity: 1.1 });
   const flashT = glowTex('rgba(255,255,255,1)', 'rgba(255,220,150,.5)'), sheet = muzzleSheet();
   const fm = (c, k = 2.2) => new THREE.MeshBasicMaterial({ map: sheet, color: new THREE.Color(c).multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -245,7 +245,7 @@ export function makeModels() {
     return g;
   }
   function actor(kind, team, scale, name) {
-    let m;
+    let m = humans && humans.actor(kind, team, scale, name); if (m) return m;
     if (kind === 'walker') m = walker(); else if (kind === 'limpet') m = limpet();
     else if (kind === 'mite') { m = mite(); m.group.scale.setScalar(scale ? scale * .9 : .55); }
     else if (kind === 'drone') m = drone();

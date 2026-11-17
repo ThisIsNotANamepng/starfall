@@ -103,7 +103,9 @@ Say plainly in your report what you could not verify (real-GPU fps, audio, mouse
 2. ~~Fleet hardware expansion~~ — landed (10 classes/side, armor, rail/missile/flak/mine/ew/boarding, abilities mines/blackout/driver/board). Tests: `test/fleet-systems.html` (10 integration checks, prints `SYSTEMS PASS 10`), `test/fleet-shot.html?id=<class>&team=0|1&d=<zoom>&yaw=&pitch=&q=` (hull close-ups; set `cam.gx/gz/gd` — `cam.x/z/d` are smoothed), `test/balance.sh "0 1 2" N` (mirrored CPU battles, ~7 s each — run in background). Balance 2026-11-17 (10 runs each, 10-class mirror): Cadet 9/10, Officer 5/10, Admiral 1/10 player wins.
 3. ~~Campaign integration~~ — landed: 24 missions from `story/campaign.js`, purpose-built layouts, new mechanics/themes.
 4. ~~New infantry weapons and enemies~~ — landed.
-5. **Next**: human playtest (feel, balance, mission length 12–20 min target, real-GPU fps); add new enemy kinds to skirmish; hook-axe door prying; plainer hulls (missile frigates) could use more detail.
+5. **In progress (2026-11-17): Earth rewrite** on branch `earth` — UEN vs alien invaders, navy/gold, humans, robot rules, Earth/Luna settings. Plan and ownership: `journal/README.md`; design: `story/EARTH.md`.
+6. **Future (user request): photorealistic people** — revisit after the CC0 glTF/procedural human pass (realistic faces, sculpted/scanned models, mocap-quality animation).
+7. **Next**: human playtest (feel, balance, mission length 12–20 min target, real-GPU fps); add new enemy kinds to skirmish; hook-axe door prying; plainer hulls (missile frigates) could use more detail.
 - Naming note: the cruiser class "Reaver" was flagged by both writers as also a faction name in *Firefly*; kept as an ordinary English word unless the user asks to rename.
 
 ## Working with several agents at once

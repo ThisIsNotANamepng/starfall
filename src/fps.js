@@ -13,7 +13,9 @@ import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts } fr
 export const CAMPAIGN = CAMPAIGN_DEFS.map(m => ({ name: m.name, brief: m.brief, act: m.act, place: m.place }));
 export const MAPS = MAP_DEFS.map(m => ({ id: m.id, name: m.name }));
 export async function start(root, opts = {}) {
-  return new Promise((resolve, reject) => { try { run(root, opts, resolve); } catch (e) { root.replaceChildren(); reject(e); } });
+  // Optional glTF human models (src/fps-humans.js). Any failure → procedural figures; the game must never depend on the asset loading.
+  let humans = null; try { humans = await (await import('./fps-humans.js')).loadHumans(); } catch (e) { console.warn('[fps] humans unavailable:', e.message); }
+  return new Promise((resolve, reject) => { try { run(root, { ...opts, humans }, resolve); } catch (e) { root.replaceChildren(); reject(e); } });
 }
 
 const SKIRMISH_NAMES = [['Sgt. Torv', 'Ens. Ilyan', 'Cpl. Hadd', 'Crew. Oran', 'Crew. Sethe', 'Ens. Mirov', 'PO Quill', 'Cpl. Denholm'], ['Krath', 'Vorzag', 'Dhurn', 'Sketh', 'Morvak', 'Ghazr', 'Ulvek', 'Tharn', 'Brokk', 'Zhev', 'Ragan', 'Yurth']];
@@ -132,7 +134,7 @@ function run(root, opts, resolve) {
   const fillI = 24 * th.key, fill = [0, 1, 2].map(() => { const l = new THREE.PointLight(lightCol, 0, 14, 1.6); l.userData.f = null; scene.add(l); return l; });
   vmScene.add(new THREE.HemisphereLight(0xffffff, 0x334050, th.torch ? .35 : .7)); const vmSun = new THREE.DirectionalLight(th.sky ? 0xffd9b0 : lightCol, th.torch ? .7 : 1.5); vmSun.position.set(-.4, 1, .6); vmScene.add(vmSun);
   const vmFlash = new THREE.PointLight(TEAM_COL[0], 0, 3, 1.5); vmFlash.position.set(.2, -.1, -1); vmScene.add(vmFlash);
-  const models = makeModels(), fx = makeFx(scene);
+  const models = makeModels(opts.humans), fx = makeFx(scene);
   const vms = {}; for (const k of ARSENAL) { try { vms[k] = models.viewmodel(k); } catch (e) { console.warn('[fps] WARN no viewmodel for', k, '- using rifle'); vms[k] = models.viewmodel('rifle'); } vms[k].group.visible = false; vms[k].group.scale.setScalar(.85); vmScene.add(vms[k].group); }
   const exitRing = new THREE.Mesh(new THREE.TorusGeometry(1.1, .07, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x60ff90).multiplyScalar(2) })); exitRing.visible = false; exitRing.layers.set(1); scene.add(exitRing);
   function resize() {
@@ -741,7 +743,16 @@ function run(root, opts, resolve) {
       p.on = false; p.mesh.visible = false; p.t = skirmish ? 20 : 1e9; sfx('pickup'); }
   }
   function animate(a, dt) {
-    const m = a.model; if (!m) return; const ease = (o, t, r = 7) => { o.rotation.x += (t - o.rotation.x) * Math.min(1, r * dt); };
+    const m = a.model; if (!m) return;
+    if (m.update) { // skinned glTF human (fps-humans.js) animates itself from this state
+      if (a.alive) { m.group.position.copy(a.pos); m.group.rotation.set(0, a.yaw, 0); } else a.deadT += dt;
+      const sp = Math.hypot(a.vel.x, a.vel.z), fx_ = -Math.sin(a.yaw), fz_ = -Math.cos(a.yaw);
+      m.update(dt, { alive: a.alive, deadT: a.deadT, speed: sp, fwd: sp > .2 ? (a.vel.x * fx_ + a.vel.z * fz_) / sp : 1, pitch: a.pitch, flinch: a.flinch, firing: a.flashT > 0, crouch: !!a.crouch, time });
+      if (!a.alive && a.deadT > 7 && !skirmish) m.group.visible = false;
+      a.flinch = Math.max(0, a.flinch - dt * 5); if (m.flash) { a.flashT -= dt; m.flash.visible = a.alive && a.flashT > 0; }
+      return;
+    }
+    const ease = (o, t, r = 7) => { o.rotation.x += (t - o.rotation.x) * Math.min(1, r * dt); };
     if (!a.alive) { a.deadT += dt;
       if (a.fly) { a.vel.y -= 12 * dt; a.pos.y = Math.max(.3, a.pos.y + a.vel.y * dt); m.group.rotation.z += dt * 5; m.group.position.copy(a.pos); if (m.blob) m.blob.visible = false; }
       else if (m.upper) { // crumple: knees buckle, torso folds, body tips over backwards with a slight twist
