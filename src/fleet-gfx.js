@@ -1,6 +1,7 @@
 // Fleet-mode rendering: backdrop (baked sky, stars, textured planet, PBR asteroids, sun + shadows + env map),
 // pooled FX (textured particles, beams, explosions, turrets), post-processing chain, synth SFX.
 import * as THREE from 'three';
+import { disposeTrees } from './dispose.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -522,16 +523,8 @@ export class Post {
   dispose() { this.bloom.dispose(); this.fxaa.dispose(); this.grain.dispose(); this.composer.dispose(); }
 }
 
-const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'];
 export function disposeAll(scene, extra = [], mats = null) {
-  const seen = new Set();
-  const killMat = m => { if (!m || seen.has(m)) return; seen.add(m); for (const k of TEX_KEYS) if (m[k]) m[k].dispose(); m.dispose(); };
-  const kill = o => o.traverse(n => {
-    if (n.geometry && !seen.has(n.geometry)) { seen.add(n.geometry); n.geometry.dispose(); }
-    [].concat(n.material || []).forEach(killMat);
-    if (n.isInstancedMesh) n.dispose();
-  });
-  kill(scene); extra.forEach(kill);
+  const killMat = disposeTrees([scene, ...extra]);
   if (mats) { mats.f.forEach(f => { killMat(f.body); killMat(f.glow); }); mats.ring.forEach(killMat); killMat(mats.turret); Object.values(mats.sprites).flat().forEach(killMat); mats.gt.dispose(); mats.puff.dispose(); if (mats.jam) { mats.jam.forEach(killMat); mats.jamGeo.dispose(); } }
   disposeShips();
 }

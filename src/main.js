@@ -2,8 +2,8 @@
 import { CODEX, ACTS } from './lore.js';
 const menu = document.getElementById('menu'), game = document.getElementById('game');
 const save = {
-  get unlocked() { try { return +localStorage.sfcUnlocked || 0 } catch { return 0 } },
-  set unlocked(v) { try { localStorage.sfcUnlocked = v } catch {} },
+  get unlocked() { try { return +localStorage.sfcUnlocked2 /* 24-mission campaign; old key held 12-mission progress */ || 0 } catch { return 0 } },
+  set unlocked(v) { try { localStorage.sfcUnlocked2 = v } catch {} },
 };
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
 const DIFF = '<option value=0>Cadet<option value=1 selected>Officer<option value=2>Admiral';

@@ -5,6 +5,4 @@ import { CODEX_HARDWARE } from '../story/codex-hardware.js';
 export const CODEX = [...STORY_CODEX, ...CODEX_HARDWARE];
 
 // The menu and FPS share the complete campaign outline with the narrative source.
-import { ACTS as STORY_ACTS, CAMPAIGN as STORY } from '../story/campaign.js';
-export const ACTS = STORY_ACTS;
-export const MISSIONS = STORY.map(({ act, name, place, brief }) => ({ act, name, place, brief }));
+export { ACTS } from '../story/campaign.js';

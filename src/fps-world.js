@@ -8,6 +8,7 @@
 // Procedural level visuals for the FPS module: PBR texture sets (albedo/normal/roughness-metal/emissive),
 // sky + environment map, and the instanced level kit (walls, trim, pipes, fixtures, doors, crates, consoles).
 import * as THREE from 'three';
+import { disposeTrees } from './dispose.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CELL, WALL_H, CRATE_H, FLOOR, WALL, WINDOW, CRATE, DOOR, CONSOLE } from './fps-levels.js';
 
@@ -511,8 +512,4 @@ export function buildWorld(L, opt = {}) {
   return { group: g, doors, consoles, pads, sky, th, fixtures, cones, vents };
 }
 
-export function disposeAll(...roots) {
-  const seen = new Set();
-  for (const r of roots) r.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? [].concat(o.material) : [];
-    for (const m of ms) { if (seen.has(m)) continue; seen.add(m); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) if (m[k]) m[k].dispose(); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value.dispose(); m.dispose(); } });
-}
+export const disposeAll = (...roots) => { disposeTrees(roots); };
