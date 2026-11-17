@@ -23,6 +23,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
    - 4d: Fleet multiplayer (each player commands a side or shares one).
    - 4e: static hosting — build ready (`npm run site` → `site/`, Deploy recipe in CLAUDE.md). **There is no git remote: ask the user before creating a repo or pushing.**
 2. **Playtest notes (user, 2026-11-17, first few campaign missions)**. The user wants these started now, in parallel with multiplayer. Ordered easiest → hardest to implement. Coordinator's findings from the code are in brackets.
+   0. **Higher skirmish score limit** (user, 2026-11-17): allow more than the current cap. [The cap is in `src/main.js` skirmish setup: `<input id=score … max=100 step=5>` and `n('score', 5, 100)`. Raise it to e.g. 1000 (the step could grow at higher values); "Infinite" already exists. One-line change: do it after the Fleet-multiplayer and connection-fix branches that edit main.js are merged.]
    1. **Enemy drops ~25 %**: enemies drop ammo/health only sometimes, not on every kill (death drop in `fps.js`).
    2. **Fire while sprinting**: shooting must not require stopping/aiming. [`updateWeapon(a, dt, mouse0 && !sprint, …)` in `fps.js` blocks fire while sprinting; make fire cancel the sprint (or hip-fire while running).]
    3. **Allies keep up**: team-0 NPCs move as fast as the player (walk 5, sprint 7.6 m/s); bots use `K.speed`; let followers sprint when they fall behind.
