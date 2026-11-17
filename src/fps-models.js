@@ -1,3 +1,26 @@
+// EXPORTS: makeModels() -> { actor, viewmodel, pickup, station, grenade, flashT, flashFrame, setClock, mat }, TEAM_COL.
+//
+// actor(kind, team, scale, name) -> handle { group, upper, head?, legL/legR/shinL/shinR?, flash, blob?, tag?, ...kind extras }. Models face -Z. Humanoid
+//   kinds (officer torv vip trooper brute warden archon sniper saboteur bulwark breacher) all share the biped interface fps.js animate() drives
+//   (legL/legR/shinL/shinR/upper/head rotation.x, flash.visible). Per-kind extras:
+//   sniper    m.laser (red emitter Mesh, blinks by itself), m.scope; flash sits at the long muzzle. Aim line itself: fx.aimLine().
+//   bulwark   m.slab (Group holding frame + field), m.shield (Mesh: the energy field, layer 1), m.shieldMat. m.setShield(frac 0..1): 0 plays the break flash and
+//             hides the field, >0 shows it (fades with frac); m.shieldHit(): white-orange flash on the field. Front = -Z.
+//   saboteur  translucent shimmering body (shared material, self-animating via onBeforeRender), m.satchel (charge bag, solid), m.led blinks green.
+//   breacher  m.ram (Group: ram shield plate on the forward arm), m.pack (back tanks, glow strips).
+//   walker    four-legged; exposes the biped fields too (legL/legR drive diagonal leg pairs through an internal sync, shinL/shinR knee lift, head = sensor/cannon
+//             turret, upper = hull gimbal) so animate() works unchanged and no crash on death. m.legs = [{hip,knee}x4], m.vent = glowing REAR vent Mesh
+//             (own material m.ventMat, pulses itself; centre ~ (0,.55+.12,+.98) in upper space; use m.vent.getWorldPosition for a hit sphere, radius ~.32 model units).
+//             It deliberately has no `glowMat` (animate() would recolour that one purple).
+//   mite      m.lamp (blinking Mesh, own material m.lampMat); m.upper, m.blob like drone. Flies: designed .8 wide, engine scale .6.
+//   guard     defend target (pump/generator). m.setDamage(f 0..1 damage fraction): scorch overlay + hanging plate at >.3, flicker/sparks at >.6, core dims red.
+//             m.coreMat (the cyan core). No glowMat (see walker note). kind 'core' (reactor cradle) unchanged and keeps glowMat.
+//   limpet    m.glowMat (engine blinks it). air station: models.station('air') -> Group (userData.ring pulses itself).
+// grenade(kind 'frag'|'arcgren'|'smoke') -> Group (~.1 m, origin = centre) for thrown projectile meshes. viewmodel() also accepts those three ids (hand holding it).
+// viewmodel(key) -> { group, flash, mz, glowMat, inner, swing(p), parts }  keys: sidearm rifle scatter lance launcher carbine marksman lmg coil arc rivet hookaxe (alias 'axe'),
+//   frag arcgren smoke. `inner` = pivot Group wrapping the mesh (engine moves `group`; effects rotate `inner`). swing(p 0..1) animates the melee swing on `inner`
+//   (windup 0-.3, strike .3-.55, recover); it is a no-op for guns. parts.cap (coil capacitor glow mat), parts.prongs (arc emitter glow mat) are extra emissive handles.
+// setClock(fn): override the time source (seconds) used by self-animating materials/blinkers (tests).
 // Procedural characters, drones, first-person weapons and pickups for the FPS module.
 // Everything is merged smooth primitives (capsules, lathes, rounded boxes) with per-vertex colour + roughness/metalness.
 import * as THREE from 'three';
@@ -12,6 +35,14 @@ function seg(ax, ay, az, bx, by, bz, r) {
   const d = V(bx - ax, by - ay, bz - az), len = d.length();
   return [Cap(r, Math.max(.01, len - r * .5)), new THREE.Matrix4().compose(V((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), ONE)];
 }
+// draped cloth: surface from y0 down to y1 around the back (+Z) between angles -span..span, flared and folded
+function cloakGeo(y0, y1, r0, r1, span = 2, folds = 5, amp = .07) {
+  const n = 18, m = 8, pos = [], idx = [];
+  for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) { const v = i / m, a = (j / n * 2 - 1) * span, r = (r0 + (r1 - r0) * v * v) * (1 + amp * Math.sin(a * folds + v * 2) * v), y = y0 + (y1 - y0) * v - .05 * Math.abs(Math.sin(a * 3.3)) * v; pos.push(Math.sin(a) * r * 1.08, y, Math.cos(a) * r * .86 + .02); }
+  for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j; idx.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); return g;
+}
 const lathe = (pts, n = 18) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n);
 
 // A armour, D undersuit, T team paint, am = armour metalness
@@ -24,10 +55,10 @@ const SKINS = {
   warden: { A: 0x302b32, D: 0x100e12, T: 0xc79a2a, glow: 0xffb040, am: .9, crest: 1 },
   archon: { A: 0x261d24, D: 0x0c090b, T: 0xd8a830, glow: 0xffd060, am: .95, crest: 1, bulk: 1, horns: 1 },
 };
-SKINS.sniper={...SKINS.vharek,A:0x3c3d4a,T:0x696270,glow:0xff1818};
-SKINS.saboteur={...SKINS.vharek,A:0x252f30,T:0x32625c,glow:0xb5ff7d};
-SKINS.bulwark={...SKINS.brute,T:0x8a622a};
-SKINS.breacher={...SKINS.brute,T:0xc83a17};
+SKINS.sniper={...SKINS.vharek,A:0x3c3d4a,T:0x696270,glow:0xff1818,cloak:0x2b2d36,hood:1,lean:1};
+SKINS.saboteur={...SKINS.vharek,A:0x252f30,T:0x32625c,glow:0xb5ff7d,cloak:0x1d2a28,hood:1,lean:1};
+SKINS.bulwark={...SKINS.brute,T:0x8a622a,plates:1};
+SKINS.breacher={...SKINS.brute,T:0xc83a17,plates:1};
 const GUN = [0x1c1e23, .36, .9], GLV = [0x15171b, .72, .1];
 
 function muzzleSheet() { // 2x2 sheet of star-shaped flashes
@@ -50,13 +81,27 @@ export function makeModels() {
   const flashG = merge([[new THREE.PlaneGeometry(.55, .55), null], [new THREE.PlaneGeometry(.3, .8), T(0, 0, -.3, Z, 0, 0)], [new THREE.PlaneGeometry(.3, .8), T(0, 0, -.3, Z, 0, Z)]]);
   const blobM = new THREE.MeshBasicMaterial({ map: (() => { const c = cv(64, 64), g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.62)'); gr.addColorStop(.6, 'rgba(0,0,0,.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, fog: false });
   const blobG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), cache = {};
+  // time source for self-animating bits (shimmer, blinkers, pulses): they run from onBeforeRender so the engine needs no hooks
+  const clk = { f: () => performance.now() / 1000 }, now = () => clk.f(), live = (o, fn) => { o.onBeforeRender = () => fn(now()); return o; };
+  const clothM = pbrMat({ side: THREE.DoubleSide, envMapIntensity: .5 }), tU = { value: 0 };
+  // saboteur body: translucent, sheared by travelling bands, bright fresnel rim, occasional glitch
+  const ghostM = pbrMat({ transparent: true, opacity: .6, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: .8 }), ghostBase = ghostM.onBeforeCompile;
+  ghostM.onBeforeCompile = sh => { ghostBase(sh); sh.uniforms.uT = tU;
+    sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader = 'uniform float uT;varying vec3 vWP;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float bnd=.5+.5*sin(vWP.y*16.+uT*2.4+sin(vWP.x*7.+vWP.z*5.+uT*1.3)*2.2); float gl=step(.965,fract(sin(floor(uT*9.)*91.7)*43758.5));
+      float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.7); diffuseColor.a=clamp(diffuseColor.a*(.16+.5*bnd)+rim*.4+gl*.35,0.,1.);`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.2,1.,.55)*rim*(.5+.6*bnd)*1.1;'); };
+  const ghostTick = o => live(o, t => { tU.value = t; });
+  const hexT = (() => { const c = cv(128, 128), g = c.getContext('2d'); g.fillStyle = '#241408'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#ffd9a8'; g.lineWidth = 2; const r = 21, dx = r * 1.732;
+    for (let j = -1; j < 8; j++) for (let i = -1; i < 5; i++) { const x = i * dx + (j & 1) * dx / 2, y = j * r * 1.5; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; g.lineTo(x + Math.cos(a) * r * .94, y + Math.sin(a) * r * .94); } g.closePath(); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const mk = (geo, m = mat) => { const o = new THREE.Mesh(geo, m); if (m === mat) o.castShadow = o.receiveShadow = true; return o; };
   const fx1 = o => { o.layers.set(1); return o; }; // layer 1 = skipped by the AO pass
   const blob = (s) => { const b = fx1(new THREE.Mesh(blobG, blobM)); b.scale.setScalar(s); b.position.y = .025; b.renderOrder = 1; return b; };
 
   function skinGeo(name) {
     if (cache[name]) return cache[name];
-    const s = SKINS[name], k = s.bulk ? 1.2 : 1, A = [s.A, .42, s.am], D = [s.D, .86, 0], Tm = [s.T, .45, .35];
+    const s = SKINS[name], k = s.bulk ? 1.2 : s.lean ? .88 : 1, A = [s.A, .42, s.am], D = [s.D, .86, 0], Tm = [s.T, .45, .35];
     const sx = .27 * k, gx = .13;
     const upper = merge([
       [Sp(.15), T(0, .02, 0, 0, 0, 0, 1.15 * k, .75, .9), ...D], [Cy(.15, .15, .07, 16), T(0, .1, 0, 0, 0, 0, 1.1 * k, 1, .85), ...GUN], [Cap(.125, .1, 12), T(0, .2, 0, 0, 0, 0, 1.1 * k, 1, .85), ...D],
@@ -79,12 +124,16 @@ export function makeModels() {
     const thigh = merge([[Cap(.097 * k, .24, 12), T(0, -.21, 0), ...D], [RB(.175 * k, .27, .12, .04), T(0, -.2, -.06), ...A], [RB(.06, .14, .1, .02), T(.085 * k, -.16, 0), ...GUN]]);
     const shin = merge([[Sp(.072), T(0, 0, -.02), ...Tm], [Cap(.08 * k, .25, 12), T(0, -.22, 0), ...A], [RB(.13 * k, .25, .08, .025), T(0, -.2, -.055), ...A], [RB(.135 * k, .11, .3, .04), T(0, -.455, -.05), ...GLV], [RB(.14 * k, .03, .31, .01), T(0, -.5, -.05), 0x0a0a0c, .9, 0]]);
     const glow = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: .08, metalness: .6, emissive: s.glow, emissiveIntensity: 2.2 });
-    return cache[name] = { upper, head, visor, thigh, shin, glow, k };
+    const cloak = s.cloak ? merge([[cloakGeo(.66, -.62, .2 * k, .43 * k, 2.1, 5, .08), null, s.cloak, .95, 0]]) : null;
+    const hood = s.hood ? merge([[new THREE.SphereGeometry(.152, 14, 10, -.55, Math.PI + 1.1, 0, 1.95), T(0, .115, .005, 0, 0, 0, 1, 1.12, 1.16), s.cloak, .95, 0], [new THREE.ConeGeometry(.1, .24, 8), T(0, .2, .17, 1.1), s.cloak, .95, 0]]) : null;
+    const plates = s.plates ? merge([[RB(.34 * k, .14, .26, .04), T(0, .66, .0), ...A], [RB(.12, .28, .22, .04), T(sx + .12, .52, 0, 0, 0, -.3), ...A], [RB(.12, .28, .22, .04), T(-sx - .12, .52, 0, 0, 0, .3), ...A], [RB(.3 * k, .2, .05, .03), T(0, .3, -.17), ...A]]) : null;
+    return cache[name] = { upper, head, visor, thigh, shin, glow, k, cloak, hood, plates };
   }
-  function humanoid(name, scale, team) {
+  function humanoid(name, scale, team, bm = mat, cm = clothM) {
     const sg = skinGeo(name), g = new THREE.Group(), upper = new THREE.Group(), head = new THREE.Group();
-    upper.position.y = .95; upper.add(mk(sg.upper)); head.position.y = .7; head.add(mk(sg.head), mk(sg.visor, sg.glow)); upper.add(head);
-    const leg = s => { const t = mk(sg.thigh), sh = mk(sg.shin); t.position.set(s * .115 * sg.k, .95, 0); sh.position.y = -.43; t.add(sh); return [t, sh]; };
+    upper.position.y = .95; upper.add(mk(sg.upper, bm)); head.position.y = .7; head.add(mk(sg.head, bm), mk(sg.visor, sg.glow)); upper.add(head);
+    if (sg.cloak) { const c = mk(sg.cloak, cm); c.castShadow = false; upper.add(c); } if (sg.hood) { const h = mk(sg.hood, cm); h.castShadow = false; head.add(h); } if (sg.plates) upper.add(mk(sg.plates));
+    const leg = s => { const t = mk(sg.thigh, bm), sh = mk(sg.shin, bm); t.position.set(s * .115 * sg.k, .95, 0); sh.position.y = -.43; t.add(sh); return [t, sh]; };
     const [legL, shinL] = leg(-1), [legR, shinR] = leg(1);
     const flash = fx1(new THREE.Mesh(flashG, flashM[team])); flash.position.set(.13, .385, -1.14); flash.visible = false; upper.add(flash);
     g.add(upper, legL, legR, blob(1.5)); g.scale.setScalar(scale);
@@ -119,35 +168,123 @@ export function makeModels() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const s = fx1(new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, fog: false }))); s.scale.set(1.5, .375, 1); s.renderOrder = 5; return s;
   }
+  // ---- four-legged siege walker. World-sized (~2.3 m tall, scale argument ignored). Diagonal leg pairs follow legL/legR (driven by fps.js animate()).
   function walker() {
-    const g=new THREE.Group(),upper=new THREE.Group(),legs=[],H=[0x403c3a,.4,.85],R=[0x86261d,.5,.65];
-    upper.position.y=1.45;
-    upper.add(mk(merge([[RB(1.35,.52,1.8,.16),null,...H],[RB(.85,.22,1.2,.08),T(0,.35,0),...R],[Cy(.22,.3,.6,16),T(0,.28,-.7,Z),...GUN],
-      [Cy(.09,.11,1.1,12),T(.35,.3,-1.1,Z),...GUN],[Cy(.09,.11,1.1,12),T(-.35,.3,-1.1,Z),...GUN],
-      ...[-1,1].flatMap(x=>[-.65,.6].map(z=>[RB(.22,.32,.45,.06),T(x*.72,0,z),...R])),
-      ...[-.28,0,.28].map(x=>[B(.12,.4,.16),T(x,.0,.97),...GUN])])));
-    const glowMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0xff8020).multiplyScalar(2.2)});
-    upper.add(new THREE.Mesh(merge([[RB(.6,.28,.03,.01),T(0,0,.99)],[Sp(.1),T(0,.18,-.96)]]),glowMat));
-    for(const x of [-1,1])for(const z of [-.65,.65]){const leg=new THREE.Group();leg.position.set(x*.62,1.4,z);
-      leg.add(mk(merge([[Sp(.17),null,...R],[...seg(0,0,0,x*.6,-.55,z*.2,.12),...H],[RB(.22,.45,.25,.04),T(x*.55,-.8,z*.2,0,0,-x*.25),...R],[...seg(x*.6,-.55,z*.2,x*.8,-1.25,z*.25,.09),...GUN],[RB(.42,.12,.6,.04),T(x*.8,-1.31,z*.25),...H]])));legs.push(leg);g.add(leg);}
-    const flash=fx1(new THREE.Mesh(flashG,flashM[1]));flash.position.set(0,.3,-1.7);flash.visible=false;upper.add(flash);g.add(upper,blob(3.8));return{group:g,upper,legs,flash,glowMat};
+    const g = new THREE.Group(), upper = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), legs = [];
+    const H = [0x403c3a, .4, .85], R = [0x86261d, .5, .65], D2 = [0x1c1b1d, .5, .8];
+    upper.position.y = .95; body.position.y = .55; upper.add(body);
+    const bm = mk(merge([[RB(1.35, .52, 1.8, .16), null, ...H], [RB(.95, .2, 1.25, .08), T(0, .33, .08), ...R], [RB(1.2, .12, 1.4, .05), T(0, -.28, .0), ...D2],
+      ...[-1, 1].flatMap(x => [[RB(.28, .34, .95, .06), T(x * .8, .06, .05), ...R], [Cy(.05, .05, .5, 8), T(x * .8, .1, -.7, Z), ...GUN], [Cy(.07, .07, .08, 8), T(x * .8, .1, -.95, Z), ...GUN]]),
+      [RB(.8, .46, .12, .04), T(0, .02, .93), ...D2], ...[-.28, 0, .28].map(x => [B(.1, .34, .14), T(x, .5, .55), ...GUN]), [Cy(.04, .04, .9, 6), T(.6, .62, .5, .2, 0, .1), ...GUN], [Cy(.012, .012, .5, 5), T(-.5, .9, .6), ...GUN]]));
+    body.add(bm);
+    const ventMat = new THREE.MeshBasicMaterial({ color: 0xff8020 }), vent = new THREE.Mesh(merge([...[-2, -1, 0, 1, 2].map(i => [B(.6, .045, .06), T(0, .02 + i * .075, .995)]), [Cy(.07, .09, .1, 8), T(-.32, .02, 1.0, Z)], [Cy(.07, .09, .1, 8), T(.32, .02, 1.0, Z)]]), ventMat); body.add(vent);
+    const hc = new THREE.Color(), hot = new THREE.Color(0xff7a18), cool = new THREE.Color(0xc02808);
+    live(vent, t => { const f = .55 + .45 * Math.sin(t * 3.1); ventMat.color.copy(cool).lerp(hot, f).multiplyScalar(1.6 + f * 1.3); });
+    head.position.set(0, .98, -.5); const eyeM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3010).multiplyScalar(2.6) });
+    head.add(mk(merge([[Sp(.3, 16, 10), T(0, .1, 0, 0, 0, 0, 1.15, .7, 1.25), ...H], [Cy(.3, .34, .1, 16), T(0, -.04, 0), ...D2], [Cy(.075, .095, 1.2, 12), T(.24, .08, -.95, Z), ...GUN], [Cy(.075, .095, 1.2, 12), T(-.24, .08, -.95, Z), ...GUN],
+      [Cy(.1, .1, .16, 12), T(.24, .08, -1.6, Z), ...D2], [Cy(.1, .1, .16, 12), T(-.24, .08, -1.6, Z), ...D2], [RB(.5, .1, .3, .04), T(0, .3, .05), ...R], [Cy(.012, .012, .36, 5), T(.18, .42, .1), ...GUN]])), new THREE.Mesh(merge([[Sp(.075, 10, 8), T(0, .13, -.38)], [Sp(.04, 8, 6), T(.14, .2, -.33)], [Sp(.04, 8, 6), T(-.14, .2, -.33)]]), eyeM));
+    upper.add(head); const flash = fx1(new THREE.Mesh(flashG, flashM[1])); flash.position.set(0, .08, -1.8); flash.scale.setScalar(1.2); flash.visible = false; head.add(flash);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      const hip = new THREE.Group(), knee = new THREE.Group(); hip.position.set(x * .62, 1.38, z * .62);
+      hip.add(mk(merge([[Sp(.18), null, ...R], [...seg(0, 0, 0, x * .6, -.55, z * .2, .15), ...H], [RB(.26, .2, .32, .05), T(x * .3, -.26, z * .1, 0, 0, -x * .5), ...R]])));
+      knee.position.set(x * .6, -.55, z * .2); knee.add(mk(merge([[Sp(.14), null, ...R], [...seg(0, 0, 0, x * .2, -.72, z * .05, .115), ...GUN], [RB(.2, .4, .22, .04), T(x * .08, -.34, z * .02, 0, 0, -x * .2), ...R], [RB(.44, .12, .6, .04), T(x * .2, -.77, z * .07), ...H], [RB(.46, .03, .62, .01), T(x * .2, -.82, z * .07), 0x0a0a0c, .9, 0]])));
+      hip.add(knee); g.add(hip); legs.push({ hip, knee, pair: x * z > 0 ? 0 : 1 });
+    }
+    const legL = new THREE.Object3D(), legR = new THREE.Object3D(), shinL = new THREE.Object3D(), shinR = new THREE.Object3D();
+    live(bm, () => { for (const l of legs) { const a = l.pair ? legR : legL, s = l.pair ? shinR : shinL; l.hip.rotation.x = a.rotation.x * .5; l.knee.rotation.x = Math.max(0, -s.rotation.x - .04) * .8; } });
+    g.add(upper, blob(3.8));
+    return { group: g, upper, head, legL, legR, shinL, shinR, legs, vent, ventMat, flash, glowMat: undefined };
+  }
+  // ---- mite: small kamikaze drone with a blinking lamp. Designed .84 wide.
+  function mite() {
+    const g = new THREE.Group(), upper = new THREE.Group(), Dm = [0x4a3f3d, .5, .8], Rm = [0x8f1c15, .45, .5];
+    const prongs = []; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3; prongs.push([...seg(Math.cos(a) * .2, .0, Math.sin(a) * .2, Math.cos(a) * .42, -.17, Math.sin(a) * .42, .025), ...GUN], [Sp(.03, 6, 4), T(Math.cos(a) * .42, -.17, Math.sin(a) * .42), ...Rm]); }
+    upper.add(mk(merge([[Sp(.26, 16, 10), T(0, 0, 0, 0, 0, 0, 1, .72, 1), ...Dm], [new THREE.TorusGeometry(.29, .03, 8, 20), T(0, -.02, 0, Z), ...GUN], [Cy(.13, .16, .15, 10), T(0, -.2, 0), ...Rm], [Cy(.15, .15, .035, 10), T(0, -.2, 0), 0xc8a020, .5, .4],
+      [RB(.2, .08, .16, .03), T(0, .12, .05), ...GUN], [Cy(.008, .008, .26, 5), T(.1, .3, .08), ...GUN], [B(.06, .05, .08), T(0, .02, -.27), ...GUN], ...prongs])));
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xff2810 }), lamp = new THREE.Mesh(Sp(.055, 10, 8), lampMat); lamp.position.set(0, .19, -.02); upper.add(lamp);
+    const on = new THREE.Color(0xff2810).multiplyScalar(4), off = new THREE.Color(0x2a0604); live(lamp, t => { lampMat.color.copy(((t * 4.2) % 1) < .3 ? on : off); });
+    const jet = new THREE.Mesh(Cy(.11, .11, .012, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, .8, 1).multiplyScalar(2.2) })); jet.position.y = -.285; upper.add(jet);
+    const flash = fx1(new THREE.Mesh(flashG, flashM[1])); flash.position.set(0, 0, -.4); flash.scale.setScalar(.5); flash.visible = false; upper.add(flash);
+    const b = blob(1); g.add(upper, b); return { group: g, upper, flash, blob: b, lamp, lampMat };
+  }
+  // ---- defend target: pressure pump / generator with a damaged state
+  function guard() {
+    const g = new THREE.Group(), dmgG = new THREE.Group(), S1 = [0x56616b, .45, .8], S2 = [0x2b2f35, .5, .8], OR = [0xb8841f, .5, .5];
+    g.add(mk(merge([[RB(1.6, .22, 1.6, .06), T(0, .11, 0), 0x34383e, .6, .7], [lathe([[0, .22], [.64, .22], [.68, .34], [.6, .5], [.6, 1.7], [.5, 1.86], [0, 1.9]], 24), null, ...S1],
+      ...[.62, 1.0, 1.38, 1.66].map(y => [new THREE.TorusGeometry(.62, .04, 8, 28), T(0, y, 0, Z), ...S2]), ...[-1, 1].flatMap(x => [[Cy(.1, .1, 1.0, 10), T(x * .95, .85, 0, 0, 0, Z), 0x8a9098, .35, 1], [Cy(.3, .3, 1.1, 16), T(x * 1.2, .8, .05), ...OR], [Cy(.31, .31, .06, 16), T(x * 1.2, 1.38, .05), ...S2], [Cy(.31, .31, .06, 16), T(x * 1.2, .26, .05), ...S2], [new THREE.TorusGeometry(.13, .025, 6, 14), T(x * 1.2, 1.25, -.28, 0, 0, 0), 0xb02020, .4, .6]]),
+      [RB(.5, .62, .3, .05), T(.95, .55, -.8), ...S2], [RB(.62, .3, .4, .05), T(-.9, .15, -.85), ...S2], [Cy(.012, .012, 1.0, 5), T(-.4, 2.35, .2), ...S2], [Cy(.05, .05, .18, 8), T(.4, 1.98, .3), ...S2]])));
+    const coreMat = new THREE.MeshBasicMaterial({ color: 0x40ccff }); g.add(new THREE.Mesh(merge([[B(.2, 1.0, .06), T(0, 1.1, -.62)], [new THREE.TorusGeometry(.46, .035, 6, 24), T(0, 1.88, 0, Z)], [B(.4, .12, .02), T(.95, .66, -.96)], [Sp(.045, 8, 6), T(-.4, 2.85, .2)]]), coreMat));
+    // damage overlay: scorch, a sprung access plate, torn cables, hot sparks
+    dmgG.add(mk(merge([[Sp(.34, 10, 6), T(.12, .9, -.6, 0, 0, 0, 1, 1.5, .14), 0x0b0a0a, .95, 0], [Sp(.25, 10, 6), T(-.28, 1.55, -.55, 0, 0, 0, 1, 1, .12), 0x0b0a0a, .95, 0], [Sp(.3, 10, 6), T(1.2, 1.3, -.28, 0, 0, 0, 1, 1.1, .18), 0x0b0a0a, .95, 0],
+      [RB(.5, .85, .05, .02), T(-.3, 1.0, -.7, 0, .0, .55), 0x4a5058, .5, .8], ...[0, 1, 2].map(i => [Cap(.012, .3, 5), T(-.05 + i * .06, .55 - i * .02, -.72, .0, 0, .5 - i * .5), 0x151515, .6, .2])])));
+    const sparks = new THREE.Mesh(merge([[Sp(.03, 6, 4), T(-.2, .5, -.68)], [Sp(.025, 6, 4), T(.0, .45, -.7)], [Sp(.03, 6, 4), T(-.35, 1.0, -.72)]]), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .8, .4).multiplyScalar(4) })); dmgG.add(sparks);
+    dmgG.visible = false; g.add(dmgG, blob(2.8)); let dmg = 0; const cyan = new THREE.Color(0x40ccff), red = new THREE.Color(0xff2a10), tmp = new THREE.Color();
+    live(sparks, t => { sparks.visible = dmg > .6 && ((t * 9) % 1) > .55; const fl = dmg > .6 ? (Math.sin(t * 41) > -.2 ? 1 : .15) : 1; coreMat.color.copy(tmp.copy(cyan).lerp(red, Math.min(1, Math.max(0, (dmg - .3) / .6)))).multiplyScalar(2.4 * fl * (1 - dmg * .35)); });
+    return { group: g, coreMat, setDamage(f) { dmg = Math.max(0, Math.min(1, f)); dmgG.visible = dmg > .3; this.dmg = dmg; } };
   }
   function limpet() {const g=new THREE.Group(),glowMat=new THREE.MeshBasicMaterial({color:0xff3820});g.add(mk(merge([[Cy(.22,.25,.13,12),T(0,.1,0),...GUN],[RB(.27,.09,.18,.02),T(0,.21,0),0x6b3620,.5,.7]])),new THREE.Mesh(merge([[Sp(.035),T(0,.28,0)]]),glowMat));return{group:g,glowMat};}
-  function station(type) {
-    const g=new THREE.Group();g.add(mk(merge([[RB(.85,1.8,.65,.12),T(0,.9,0),0xc5d0d7,.45,.4],[Cy(.16,.16,1.1,14),T(-.22,1,0),0x658f9a,.35,.8],[Cy(.16,.16,1.1,14),T(.22,1,0),0x658f9a,.35,.8],[RB(.7,.4,.1,.03),T(0,1.45,-.34),...GUN],[new THREE.TorusGeometry(.19,.035,8,16),T(.42,.55,-.25,0,.7,0),...GUN]])));
-    g.add(new THREE.Mesh(merge([[B(.52,.15,.015),T(0,1.45,-.4)],[B(.1,.32,.02),T(0,.6,-.34)],[B(.32,.1,.02),T(0,.6,-.34)]]),new THREE.MeshBasicMaterial({color:0x8dffc5})));return g;
+  // ---- air refill station: tank cluster, pulsing ring, status screen, floor glow so it is findable in the dark
+  function station() {
+    const g = new THREE.Group(), cream = [0xc5d0d7, .45, .4], teal = [0x658f9a, .35, .8];
+    g.add(mk(merge([[RB(.85, 1.8, .65, .12), T(0, .9, 0), ...cream], [Cy(.17, .17, 1.3, 14), T(-.52, .95, 0), ...teal], [Cy(.17, .17, 1.3, 14), T(.52, .95, 0), ...teal], ...[.5, .9, 1.3].flatMap(y => [-.52, .52].map(x => [new THREE.TorusGeometry(.175, .02, 6, 16), T(x, y, 0, Z), ...GUN])),
+      [RB(.7, .4, .1, .03), T(0, 1.45, -.34), ...GUN], [RB(.3, .24, .16, .04), T(.0, .5, -.38), ...GUN], [Cy(.045, .045, .3, 8), T(.2, .5, -.5, Z), 0xcfd4d8, .3, .9], [new THREE.TorusGeometry(.19, .035, 8, 16), T(.42, .55, -.25, 0, .7, 0), ...GUN],
+      ...[0, 1, 2, 3, 4, 5].map(i => [Cap(.03, .1, 6), T(.5 + Math.cos(i * 1.2) * .1, .3 + i * .02, -.1 + Math.sin(i * 1.2) * .1, .4, i, 0), 0x2a2e33, .7, .2]), [B(.9, .06, .7), T(0, 1.81, 0), 0xd0a020, .5, .3], [B(.9, .06, .7), T(0, .03, 0), 0xd0a020, .5, .3]])));
+    const gm = new THREE.MeshBasicMaterial({ color: 0x8dffc5 }); g.add(new THREE.Mesh(merge([[B(.52, .15, .015), T(0, 1.45, -.4)], [B(.1, .32, .02), T(0, .6, -.34)], [B(.32, .1, .02), T(0, .6, -.34)], [B(.5, .02, .02), T(0, 1.6, -.34)]]), gm));
+    const ringM = new THREE.MeshBasicMaterial({ color: 0x40ff90 }), ring = new THREE.Mesh(new THREE.TorusGeometry(.5, .025, 6, 28).rotateX(Math.PI / 2), ringM); ring.position.y = 2.1; g.add(ring);
+    const floor = fx1(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: flashT, color: new THREE.Color(.25, 1, .6), transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false }))); floor.position.y = .03; g.add(floor);
+    const c1 = new THREE.Color(0x40ff90).multiplyScalar(2.4), c2 = new THREE.Color(0x103a22); live(ring, t => { const f = .5 + .5 * Math.sin(t * 2.4); ringM.color.copy(c2).lerp(c1, f); ring.position.y = 2.1 + Math.sin(t * 2.4) * .06; gm.color.setRGB(.55, 1, .78).multiplyScalar(1.6 + f * .8); });
+    g.userData.ring = ring; return g;
+  }
+  // ---- grenades (thrown meshes, ~.1 m)
+  function grenade(kind) {
+    const g = new THREE.Group();
+    if (kind === 'frag') g.add(mk(merge([[Sp(.05, 12, 9), T(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x5c6448, .5, .5], ...[-.04, 0, .04].map(y => [new THREE.TorusGeometry(.0505, .006, 5, 14), T(0, y, 0, Z), 0x2c3024, .6, .4]), [Cy(.017, .02, .04, 8), T(0, .07, 0), 0x9aa0a8, .3, 1], [B(.012, .09, .02), T(.026, .06, 0, 0, 0, -.12), 0x9aa0a8, .3, 1], [new THREE.TorusGeometry(.02, .004, 5, 10), T(-.02, .08, 0, 0, Z, 0), 0xc0c4c8, .3, 1], [Cy(.052, .052, .012, 12), T(0, -.055, 0), 0xc8a020, .5, .4]])));
+    else if (kind === 'arcgren') { g.add(mk(merge([[Cy(.04, .04, .12, 12), null, 0x2d3340, .4, .8], [Cy(.045, .045, .018, 12), T(0, .066, 0), 0x9aa0a8, .3, 1], [Cy(.045, .045, .018, 12), T(0, -.066, 0), 0x9aa0a8, .3, 1], ...[1, -1].map(x => [Cy(.006, .006, .06, 5), T(x * .02, .1, 0, 0, 0, x * .3), 0xb8bcc4, .3, 1]), [B(.012, .05, .04), T(.04, .02, 0), 0xc8a020, .5, .4]])));
+      g.add(new THREE.Mesh(merge([...[-.03, 0, .03].map(y => [new THREE.TorusGeometry(.0415, .0045, 5, 14), T(0, y, 0, Z)]), [Sp(.012, 6, 4), T(.02, .108, 0)], [Sp(.012, 6, 4), T(-.02, .108, 0)]]), new THREE.MeshBasicMaterial({ color: new THREE.Color(.7, .5, 1).multiplyScalar(2.6) }))); }
+    else g.add(mk(merge([[Cy(.042, .042, .15, 14), null, 0x8a9096, .5, .6], [Cy(.043, .043, .035, 14), T(0, .02, 0), 0xd8b020, .5, .3], [Cy(.036, .042, .03, 14), T(0, .09, 0), 0x3c4046, .4, .9], [Cy(.012, .012, .03, 8), T(0, .115, 0), 0x9aa0a8, .3, 1], [new THREE.TorusGeometry(.02, .004, 5, 10), T(.012, .13, 0, 0, Z, 0), 0xc0c4c8, .3, 1], ...[0, 1, 2, 3].map(i => [B(.012, .012, .012), T(Math.cos(i * 1.57) * .026, .075, Math.sin(i * 1.57) * .026), 0x15171b, .8, .2])])));
+    return g;
   }
   function actor(kind, team, scale, name) {
     let m;
-    if(kind==='walker')m=walker();else if(kind==='limpet')m=limpet();else if(kind==='drone'||kind==='mite'){m=drone();if(kind==='mite')m.group.scale.setScalar(.52);}
-    else if(kind==='core'||kind==='guard'){m=core();if(kind==='guard')m.glowMat.color.setHex(0x40ccff);}
-    else m=humanoid({officer:'concord',torv:'torv',vip:'vip',trooper:team?'vharek':'concord',brute:'brute',warden:'warden',archon:'archon',sniper:'sniper',saboteur:'saboteur',bulwark:'bulwark',breacher:'breacher'}[kind]||(team?'vharek':'concord'),scale,team);
-    if(kind==='sniper'){m.upper.add(mk(merge([[Cy(.025,.025,.65,10),T(.13,.385,-1.32,Z),...GUN],[Cy(.065,.055,.26,12),T(.13,.53,-.6,Z),...GUN],[Cy(.006,.006,.5,6),T(.26,.8,.2),...GUN]])));}
-    if(kind==='bulwark') {m.slab=new THREE.Group();m.slab.position.set(-.18,1,-.78);m.slab.add(mk(merge([[RB(.9,1.65,.13,.1),null,0x403c36,.35,.9],[B(.7,.12,.14),T(0,.58,0),0xb8892a,.4,.6],[B(.7,.12,.14),T(0,-.58,0),0xb8892a,.4,.6]])));
-      const slabM=new THREE.MeshStandardMaterial({color:0xff8a32,emissive:0xff5a18,emissiveIntensity:1.4,transparent:true,opacity:.3,roughness:.2,metalness:.6,depthWrite:false});const energy=fx1(new THREE.Mesh(RB(1.13,1.83,.05,.06),slabM));energy.position.z=-.1;m.slab.add(energy);m.group.add(m.slab);}
-    if(kind==='breacher'){m.upper.add(mk(merge([...[1,-1].map(x=>[new THREE.ConeGeometry(.07,.3,8),T(x*.38,.82,-.02,0,0,-x*.6),0xc5b3a0,.3,.8]),[RB(.17,.16,.34,.02),T(0,.7,-.12),0x963422,.45,.6]])));}
-    if(kind==='saboteur'){m.upper.add(mk(merge([...[1,-1].flatMap(x=>[0,1,2].map(i=>[Cy(.04,.045,.12,8),T(x*.2,.25+i*.14,.28,Z),0x8d5532,.4,.8]))])));
-      m.group.traverse(o=>{if(o.isMesh&&o.material===mat){o.material=mat.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=true;}});}
+    if (kind === 'walker') m = walker(); else if (kind === 'limpet') m = limpet();
+    else if (kind === 'mite') { m = mite(); m.group.scale.setScalar(scale ? scale * .9 : .55); }
+    else if (kind === 'drone') m = drone();
+    else if (kind === 'guard') m = guard();
+    else if (kind === 'core') m = core();
+    else if (kind === 'saboteur') { m = humanoid('saboteur', scale, team, ghostM, ghostM); m.group.traverse(o => { if (o.isMesh) o.castShadow = false; }); ghostTick(m.upper.children[0]); }
+    else m = humanoid({ officer: 'concord', torv: 'torv', vip: 'vip', trooper: team ? 'vharek' : 'concord', brute: 'brute', warden: 'warden', archon: 'archon', sniper: 'sniper', bulwark: 'bulwark', breacher: 'breacher' }[kind] || (team ? 'vharek' : 'concord'), scale, team);
+    if (kind === 'sniper') { // long rifle on a bipod, scope, red laser emitter under the barrel
+      m.upper.add(mk(merge([[Cy(.024, .024, .95, 10), T(.13, .385, -1.38, Z), ...GUN], [Cy(.036, .036, .14, 10), T(.13, .385, -1.88, Z), 0x2c2f35, .3, 1], [RB(.07, .1, .5, .016), T(.13, .39, -.62), ...GUN],
+        [Cy(.045, .05, .34, 12), T(.13, .5, -.62, Z), ...GUN], [Cy(.06, .06, .05, 12), T(.13, .5, -.8, Z), 0x1a1c20, .2, .6], ...[1, -1].map(x => [Cy(.007, .007, .36, 6), T(.13 + x * .06, .26, -1.2, 0, 0, x * .3), 0x2c2f35, .4, .9]), [RB(.05, .06, .16, .012), T(.13, .33, -1.0), ...GUN]])));
+      const lm = new THREE.MeshBasicMaterial({ color: 0xff1010 }); m.laser = new THREE.Mesh(merge([[Sp(.022, 8, 6), T(.13, .33, -1.1)]]), lm); m.upper.add(m.laser); m.flash.position.set(.13, .385, -1.98);
+      const lon = new THREE.Color(0xff1008).multiplyScalar(4), loff = new THREE.Color(0x3a0402); live(m.laser, t => { lm.color.copy(((t * 1.6) % 1) < .55 ? lon : loff); }); m.scope = m.upper;
+    }
+    if (kind === 'bulwark') { // frontal energy shield slab, exposed for the engine
+      const slab = m.slab = new THREE.Group(); slab.position.set(-.18, 1, -.78);
+      slab.add(mk(merge([[RB(1.0, 1.7, .12, .08), null, 0x403c36, .35, .9], ...[1, -1].map(y => [B(.84, .1, .14), T(0, y * .62, 0), 0xb8892a, .4, .6]), ...[1, -1].map(x => [B(.08, 1.4, .14), T(x * .46, 0, 0), 0x2a2724, .4, .9]), [RB(.14, .4, .2, .03), T(0, 0, .1), 0x2a2724, .4, .9]])));
+      const sm = m.shieldMat = new THREE.MeshBasicMaterial({ map: hexT, color: new THREE.Color(1, .5, .16).multiplyScalar(1.1), transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); hexT.repeat.set(2.2, 3.6);
+      const sh = m.shield = fx1(new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.85, .05), sm)); sh.position.z = -.1; slab.add(sh); m.group.add(slab);
+      let frac = 1, hitAt = -9, breakAt = -9; const base = new THREE.Color(1, .5, .16), hot = new THREE.Color(1, .9, .6), tc = new THREE.Color();
+      m.setShield = f => { f = Math.max(0, Math.min(1, f)); if (f <= 0 && frac > 0) breakAt = now(); if (f > 0 && frac <= 0) { breakAt = -9; sh.visible = true; } frac = f; };
+      m.shieldHit = () => { hitAt = now(); };
+      live(sh, t => { const bt = t - breakAt, ht = Math.max(0, 1 - (t - hitAt) / .3);
+        if (frac <= 0) { if (bt < .5) { sh.visible = true; sm.opacity = (1 - bt / .5) * (Math.sin(bt * 90) > 0 ? .9 : .15); sm.color.copy(hot).multiplyScalar(3); } else sh.visible = false; return; }
+        sm.opacity = .16 + .2 * frac + ht * .4 + Math.sin(t * 6) * .03; sm.color.copy(base).lerp(hot, ht).multiplyScalar(.7 + ht * 1.8 + frac * .4); });
+    }
+    if (kind === 'breacher') { // ram shield plate on the leading arm, back tanks
+      const ram = m.ram = new THREE.Group(); ram.position.set(-.2, .3, -.62); ram.rotation.x = -.18;
+      const kite = new THREE.Shape(); kite.moveTo(-.46, .42); kite.lineTo(.46, .42); kite.lineTo(.5, .1); kite.lineTo(.3, -.4); kite.lineTo(0, -.58); kite.lineTo(-.3, -.4); kite.lineTo(-.5, .1); kite.closePath();
+      ram.add(mk(merge([[new THREE.ExtrudeGeometry(kite, { depth: .1, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }), T(0, .02, -.05), 0x4a2a22, .4, .85], [new THREE.ConeGeometry(.12, .4, 10), T(0, .0, -.3, -Z), 0xc5b3a0, .3, .85], [Cy(.16, .16, .06, 12), T(0, 0, -.12, Z), 0xc83a17, .45, .6],
+        ...[-.3, .3].map(x => [new THREE.ConeGeometry(.06, .22, 8), T(x, .28, -.16, -Z), 0xc5b3a0, .3, .85]), ...[-.18, 0, .18].map(x => [B(.04, .8, .06), T(x * 2, -.0, -.1), 0x2a2724, .4, .9]), [B(.9, .06, .1), T(0, .42, -.04), 0xc83a17, .45, .6], [RB(.12, .5, .16, .03), T(0, 0, .16), 0x2a2724, .4, .9]]))); m.upper.add(ram);
+      const pk = m.pack = mk(merge([[Cy(.1, .1, .5, 10), T(-.12, .3, .27), 0x8a8e94, .35, .9], [Cy(.1, .1, .5, 10), T(.12, .3, .27), 0x8a8e94, .35, .9], [RB(.34, .3, .1, .03), T(0, .35, .22), 0x2a2724, .4, .9], [Cy(.045, .045, .18, 8), T(0, .62, .27, Z), 0xc8a020, .4, .5]]));
+      m.upper.add(pk, new THREE.Mesh(merge([[B(.03, .4, .03), T(-.12, .3, .375)], [B(.03, .4, .03), T(.12, .3, .375)]]), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .35, .1).multiplyScalar(2.4) })));
+      m.upper.add(mk(merge([...[1, -1].map(x => [new THREE.ConeGeometry(.07, .3, 8), T(x * .38, .82, -.02, 0, 0, -x * .6), 0xc5b3a0, .3, .8]), [RB(.17, .16, .34, .02), T(0, .7, -.12), 0x963422, .45, .6]])));
+    }
+    if (kind === 'saboteur') { // satchel of charges (solid), blinking green LED
+      m.satchel = mk(merge([[RB(.3, .26, .13, .04), T(.2, .22, .26), 0x3a3426, .9, .1], [B(.04, .5, .02), T(.04, .45, .02, .0, 0, -.3), 0x2a2a26, .9, 0], ...[0, 1, 2].map(i => [Cy(.035, .04, .22, 8), T(.12 + i * .08, .26, .34, .1), 0x8d5532, .4, .8]), ...[0, 1, 2].map(i => [Cy(.037, .037, .03, 8), T(.12 + i * .08, .38, .335, .1), 0xc03020, .4, .5])])); m.upper.add(m.satchel);
+      const lm = new THREE.MeshBasicMaterial({ color: 0x40ff40 }); m.led = new THREE.Mesh(Sp(.018, 6, 4), lm); m.led.position.set(.24, .13, .335); m.upper.add(m.led); const on = new THREE.Color(0x40ff40).multiplyScalar(4), off = new THREE.Color(0x082008);
+      live(m.led, t => { lm.color.copy(((t * 2.2) % 1) < .2 ? on : off); });
+    }
     if (team === 0 && name) { m.tag = tag(name); m.tag.position.y = 2.3 / scale; m.group.add(m.tag); }
     return m;
   }
@@ -178,20 +315,63 @@ export function makeModels() {
       [RB(.07, .09, .2, .02), T(0, .03, .13), ...Dk], [RB(.076, .1, .03, .012), T(0, .03, .24), ...GLV]],
       g: [[new THREE.TorusGeometry(.078, .008, 6, 20), T(0, .05, -.6)], [new THREE.TorusGeometry(.078, .008, 6, 20), T(0, .05, -.5)], [B(.02, .02, .004), T(0, .14, -.149)]], mz: -.82, lh: [0, -.13, -.42] },
   };
-  VM.carbine={p:[[RB(.076,.12,.32,.025),T(0,.02,-.17),...Wc],[RB(.084,.09,.19,.022),T(0,.025,-.42),...Dk],[Cy(.025,.025,.12,12),T(0,.02,-.56,Z),...St],grip(),[RB(.06,.17,.09,.015),T(0,-.1,-.18,.2),...Dk],[RB(.06,.08,.12,.02),T(0,.01,.12),...Dk],[new THREE.TorusGeometry(.035,.008,6,14),T(0,.13,-.16),...Dk]],g:[[B(.078,.014,.17),T(0,.05,-.2)]],mz:-.64,lh:[0,-.07,-.4]};
-  VM.marksman={p:[...VM.rifle.p,[Cy(.018,.018,.48,12),T(0,.03,-1.02,Z),...St],[Cy(.043,.05,.35,16),T(0,.18,-.24,Z),...Dk],[Cy(.065,.065,.06,16),T(0,.18,-.44,Z),...Wc],[RB(.025,.08,.08,.01),T(0,.13,-.18),...Dk],...[1,-1].map(x=>[Cy(.008,.008,.3,8),T(x*.06,-.13,-.67,0,0,x*.25),...St])],g:[[B(.068,.014,.22),T(0,.048,-.2)],[Cy(.055,.055,.005,16),T(0,.18,-.475,Z)]],mz:-1.28,lh:[0,-.085,-.55]};
-  VM.lmg={p:[...VM.rifle.p,[RB(.13,.13,.36,.025),T(0,.01,-.49),...Wc],[Cy(.105,.105,.18,16),T(0,-.12,-.19,Z),...Dk],[RB(.035,.035,.3,.01),T(.1,.1,-.2),...St],...[0,1,2,3,4,5].map(i=>[B(.135,.016,.022),T(0,.04,-.42-i*.045),...Dk]),...[0,1,2,3,4].map(i=>[Cy(.014,.014,.065,8),T(.09,-.07+i*.023,-.17,0,0,Z),0xc49332,.35,.8])],g:[[B(.137,.014,.24),T(0,.06,-.53)]],mz:-.94,lh:[0,-.09,-.55]};
-  VM.coil={p:[[RB(.085,.12,.35,.02),T(0,.01,-.12),...Dk],[Cy(.023,.023,.9,14),T(0,.05,-.67,Z),...St],...[0,1,2,3,4,5,6,7].map(i=>[new THREE.TorusGeometry(.062,.014,8,16),T(0,.05,-.4-i*.095),...Wc]),[RB(.06,.1,.24,.02),T(0,.01,.17),...Dk],grip(),[Cy(.032,.032,.2,12),T(0,.16,-.15,Z),...Dk],[RB(.065,.17,.08,.012),T(0,-.1,-.17),...Dk]],g:[...[0,1,2,3,4,5,6,7].map(i=>[new THREE.TorusGeometry(.046,.005,6,14),T(0,.05,-.4-i*.095)])],mz:-1.15,lh:[0,-.065,-.55]};
-  VM.arc={p:[[RB(.12,.12,.36,.035),T(0,.02,-.18),...Wc],grip(),...[1,-1].flatMap(x=>[[Cy(.026,.04,.4,12),T(x*.075,.03,-.57,Z),...Dk],[Cy(.017,.025,.12,12),T(x*.075,.03,-.81,Z),...St]]),[Cy(.075,.075,.2,16),T(0,-.055,-.23,0,0,Z),...Dk],[RB(.07,.09,.12,.02),T(0,.01,.1),...Dk],...[0,1,2].map(i=>[new THREE.TorusGeometry(.065,.013,8,16,Math.PI),T(0,-.08,-.19-i*.035,0,Z,Z),...Dk])],g:[[Cy(.055,.055,.13,16),T(0,-.055,-.23,0,0,Z)],...[1,-1].map(x=>[Sp(.026),T(x*.075,.03,-.88)])],mz:-.88,lh:[0,-.1,-.43]};
-  VM.rivet={p:[[RB(.12,.13,.28,.025),T(0,.02,-.14),0x66372c,.5,.85],[Cy(.045,.065,.38,12),T(0,.045,-.45,Z),...St],[Cy(.065,.065,.06,12),T(0,.045,-.66,Z),...Dk],grip(),[Cy(.08,.08,.25,12),T(0,-.1,-.2,Z),...Dk],[RB(.07,.08,.16,.02),T(0,.02,.11),...Dk],...[1,-1].map(x=>[Cy(.012,.012,.35,8),T(x*.075,.07,-.35,Z),...St]),...[0,1,2].map(i=>[B(.125,.015,.02),T(0,.1,-.06-i*.07),...Dk])],g:[[Cy(.033,.033,.08,12),T(0,.045,-.665,Z)],[B(.123,.02,.1),T(0,.035,-.16)]],mz:-.7,lh:[0,-.12,-.39]};
-  const blade=new THREE.Shape();blade.moveTo(-.035,0);blade.lineTo(-.22,.07);blade.lineTo(-.27,.27);blade.lineTo(-.17,.22);blade.lineTo(.04,.29);blade.lineTo(.18,.18);blade.lineTo(.045,.11);blade.closePath();
-  VM.hookaxe={p:[[Cy(.025,.03,.63,12),T(.035,.08,-.23,0,0,.12),...Dk],[new THREE.ExtrudeGeometry(blade,{depth:.035,bevelEnabled:true,bevelSize:.008,bevelThickness:.006,bevelSegments:2,steps:1}),T(.03,.31,-.25,0,.15,.12),...St],...[0,1,2,3].map(i=>[Cy(.029,.029,.027,10),T(.05,-.1+i*.05,-.23),...GLV])],g:[[B(.018,.1,.015),T(.07,.48,-.22)]],mz:-.24,lh:[-.01,-.13,-.24]};
+  const Cu = [0xb4703a, .3, .9], RS = [0x66372c, .62, .7], IRN = [0x4a3c36, .6, .8], RAG = [0x6b5a44, .95, 0];
+  // carbine: compact concord PDW with a red-dot sight
+  VM.carbine = { p: [[RB(.07, .12, .3, .025), T(0, .02, -.17), ...Wc], [RB(.082, .09, .2, .022), T(0, .025, -.42), ...Dk], [Cy(.02, .02, .14, 12), T(0, .025, -.58, Z), ...St], [Cy(.03, .03, .06, 12), T(0, .025, -.68, Z), ...Dk], ...[0, 1, 2].map(i => [B(.09, .014, .01), T(0, .025, -.66 - i * .016), 0x15171b, .5, .8]),
+    grip(), [RB(.044, .16, .07, .014), T(0, -.1, -.2, .12), ...Dk], [RB(.058, .08, .14, .02), T(0, .01, .12), ...Dk], [RB(.06, .09, .025, .01), T(0, .01, .2), ...GLV], [B(.03, .02, .3), T(0, .088, -.2), ...Dk], [RB(.045, .06, .07, .012), T(0, .115, -.1), ...Dk], [B(.012, .02, .06), T(0, .066, -.34), ...Dk], [B(.075, .03, .06), T(0, .0, -.05), ...Dk], [B(.052, .012, .1), T(0, -.04, -.31), ...Bl]],
+    g: [[B(.074, .012, .16), T(0, .06, -.2)], [Cy(.014, .014, .004, 10), T(0, .12, -.134, Z)]], mz: -.74, lh: [0, -.07, -.42] };
+  // marksman: long fluted barrel, scope with lens glow, folded bipod, cheek rest
+  VM.marksman = { p: [[RB(.07, .11, .5, .016), T(0, .02, -.2), ...Wc], [RB(.076, .08, .3, .016), T(0, .02, -.62), ...Dk], [Cy(.019, .019, .7, 12), T(0, .03, -.98, Z), ...St], ...[0, 1, 2, 3].map(i => [Cy(.027, .027, .06, 12), T(0, .03, -.75 - i * .1, Z), ...Dk]), [Cy(.03, .03, .1, 12), T(0, .03, -1.36, Z), ...Dk], ...[0, 1, 2].map(i => [B(.07, .012, .012), T(0, .03, -1.33 - i * .03), 0x15171b, .5, .8]),
+    [Cy(.034, .034, .34, 16), T(0, .165, -.26, Z), ...Dk], [Cy(.05, .042, .09, 16), T(0, .165, -.46, Z), ...Dk], [Cy(.04, .04, .05, 16), T(0, .165, -.07, Z), ...Dk], [RB(.03, .07, .05, .01), T(0, .115, -.16), ...Dk], [RB(.03, .07, .05, .01), T(0, .115, -.36), ...Dk], [Cy(.012, .012, .06, 8), T(.05, .17, -.26, 0, 0, Z), ...St], [Cy(.012, .012, .05, 8), T(0, .21, -.26), ...St],
+    [RB(.046, .15, .07, .012), T(0, -.1, -.26, .15), ...Dk], grip(), [RB(.058, .1, .26, .02), T(0, .012, .18), ...Dk], [RB(.045, .035, .17, .012), T(0, .08, .17), ...GLV], [RB(.062, .11, .03, .012), T(0, .005, .32), ...GLV], ...[1, -1].map(x => [Cy(.007, .007, .34, 6), T(x * .05, -.07, -.66, 0, 0, x * .2), ...St]), [B(.012, .05, .012), T(.05, .06, -.05), ...Dk]],
+    g: [[Cy(.034, .034, .006, 16), T(0, .165, -.508, Z)], [B(.068, .014, .22), T(0, .048, -.2)]], mz: -1.4, lh: [0, -.085, -.58] };
+  // lmg: squad gun with a belt drum, carry handle, vented shroud
+  VM.lmg = { p: [[RB(.1, .13, .5, .025), T(0, .01, -.22), ...Wc], [RB(.092, .105, .32, .02), T(0, .015, -.62), ...Dk], ...[0, 1, 2, 3, 4, 5].map(i => [B(.095, .016, .022), T(0, .067, -.5 - i * .045), ...GLV]), [Cy(.024, .024, .3, 12), T(0, .02, -.92, Z), ...St], [Cy(.036, .03, .08, 12), T(0, .02, -1.1, Z), ...Dk],
+    [Cy(.105, .105, .17, 18), T(0, -.12, -.2, Z), ...Dk], [Cy(.11, .11, .02, 18), T(0, -.12, -.12, Z), ...St], [Cy(.11, .11, .02, 18), T(0, -.12, -.28, Z), ...St], [new THREE.TorusGeometry(.09, .01, 6, 16, 4.2), T(.0, -.12, -.2, 0, Z, 1), ...Cu], ...[0, 1, 2, 3, 4, 5].map(i => [Cy(.012, .012, .05, 8), T(.095 + i * .0, -.04 + i * .012, -.17, 0, 0, Z), 0xc49332, .35, .8]),
+    [new THREE.TorusGeometry(.055, .012, 6, 14, Math.PI), T(0, .11, -.3, 0, Z, 0), ...Dk], [RB(.07, .03, .16, .01), T(0, .085, -.3), ...Dk], [RB(.04, .06, .08, .012), T(0, .06, -.05), ...Dk],
+    grip(.0), [RB(.06, .1, .26, .02), T(0, .012, .2), ...Dk], [RB(.064, .12, .03, .012), T(0, .005, .34), ...GLV], [Cy(.008, .008, .36, 6), T(.055, -.06, -.82, 0, 0, -.2), ...St], [Cy(.008, .008, .36, 6), T(-.055, -.06, -.82, 0, 0, .2), ...St]],
+    g: [[B(.102, .014, .26), T(0, .078, -.22)], [Cy(.1, .1, .008, 18), T(0, -.12, -.285, Z)]], mz: -1.14, lh: [0, -.09, -.62] };
+  // coil rifle: twin rails with a glowing bore, stacked accelerator rings, side capacitors (own glow material)
+  VM.coil = { p: [[RB(.09, .12, .36, .02), T(0, .01, -.1), ...Dk], [RB(.1, .06, .22, .02), T(0, .075, -.12), ...Wc], ...[1, -1].map(x => [RB(.02, .045, 1.0, .006), T(x * .034, .05, -.78), ...St]), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => [new THREE.TorusGeometry(.064, .012, 8, 18), T(0, .05, -.38 - i * .105), ...Wc]), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => [B(.05, .028, .03), T(0, -.02, -.38 - i * .105), ...Dk]),
+    [B(.14, .02, .16), T(0, .05, -.3), ...Dk], [RB(.07, .12, .08, .02), T(0, .035, -1.34), ...Dk], [RB(.06, .1, .22, .02), T(0, .01, .17), ...Dk], grip(), [RB(.062, .15, .08, .012), T(0, -.1, -.17), ...Dk], [RB(.07, .035, .26, .01), T(0, .1, .1), ...GLV], ...[1, -1].map(x => [Cy(.036, .036, .26, 14), T(x * .105, .035, -.14, Z), ...Dk]), ...[1, -1].map(x => [Cy(.04, .04, .02, 14), T(x * .105, .035, -.27, Z), ...St])],
+    g: [[Cy(.01, .01, .96, 8), T(0, .05, -.78, Z)], ...[0, 1, 2, 3].map(i => [new THREE.TorusGeometry(.046, .005, 6, 14), T(0, .05, -.4 - i * .21)])], x: [...[1, -1].map(x => [Cy(.028, .028, .22, 14), T(x * .105, .035, -.14, Z)]), ...[1, -1].map(x => [Cy(.03, .03, .01, 14), T(x * .105, .035, -.26, Z)])], mz: -1.4, lh: [0, -.065, -.6] };
+  // arc projector: ceramic-white body, copper-wound drum, two diverging prongs, live arc between the tips
+  const zz = []; { let px = -.07, py = .03, pz = -.86; const N = 7; for (let i = 1; i <= N; i++) { const t = i / N, nx = -.07 + .14 * t, ny = .03 + (i % 2 ? .03 : -.03) * (i < N), nz = -.86 - (i % 2 ? .015 : -.015); zz.push([...seg(px, py, pz, nx, ny, nz, .007)]); px = nx; py = ny; pz = nz; } }
+  VM.arc = { p: [[RB(.115, .125, .36, .035), T(0, .02, -.17), ...Wc], grip(), [RB(.07, .09, .14, .02), T(0, .01, .11), ...Dk], [RB(.074, .11, .03, .012), T(0, .005, .2), ...GLV],
+    ...[1, -1].flatMap(x => [[Cy(.026, .04, .42, 12), T(x * .075, .03, -.56, 0.0, 0, 0).multiply(new THREE.Matrix4().makeRotationX(Z)).multiply(new THREE.Matrix4().makeRotationZ(0)), ...Dk], [Cy(.016, .026, .1, 12), T(x * .08, .03, -.83, Z), ...St], ...[0, 1, 2].map(i => [new THREE.TorusGeometry(.036 - i * .004, .008, 6, 14), T(x * .076, .03, -.45 - i * .08, 0, Z, 0), 0xe8eef2, .4, .1])]),
+    [Cy(.075, .075, .22, 16), T(0, -.065, -.2, Z), ...Dk], ...[0, 1, 2, 3, 4, 5].map(i => [new THREE.TorusGeometry(.078, .011, 6, 18), T(0, -.065, -.12 - i * .035, 0, Z, 0), ...Cu]), [Cy(.05, .05, .22, 12), T(0, .13, -.2, Z), ...Dk], [Cy(.055, .055, .03, 12), T(0, .13, -.32, Z), ...St], [B(.03, .03, .1), T(0, .09, -.2), ...Dk]],
+    g: [[Sp(.024, 8, 6), T(.08, .03, -.88)], [Sp(.024, 8, 6), T(-.08, .03, -.88)], [Cy(.012, .012, .02, 8), T(0, -.065, -.12, Z)]], x: [...zz, [Cy(.036, .036, .2, 12), T(0, .13, -.2, Z)]], mz: -.9, lh: [0, -.1, -.42] };
+  // captured rivet driver: crude Vharek iron, welded patches, pressure tank, hot barrel
+  VM.rivet = { p: [[RB(.125, .14, .3, .02), T(0, .02, -.12), ...RS], [RB(.13, .05, .24, .01), T(.0, .1, -.12), 0x4a2a22, .7, .6], [Cy(.045, .062, .42, 10), T(0, .05, -.46, Z), ...IRN], [Cy(.068, .068, .06, 10), T(0, .05, -.7, Z), ...Dk], [Cy(.052, .052, .04, 10), T(0, .05, -.28, Z), ...St],
+    [Cy(.082, .082, .28, 12), T(0, -.095, -.2, Z), 0x5a4a3a, .75, .6], [Cy(.084, .084, .02, 12), T(0, -.095, -.07, Z), ...St], [Cy(.084, .084, .02, 12), T(0, -.095, -.33, Z), ...St], [Cy(.012, .012, .35, 6), T(.08, .1, -.4, 0, 0, Z), ...St], [Cy(.012, .012, .35, 6), T(-.08, .1, -.4, 0, 0, Z), ...St],
+    [RB(.1, .02, .13, .006), T(.065, .06, -.06, 0, 0, .2), 0x6b7a6a, .6, .5], [RB(.09, .12, .03, .006), T(-.063, .03, -.2, 0, .0, 0), 0x6b5a30, .6, .5], ...[0, 1, 2, 3, 4].map(i => [Cy(.01, .01, .014, 6), T(-.064, .0 + (i % 2) * .04, -.1 - i * .035, 0, 0, Z), ...St]),
+    grip(.02), [Cy(.016, .016, .1, 6), T(0, -.075, .03, .4), ...RAG], ...[0, 1, 2].map(i => [Cy(.03, .03, .014, 8), T(0, -.075 - i * .02, .02 + i * .01, .3), ...RAG]), [RB(.07, .09, .17, .02), T(0, .02, .1), ...IRN], [B(.05, .04, .06), T(0, .1, -.1), ...Dk], [new THREE.TorusGeometry(.04, .006, 6, 12, Math.PI), T(0, -.04, -.08, 0, Z, Math.PI), ...IRN], [Cy(.014, .014, .1, 6), T(.07, .0, .05, 1.2, 0, Z), ...St]],
+    g: [[Cy(.046, .046, .006, 10), T(0, .05, -.7, Z)], ...[0, 1, 2].map(i => [B(.12, .012, .012), T(0, .05 + i * .0, -.55 - i * .07)])], mz: -.76, lh: [0, -.12, -.42] };
+  // hook-axe: banded haft, forward cutting bit and a back hook, lit edge
+  const axeSh = new THREE.Shape(); [[-.04, -.11], [.18, -.15], [.31, .0], [.29, .17], [.14, .27], [.0, .3], [-.1, .22], [-.27, .12], [-.34, -.04], [-.31, -.17], [-.22, -.07], [-.1, .02]].forEach(([u, v], i) => i ? axeSh.lineTo(u, v) : axeSh.moveTo(u, v));
+  const axeG = new THREE.ExtrudeGeometry(axeSh, { depth: .034, bevelEnabled: true, bevelSize: .007, bevelThickness: .008, bevelSegments: 2 }); axeG.translate(0, 0, -.017); axeG.rotateY(Math.PI / 2); axeG.scale(1, .72, .72);
+  const hd = V(.1, .62, -.78).normalize(), hq = new THREE.Quaternion().setFromUnitVectors(UP, hd), tip = V(.0, -.18, .16).addScaledVector(hd, .72);
+  VM.hookaxe = { p: [[Cy(.022, .027, .78, 10), new THREE.Matrix4().compose(V(0, -.18, .16).addScaledVector(hd, .36), hq, ONE), ...Dk], ...[0, 1, 2, 3, 4].map(i => [Cy(.03, .03, .03, 10), new THREE.Matrix4().compose(V(0, -.18, .16).addScaledVector(hd, .12 + i * .045), hq, ONE), ...RAG]), [Cy(.034, .034, .16, 10), new THREE.Matrix4().compose(V(0, -.18, .16).addScaledVector(hd, .05), hq, ONE), ...GLV],
+    [axeG, new THREE.Matrix4().compose(tip.clone().addScaledVector(hd, -.02), hq, ONE), 0xc4ccd4, .3, .9], [Cy(.035, .03, .14, 8), new THREE.Matrix4().compose(tip.clone().addScaledVector(hd, -.12), hq, ONE), ...Dk], [new THREE.ConeGeometry(.018, .16, 6), new THREE.Matrix4().compose(tip.clone().addScaledVector(hd, .3), hq, ONE), ...St]],
+    g: [[B(.012, .02, .02), new THREE.Matrix4().compose(tip.clone().addScaledVector(hd, .06).add(V(0, .0, -.31 * .85)), hq, ONE)]], mz: -.3, lh: [-.01, -.0, -.2], melee: 1 };
+  // grenade viewmodels: the right hand cups the grenade, left thumb on the pin
+  for (const k of ['frag', 'arcgren', 'smoke']) VM[k] = { p: [], g: [[Sp(.004, 4, 3), T(0, 0, 0)]], mz: -.2, lh: [-.02, -.06, -.04], gren: k };
   const vmSheet = sheet.clone(), vmFlashM = new THREE.MeshBasicMaterial({ map: vmSheet, color: new THREE.Color(0xa8ecff).multiplyScalar(2.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  VM.axe = VM.hookaxe;
   function viewmodel(key) {
-    const s = VM[key], g = new THREE.Group(); g.add(new THREE.Mesh(merge([...s.p, ...rArm, ...lArm(...s.lh)]), mat));
-    const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x58e0ff).multiplyScalar(2) }); g.add(new THREE.Mesh(merge(s.g), glowMat));
+    const s = VM[key], g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); inner.add(new THREE.Mesh(merge([...s.p, ...rArm, ...lArm(...s.lh)].filter(Boolean)), mat));
+    const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x58e0ff).multiplyScalar(2) }); inner.add(new THREE.Mesh(merge(s.g), glowMat));
+    const parts = {}; // extra emissive handles
+    if (s.x) { const xm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x58e0ff).multiplyScalar(2.4) }), xo = new THREE.Mesh(merge(s.x), xm); inner.add(xo); parts.cap = parts.prongs = xm; parts.xMesh = xo;
+      const c0 = new THREE.Color(key === 'arc' ? 0xb580ff : 0x58e0ff).multiplyScalar(2.6), c1 = new THREE.Color(key === 'arc' ? 0x40307a : 0x1a5a70);
+      live(xo, t => { const f = .5 + .5 * Math.sin(t * (key === 'arc' ? 23 : 3)); xm.color.copy(c1).lerp(c0, f); }); }
+    if (s.gren) { const gr = grenade(s.gren); gr.scale.setScalar(1.7); gr.position.set(.0, -.02, -.12); gr.rotation.set(.3, .4, .2); inner.add(gr); }
     const flash = new THREE.Mesh(flashG, vmFlashM); flash.position.set(0, .04, s.mz - .06); flash.scale.setScalar(.55); flash.visible = false; g.add(flash);
-    return { group: g, flash, mz: s.mz, glowMat };
+    // melee swing on the inner pivot: windup .0-.3, strike .3-.55, recover .55-1
+    const ease = x => x * x * (3 - 2 * x), swing = p => { if (!s.melee) return; p = Math.max(0, Math.min(1, p)); let a;
+      if (p < .3) a = ease(p / .3) * -1; else if (p < .55) a = -1 + ease((p - .3) / .25) * 2.7; else a = 1.7 * (1 - ease((p - .55) / .45));
+      inner.rotation.set(a * .5, a * -.14, a * .22); inner.position.set(a * .02, -Math.abs(a) * .03 + (a < 0 ? .04 : 0), a * -.07); };
+    return { group: g, flash, mz: s.mz, glowMat, inner, swing, parts };
   }
   // pick a random frame of the flash sheet (bots share one, the viewmodel has its own)
   function flashFrame(vm) { (vm ? vmSheet : sheet).offset.set((Math.random() * 2 | 0) * .5, (Math.random() * 2 | 0) * .5); }
@@ -203,5 +383,5 @@ export function makeModels() {
     const h = fx1(new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: flashT, color: c, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }))); h.position.y = -.42; g.add(h);
     return g;
   }
-  return { actor, viewmodel, pickup, station, flashT, flashFrame, mat };
+  return { actor, viewmodel, pickup, station, grenade, flashT, flashFrame, setClock: f => { clk.f = f; }, mat };
 }

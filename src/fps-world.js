@@ -1,3 +1,10 @@
+// EXPORTS (fps-world.js): THEMES, buildWorld(L,{aniso}), makeEnv(renderer,world), disposeAll(...roots), glowTex, merge/pbrMat/T/B/RB/Cy/cv helpers.
+// Themes (L.theme ids): concord dark tessa kessar foundry derelict brig maw lattice + NEW ice hull ringhold ashfall. An unknown id warns and falls back to concord.
+//   ice      Harrow colony: frost-rimed modules, icicles under the cornice, snow-haze sky (th.skyMode 4) seen through windows / L.out cells. Indoor lighting (th.sky is falsy).
+//   hull     Ship exterior: th.sky=2 (starfield + big lit planet, hard sun th.key 4.2), th.noCeil (no ceiling quads), hull plating floor; antenna/turret props sit on top of WALL cells.
+//   ringhold Vharek civilian ring: patched iron, striped cloth awnings + lanterns over ~1/4 wall faces, hydroponic planter troughs with grow-lamps, warm lamps.
+//   ashfall  Vharek homeworld: th.sky=3 (dull red smoky sky, horizon towers), th.noCeil, grey ash floor, ruined iron walls, a ring of distant ruined towers (world.group).
+// New optional THEMES fields the engine MAY read: hemiSky / hemiGnd (hemisphere light colours, hex), keyCol (key light colour, hex), outCol (baked rgb for L.out cells), noCeil, noTrim, skyMode.
 // Procedural level visuals for the FPS module: PBR texture sets (albedo/normal/roughness-metal/emissive),
 // sky + environment map, and the instanced level kit (walls, trim, pipes, fixtures, doors, crates, consoles).
 import * as THREE from 'three';
@@ -14,6 +21,10 @@ export const THEMES = {
   derelict: { style: 'clean', wall: '#8a96a2', floor: '#3d4650', ceil: '#59626c', crate: '#4a5a66', accent: 0x4a7fa8, light: [.5, .7, 1], amb: .035, hemi: .1, key: .16, env: .14, expo: 1.2, fog: 0x020305, fogD: .042, torch: 1, neb1: [.05, .1, .3], neb2: [.2, .1, .3], planet: [.9, .85, .7] },
   brig: { style: 'iron', wall: '#514849', floor: '#2d2728', ceil: '#2a2426', crate: '#4a2a2a', accent: 0xff3b20, light: [1.2, .52, .42], amb: .22, hemi: .32, key: 1.25, env: .5, expo: 1.15, fog: 0x140606, fogD: .02, neb1: [.5, .08, .08], neb2: [.2, .1, .4], planet: [.5, .25, .2] },
   maw: { style: 'iron', wall: '#463e46', floor: '#28232a', ceil: '#231f25', crate: '#3a2a3e', accent: 0xd040ff, light: [1.1, .5, .85], amb: .22, hemi: .3, key: 1.25, env: .5, expo: 1.15, fog: 0x10060f, fogD: .02, trim2: 0xff3b20, neb1: [.5, .08, .08], neb2: [.3, .05, .5], planet: [.95, .9, .75] },
+  ice: { style: 'ice', wall: '#cbd7e1', floor: '#68747f', ceil: '#a9b6c2', crate: '#4d7d99', accent: 0x7fd8ff, trim2: 0xff9a40, light: [.9, 1, 1.14], amb: .34, hemi: .52, key: 1.25, env: .85, expo: 1.0, fog: 0xa9bccd, fogD: .012, skyMode: 4, outCol: [.78, .88, 1], hemiSky: 0xd6e6ff, hemiGnd: 0x8ea4bc, keyCol: 0xe4f0ff, neb1: [0, 0, 0], neb2: [0, 0, 0], planet: [.8, .85, .95] },
+  hull: { style: 'hull', wall: '#8b939c', floor: '#a2a9b1', ceil: '#555d66', crate: '#7a6a4a', accent: 0xffb040, trim2: 0xff3b30, light: [1.1, 1.1, 1.2], amb: .18, hemi: .1, key: 4.2, env: .6, expo: .95, fog: 0x000000, fogD: .0004, sky: 2, sunY: .42, noCeil: 1, outCol: [.62, .62, .68], hemiSky: 0x8fa8ff, hemiGnd: 0x30343c, keyCol: 0xfff1de, neb1: [0, 0, 0], neb2: [0, 0, 0], planet: [.3, .52, .92] },
+  ringhold: { style: 'ring', wall: '#8c7561', floor: '#3d352e', ceil: '#4a3d33', crate: '#6b5a3a', accent: 0xffb347, trim2: 0x74d86a, light: [1.3, 1, .62], amb: .27, hemi: .36, key: 1.2, env: .5, expo: 1.12, fog: 0x1b130b, fogD: .016, neb1: [.45, .22, .08], neb2: [.1, .3, .2], planet: [.55, .65, .45] },
+  ashfall: { style: 'ash', wall: '#6a5d56', floor: '#a29d9a', ceil: '#3a3230', crate: '#5a4a3a', accent: 0xff6a2a, light: [1.2, .7, .5], amb: .4, hemi: .55, key: 1.9, env: .32, expo: 1.05, fog: 0x7e6058, fogD: .008, sky: 3, sunY: .2, noCeil: 1, noTrim: 1, outCol: [.95, .9, .88], hemiSky: 0xb07a6c, hemiGnd: 0x5a4a44, keyCol: 0xffb08a, planet: [.8, .5, .4] },
   lattice: { style: 'lattice', wall: '#655684', floor: '#3a3050', ceil: '#3c3156', crate: '#8a6a2a', accent: 0xffc840, light: [1.2, .95, .6], amb: .27, hemi: .38, key: 1.1, env: .65, expo: 1.1, fog: 0x150c26, fogD: .014, trim2: 0xa060ff, neb1: [.45, .2, .8], neb2: [.8, .55, .1], planet: [1, .95, .8] },
 };
 
@@ -131,6 +142,7 @@ function screenTex(col) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; return t;
 }
 function wallTex(th, variant) {
+  const nw = wallTexNew(th, variant); if (nw) return nw;
   const acc = hexCss(th.accent), W2 = 512, H2 = 1024;
   if (th.style === 'sand') return pbrTex(W2, H2, th.wall, .92, 0, P => { // cast prefab slabs
     for (let i = 0; i < 4; i++) P.panel(0, i / 4, 1, 1 / 4, (i % 2) * .05 - .05, 150 + (i % 2) * 14, .92, 0);
@@ -166,6 +178,7 @@ function wallTex(th, variant) {
   }, { grime: th.torch ? .6 : .32, bump: 3 });
 }
 function floorTex(th, grate) {
+  const nf = floorTexNew(th, grate); if (nf) return nf;
   const acc = hexCss(th.accent);
   if (th.style === 'sand') return pbrTex(512, 512, th.floor, .97, 0, P => { for (let i = 0; i < 160; i++) { const s = .004 + Math.random() * .02; P.r(Math.random(), Math.random(), s, s * .7, `rgba(${Math.random() < .5 ? '70,46,24' : '250,220,180'},.22)`, 90 + Math.random() * 120); } for (let i = 0; i < 14; i++) P.r(0, Math.random(), 1, .004 + Math.random() * .01, 'rgba(255,230,190,.06)', 150); }, { grime: .5, rough: 1, bump: 5 });
   if (grate) return pbrTex(512, 512, th.floor, .5, .9, P => { // drain grating in a bolted frame
@@ -179,6 +192,88 @@ function floorTex(th, grate) {
       const hg = P.hg; hg.save(); hg.translate(x * 512, y * 512); hg.rotate((i + j) % 2 ? .785 : -.785); hg.fillStyle = '#d8d8d8'; hg.fillRect(-11, -2.5, 22, 5); hg.restore(); }
     P.r(.02, .02, .96, .006, acc + '50'); for (const x of [.03, .97]) for (const y of [.03, .97]) P.bolt(x, y, 4); P.scuffs(160); P.chips(10);
   }, { grime: .45, bump: 3 });
+}
+
+
+// painters for the ice / hull / ring / ash styles (returns null for the older styles)
+function wallTexNew(th, variant) {
+  const acc = hexCss(th.accent), W2 = 512, H2 = 1024, R = Math.random;
+  if (th.style === 'ice') return pbrTex(W2, H2, th.wall, .42, .25, P => { // insulated habitat module panels, frost creeping up from the base
+    P.panel(0, 0, 1, .09, -.2, 140, .4, .6); for (let i = 0; i < 12; i++) P.r(.07 + i * .07, .025, .04, .04, 'rgba(0,0,0,.6)', 30, .9, 0);
+    for (let i = 0; i < 3; i++) { P.panel(i / 3, .09, 1 / 3, .34, .03 - (i % 2) * .05, 170, .45, .2); P.panel(i / 3 + .03, .13, 1 / 3 - .06, .26, -.03, 158, .5, .2); }
+    P.r(0, .43, 1, .04, acc, 150, .4, .1); P.r(0, .43, 1, .04, 'rgba(0,0,0,.25)'); for (let i = 0; i < 4; i++) P.em(.05 + i * .24, .445, .14, .01, acc);
+    for (let i = 0; i < 2; i++) P.panel(i / 2, .47, .5, .33, .02, 166, .5, .2);
+    P.text('HRW-' + (10 + R() * 89 | 0), .06, .5, 34, 'rgba(30,50,70,.55)'); P.r(.06, .55, .16, .006, 'rgba(30,50,70,.5)');
+    if (variant) { P.panel(.55, .52, .34, .22, -.5, 110, .3, .5); P.em(.58, .55, .28, .14, '#8a5224'); for (let i = 0; i < 5; i++) P.r(.58, .55 + i * .03, .28, .006, 'rgba(0,0,0,.65)', 40); }
+    P.panel(0, .8, 1, .2, -.3, 150, .4, .8); for (let i = 0; i < 8; i++) P.bolt(.07 + i * .123, .83, 4.5);
+    const g = P.g, gr = g.createLinearGradient(0, .45 * P.h, 0, P.h); gr.addColorStop(0, 'rgba(226,240,252,0)'); gr.addColorStop(.7, 'rgba(226,240,252,.55)'); gr.addColorStop(1, 'rgba(236,246,255,.9)'); g.fillStyle = gr; g.fillRect(0, .45 * P.h, P.w, .55 * P.h);
+    for (let i = 0; i < 520; i++) { const y = 1 - Math.pow(R(), 2.2); P.r(R(), y, .002 + R() * .014, .002 + R() * .01, `rgba(244,251,255,${.3 + R() * .55})`, 170 + R() * 80, .85, 0); }
+    for (let i = 0; i < 5; i++) P.r(i / 3 - .004, .1, .008, .7, 'rgba(232,244,255,.38)', 180, .85, 0);
+    P.streaks(10, 'rgba(120,160,190,.3)', 0, 0, 1, .6); P.scuffs(70, 0, .46, 1, .54);
+  }, { grime: .2, rough: .45, bump: 3.2 });
+  if (th.style === 'hull') return pbrTex(W2, H2, th.wall, .48, .85, P => { // armour plating: bolted plates, stencils, micro-meteor pits
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) { const sh = ((i + j) % 2) * .07 - .04; P.panel(i / 2, j / 3, .5, 1 / 3, sh, 156 + (i + j) % 2 * 16, .4 + R() * .18, .85); for (const [bx, by] of [[.03, .025], [.47, .025], [.03, .3], [.47, .3]]) P.bolt(i / 2 + bx, j / 3 + by, 4); }
+    P.r(0, .46, 1, .05, '#16161a', 140, .6, .5); const g = P.g; g.save(); g.beginPath(); g.rect(0, .465 * P.h, P.w, .04 * P.h); g.clip(); g.fillStyle = variant ? 'rgba(220,60,40,.9)' : acc; for (let i = -2; i < 14; i++) { g.beginPath(); g.moveTo(i * 44, .505 * P.h); g.lineTo(i * 44 + 22, .505 * P.h); g.lineTo(i * 44 + 52, .465 * P.h); g.lineTo(i * 44 + 30, .465 * P.h); g.fill(); } g.restore();
+    P.text('CSV-' + (100 + R() * 899 | 0), .08, .12, 52, 'rgba(235,235,235,.7)'); P.text('HULL ' + String.fromCharCode(65 + R() * 6 | 0) + '-' + (10 + R() * 89 | 0), .08, .8, 34, 'rgba(235,235,235,.55)');
+    if (variant) { P.panel(.15, .62, .7, .15, -.6, 110, .3, .6); P.em(.19, .65, .62, .008, acc); P.em(.19, .72, .3, .008, acc); }
+    for (let i = 0; i < 46; i++) { const x = R() * P.w, y = R() * P.h, r = 1.5 + R() * 4; for (const [q, f] of [[g, 'rgba(10,10,12,.7)'], [P.hg, '#303030']]) { q.fillStyle = f; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); } }
+    for (let i = 0; i < 6; i++) { const x = R(), y = R(); const gr = g.createRadialGradient(x * P.w, y * P.h, 2, x * P.w, y * P.h, 50 + R() * 60); gr.addColorStop(0, 'rgba(14,12,12,.55)'); gr.addColorStop(1, 'rgba(14,12,12,0)'); g.fillStyle = gr; g.fillRect(0, 0, P.w, P.h); }
+    P.streaks(10, 'rgba(18,18,20,.32)'); P.scuffs(200); P.chips(20);
+  }, { grime: .22, rough: .3, bump: 3 });
+  if (th.style === 'ring') return pbrTex(W2, H2, th.wall, .72, .7, P => { // patched riveted iron sheets over a corrugated skirt
+    for (let i = 0; i < 4; i++) { P.panel(i / 4, 0, .25, .6, (R() - .5) * .16, 155 + R() * 20, .65 + R() * .2, .75); for (const y of [.03, .3, .57]) for (const x of [.02, .23]) P.bolt(i / 4 + x, y, 3.5); }
+    for (let i = 0; i < 26; i++) P.r(0, .62 + i * .0145, 1, .008, `rgba(0,0,0,${.18 + (i % 2) * .12})`, i % 2 ? 90 : 190, .75, .7);
+    for (const [x, y, w, h, c] of [[.08, .1, .3, .22, 'rgba(70,120,110,.85)'], [.55, .3, .28, .2, 'rgba(180,110,50,.8)'], [.35, .68, .4, .2, 'rgba(90,100,70,.8)']]) { P.panel(x, y, w, h, 0, 180, .75, .5); P.r(x, y, w, h, c); for (const [bx, by] of [[x + .015, y + .02], [x + w - .015, y + .02], [x + .015, y + h - .02], [x + w - .015, y + h - .02]]) P.bolt(bx, by, 3.5); }
+    P.text('RING ' + (3 + R() * 6 | 0) + '·' + (10 + R() * 89 | 0), .1, .01, 30, 'rgba(240,220,180,.6)');
+    if (variant) { P.panel(.18, .22, .64, .3, -.65, 100, .2, .3); P.em(.22, .25, .56, .24, '#8e5a2a'); for (let i = 0; i < 4; i++) P.r(.22 + i * .14, .25, .01, .24, 'rgba(20,12,6,.9)', 40, .8, 0); P.r(.22, .36, .56, .012, 'rgba(20,12,6,.9)', 40, .8, 0); }
+    P.streaks(30, 'rgba(110,50,20,.45)'); P.streaks(10, 'rgba(20,16,12,.4)'); P.scuffs(150); P.chips(30, 0, .6, 1, .4);
+  }, { grime: .42, rough: .35, bump: 3.5 });
+  if (th.style === 'ash') return pbrTex(W2, H2, th.wall, .85, .55, P => { // ruined iron: torn plates, rust bleed, ash drifted on top
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 4, .5, 1 / 4, (R() - .5) * .22, 150 + R() * 24, .7 + R() * .25, .5); for (const [bx, by] of [[.03, .03], [.47, .03], [.03, .22], [.47, .22]]) if (R() > .3) P.bolt(i / 2 + bx, j / 4 + by, 4); }
+    const g = P.g; for (let n = 0; n < 7; n++) { const x = R() * P.w, y = R() * P.h, r = 20 + R() * 55; g.fillStyle = 'rgba(8,6,5,.88)'; P.hg.fillStyle = '#101010'; for (const q of [g, P.hg]) { q.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, rr = r * (.4 + R() * .7); q.lineTo(x + Math.cos(a) * rr * .8, y + Math.sin(a) * rr * 1.3); } q.fill(); } }
+    P.streaks(34, 'rgba(120,52,22,.55)'); P.streaks(10, 'rgba(10,8,8,.5)'); P.scuffs(120); P.chips(40);
+    const gr = g.createLinearGradient(0, 0, 0, P.h); gr.addColorStop(0, 'rgba(160,154,148,.55)'); gr.addColorStop(.25, 'rgba(150,144,138,.12)'); gr.addColorStop(1, 'rgba(120,114,108,.28)'); g.fillStyle = gr; g.fillRect(0, 0, P.w, P.h);
+    if (variant) { P.text('VHK ' + (10 + R() * 89 | 0), .12, .22, 60, 'rgba(200,170,140,.35)'); P.r(.1, .32, .8, .012, 'rgba(200,170,140,.3)'); }
+  }, { grime: .55, rough: .5, bump: 4 });
+  return null;
+}
+function floorTexNew(th, edge) {
+  const acc = hexCss(th.accent), R = Math.random;
+  if (th.style === 'ice' && edge === 2) return pbrTex(512, 512, '#dbe6f0', .93, 0, P => { // open snow: soft drifts, blue shadows, glints
+    for (let i = 0; i < 26; i++) { const y = R(), a = R() < .5; P.r(0, y, 1, .01 + R() * .03, a ? 'rgba(255,255,255,.35)' : 'rgba(120,150,190,.2)', a ? 175 : 100, .95, 0); }
+    for (let i = 0; i < 40; i++) { const x = R(), y = R(), w = .03 + R() * .1; P.r(x, y, w, w * .6, 'rgba(130,160,200,.16)', 105, .95, 0); }
+    for (let i = 0; i < 300; i++) P.r(R(), R(), .002 + R() * .004, .002 + R() * .004, 'rgba(255,255,255,.8)', 200, .3, 0);
+  }, { grime: .1, rough: 1, bump: 5 });
+  if (th.style === 'ice') return pbrTex(512, 512, th.floor, .55, .5, P => { // composite deck with rimed seams, snow drift and patches of clear ice
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .08, 150, .5, .5); for (const [bx, by] of [[.03, .03], [.47, .03], [.03, .47], [.47, .47]]) P.bolt(i / 2 + bx, j / 2 + by, 4); }
+    const g = P.g; g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = .3; g.drawImage(NOISE, 0, 0, 512, 512); g.globalAlpha = .18; g.drawImage(NOISE, 0, 0, 256, 256); g.restore();
+    for (const x of [0, .5]) { P.r(x - .012, 0, .024, 1, 'rgba(236,246,255,.5)', 175, .8, 0); P.r(0, x - .012, 1, .024, 'rgba(236,246,255,.5)', 175, .8, 0); }
+    for (let i = 0; i < 7; i++) { const x = R(), y = R(), w = .04 + R() * .09, h = .03 + R() * .05; P.r(x, y, w, h, 'rgba(160,200,230,.22)', 120, .12, 0); } // thin clear ice
+    for (let i = 0; i < 260; i++) P.r(R(), R(), .002 + R() * .01, .002 + R() * .008, `rgba(245,250,255,${.3 + R() * .5})`, 190, .9, 0);
+    if (edge) for (const [x, y, w, h] of [[0, 0, 1, .09], [0, .91, 1, .09], [0, 0, .09, 1], [.91, 0, .09, 1]]) P.r(x, y, w, h, 'rgba(238,247,255,.55)', 185, .88, 0);
+    P.scuffs(80); P.r(0, .49, 1, .012, 'rgba(0,0,0,.35)', 60, .9, 0); P.r(.49, 0, .012, 1, 'rgba(0,0,0,.35)', 60, .9, 0);
+  }, { grime: .3, rough: .7, bump: 4 });
+  if (th.style === 'hull') return pbrTex(512, 512, th.floor, .5, .85, P => { // hull plating: big plates, bolts, painted lane lines, hazard edge
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .1, 150 + R() * 14, .42 + R() * .15, .85); for (const [bx, by] of [[.035, .035], [.465, .035], [.035, .465], [.465, .465]]) P.bolt(i / 2 + bx, j / 2 + by, 4.5); }
+    P.r(.495, .1, .01, .8, 'rgba(230,190,40,.55)', 150, .6, .3);
+    for (let i = 0; i < 6; i++) P.r(.1 + i * .035, .6, .02, .08, 'rgba(255,255,255,.12)', 190, .5, .8);
+    if (edge) { const g = P.g; g.save(); g.beginPath(); g.rect(0, 0, 512, 512); g.rect(.1 * 512, .1 * 512, .8 * 512, .8 * 512); g.clip('evenodd'); g.fillStyle = 'rgba(14,14,16,.95)'; g.fillRect(0, 0, 512, 512); g.fillStyle = acc; for (let i = -2; i < 26; i++) { g.beginPath(); g.moveTo(i * 28, 0); g.lineTo(i * 28 + 14, 0); g.lineTo(i * 28 + 14 + 40, 512); g.lineTo(i * 28 + 40, 512); g.fill(); } g.restore(); }
+    P.text('C-' + (10 + R() * 89 | 0), .1, .78, 44, 'rgba(235,235,235,.5)'); P.scuffs(200); P.chips(26); P.streaks(8, 'rgba(14,14,16,.3)');
+  }, { grime: .3, rough: .4, bump: 3 });
+  if (th.style === 'ring') return pbrTex(512, 512, th.floor, .7, .65, P => { // worn iron deck with scuffed walking line and plank infill
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { P.panel(i / 3, j / 3, 1 / 3, 1 / 3, (R() - .5) * .2, 150 + R() * 20, .6 + R() * .3, .7); for (const [bx, by] of [[.025, .025], [.3, .025], [.025, .3], [.3, .3]]) P.bolt(i / 3 + bx, j / 3 + by, 3.5); }
+    for (let i = 0; i < 7; i++) P.panel(.18 + i * .09, .36, .08, .3, i % 2 ? -.1 : .05, 135, .9, 0);
+    const g = P.g, gr = g.createLinearGradient(0, 0, 512, 0); gr.addColorStop(.3, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(255,230,190,.14)'); gr.addColorStop(.7, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+    if (edge) P.r(0, .9, 1, .1, th.trim2 ? hexCss(th.trim2) + '66' : null, 140, .6, .5);
+    P.streaks(12, 'rgba(110,50,20,.35)'); P.scuffs(230); P.chips(20);
+  }, { grime: .55, rough: .6, bump: 3.5 });
+  if (th.style === 'ash') return pbrTex(512, 512, th.floor, .97, 0, P => { // scoured ash plain: wind ripples, cinders, hairline cracks
+    for (let i = 0; i < 14; i++) P.r(0, R(), 1, .004 + R() * .01, `rgba(${R() < .5 ? '40,36,34' : '200,196,190'},.06)`, 100 + R() * 60);
+    for (let i = 0; i < 220; i++) { const s = .003 + R() * .016; P.r(R(), R(), s, s * .7, `rgba(${R() < .5 ? '30,26,24' : '190,186,180'},.25)`, 90 + R() * 120); }
+    for (let i = 0; i < 12; i++) P.r(R(), R(), .01 + R() * .02, .01, 'rgba(210,90,30,.35)', 150);
+    const g = P.g; g.strokeStyle = 'rgba(10,8,8,.45)'; for (let i = 0; i < 9; i++) { let x = R() * 512, y = R() * 512; g.lineWidth = 1 + R() * 1.5; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (R() - .5) * 50; y += (R() - .5) * 50; g.lineTo(x, y); } g.stroke(); }
+  }, { grime: .55, rough: 1, bump: 5 });
+  return null;
 }
 
 // ---------------------------------------------------------------- sky
@@ -199,15 +294,29 @@ vec3 body(vec3 d,vec3 pd,float cr,vec3 pc,vec3 base,float ring,float day){
   float fres=pow(l,4.);col=surf*li*1.4+mix(pc,vec3(.5,.7,1.),.6)*fres*li*1.2+pc*.012;if(day>0.)col=mix(base,base*.55+col*.6,li);}
  else if(c>0.){col+=mix(pc,vec3(.5,.7,1.),.5)*smoothstep(1.22,1.,l)*smoothstep(1.,1.02,l)*.5*smoothstep(-.3,.4,dot(normalize(u),uSun));}
  if(ring>0.&&c>0.){vec3 ax=normalize(cross(pd,vec3(.2,1.,.1)));vec3 ay=cross(pd,ax);vec2 q=vec2(dot(u,ax),dot(u,ay)*3.4)/sr;float rr=length(q);
-  if(rr>1.35&&rr<2.3&&!(l<1.&&dot(u,ay)>0.))col+=pc*(.25+.35*noise(vec3(rr*38.)))*smoothstep(1.35,1.45,rr)*smoothstep(2.3,2.1,rr)*.55;}
+  if(rr>1.35&&rr<2.3&&!(l<1.&&dot(u,ay)>0.))col+=pc*(.25+.35*noise(vec3(rr*38.)))*smoothstep(1.35,1.45,rr)*smoothstep(2.3,2.1,rr)*smoothstep(0.,.3,c)*.55;}
  return col;}
 void main(){vec3 d=normalize(vD);vec3 col;
- if(uMode<.5){col=stars(d,150.,.985)*2.2+stars(d.zxy,80.,.99)*1.6+stars(d.yzx,300.,.975)*.9;
-  float band=exp(-pow(dot(d,normalize(vec3(.3,.8,-.4)))*3.2,2.));col+=vec3(.5,.55,.7)*band*fbm(d*9.)*.22+stars(d,420.,.93)*band*.7;
+ if(uMode<.5||(uMode>1.5&&uMode<2.5)){col=stars(d,150.,.985)*2.2+stars(d.zxy,80.,.99)*1.6+stars(d.yzx,300.,.975)*.9;
+  float band=exp(-pow(dot(d,normalize(vec3(.3,.8,-.4)))*3.2,2.));col+=vec3(.5,.55,.7)*band*fbm(d*9.)*(uMode>1.5?.06:.22)+stars(d,420.,.93)*band*.7;
   vec3 w=d*2.2+vec3(fbm(d*3.+1.),fbm(d*3.+5.),fbm(d*3.+9.))*1.6;float n=fbm(w+3.);float n2=fbm(w*2.1-n*2.);
   float dust=smoothstep(.35,.7,fbm(w*3.5+20.));col+=(uN1*pow(n,3.2)*2.2+uN2*pow(n2,4.)*2.6)*(1.-dust*.75);
-  col=body(d,uPD,.93,uPC,col,1.,0.);
+  col=body(d,uPD,uMode>1.5?.84:.93,uPC,col,1.,0.);
   float s=max(dot(d,uSun),0.);col+=vec3(1.,.95,.85)*(pow(s,4000.)*60.+pow(s,60.)*.25);}
+ else if(uMode>2.5&&uMode<3.5){float h=d.y;float s=max(dot(d,uSun),0.);
+  vec3 hor=vec3(.62,.22,.12),zen=vec3(.12,.055,.055);col=mix(hor,zen,pow(smoothstep(-.02,.8,h),.55));
+  float cl=fbm(vec3(d.xz/(abs(h)+.25)*1.3,2.)+fbm(d*3.)*.8);col*=.5+.95*cl;col=mix(col,vec3(.5,.2,.12),smoothstep(.4,.9,fbm(d*5.+4.))*.25*smoothstep(0.,.5,h));
+  col+=vec3(1.,.35,.16)*(pow(s,10.)*.35+pow(s,60.)*.5+pow(s,1200.)*2.5);
+  float az=atan(d.z,d.x);float hh=hash(vec3(floor(az*9.),3.,1.));float fx=abs(fract(az*9.)-.5);
+  float top=.012+.03*fbm(vec3(az*3.,1.,7.))+step(.78,hh)*step(fx,.04+.04*hh)*(.04+.17*hh);
+  col=mix(col,mix(vec3(.2,.1,.08),hor*.5,smoothstep(.0,.06,h)),smoothstep(top+.003,top-.003,h));}
+ else if(uMode>3.5){float h=d.y;float s=max(dot(d,uSun),0.);
+  vec3 hor=vec3(.58,.7,.86),zen=vec3(.24,.42,.74);col=mix(hor,zen,pow(smoothstep(0.,.9,h),.5));
+  float cl=fbm(vec3(d.xz/(abs(h)+.3)*1.2,5.));col=mix(col,vec3(.92,.95,1.),smoothstep(.35,.8,cl)*.55*smoothstep(-.1,.3,h));
+  col+=vec3(1.,.97,.9)*(pow(s,6.)*.2+pow(s,90.)*.3);
+  float az=atan(d.z,d.x);float m=.03+.1*fbm(vec3(az*2.2,2.,3.))+.05*fbm(vec3(az*9.,5.,1.));
+  vec3 rock=mix(vec3(.46,.56,.7),vec3(.7,.78,.88),smoothstep(m-.08,m,h));col=mix(col,rock,smoothstep(m+.008,m-.008,h)*.85);
+  float gr=fbm(vec3(d.x/(abs(h)+.1)*.8,d.z/(abs(h)+.1)*.8,9.));col=mix(col,vec3(.78,.85,.92)*(.85+.3*gr),smoothstep(.0,-.05,h));}
  else{float h=d.y;float s=max(dot(d,uSun),0.);
   vec3 zen=vec3(.07,.16,.38),hor=vec3(.95,.55,.33);col=mix(hor,zen,pow(smoothstep(-.05,.75,h),.6));
   col+=vec3(1.,.55,.25)*pow(s,8.)*.3+vec3(1.,.8,.55)*pow(s,120.)*.8+vec3(1.,.95,.85)*pow(s,3000.)*40.;
@@ -221,10 +330,10 @@ void main(){vec3 d=normalize(vD);vec3 col;
  #include <colorspace_fragment>
 }`;
 function makeSky(th) {
-  const sun = new THREE.Vector3(.5, th.sky ? .36 : .3, -.62).normalize();
+  const sun = new THREE.Vector3(.5, th.sunY ?? (th.sky ? .36 : .3), -.62).normalize();
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uMode: { value: th.sky || 0 }, uN1: { value: new THREE.Vector3(...(th.neb1 || [0, 0, 0])) }, uN2: { value: new THREE.Vector3(...(th.neb2 || [0, 0, 0])) },
+    uniforms: { uMode: { value: th.skyMode ?? th.sky ?? 0 }, uN1: { value: new THREE.Vector3(...(th.neb1 || [0, 0, 0])) }, uN2: { value: new THREE.Vector3(...(th.neb2 || [0, 0, 0])) },
       uPD: { value: new THREE.Vector3(-.75, .32, -.55).normalize() }, uPC: { value: new THREE.Vector3(...(th.planet || [1, 1, 1])) }, uSun: { value: sun } },
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: SKY_FS,
   });
@@ -246,16 +355,61 @@ export function makeEnv(renderer, world) {
   return rt;
 }
 
+
+// ---------------------------------------------------------------- theme decor (instanced, one draw call per kind)
+// Local frame of a face instance: x along the wall, +z into the room, y up (same as the wall kit).
+function decor(style, g, k) {
+  const { L, th, faces, cells, hash, cx, cellLight, put, inst, all, kitM, W, H } = k, open8 = (x, y) => { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && L.open(x + i, y + j)) n++; return n; };
+  const hot = (c, m = 2.4) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(m) }), cloth = pbrMat({ side: THREE.DoubleSide, envMapIntensity: .6 });
+  const pick = (arr, mod, r) => arr.filter(f => hash(f.x * 7 + f.i * 3, f.y * 11 + f.j * 5) % mod === r);
+  if (style === 'ice') { // icicles hanging under the cornice
+    const ic = [], rnd = (i) => ((i * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 9; i++) { const l = .14 + rnd(i) * .42, r = .02 + rnd(i + 3) * .035; ic.push([new THREE.ConeGeometry(r, l, 6), T(-.9 + i * .225 + (rnd(i + 7) - .5) * .1, WALL_H - .3 - l / 2, .06 + rnd(i + 5) * .08, 0, 0, Math.PI), 0xdff0ff, .12, .1]); }
+    const fs = faces.filter(f => !f.win && !f.out && hash(f.x * 5 + f.i, f.y * 3 + f.j) % 3 === 0), m = inst(merge(ic), kitM, fs.length, false); all.push(m);
+    for (const f of fs) put(m, f.px, 0, f.pz, cellLight(f.x, f.y).clone().multiplyScalar(1.6), 1, 1, 1, f.ry); return;
+  }
+  if (style === 'ring') { // cloth awnings with lanterns, hydroponic planter troughs under grow-lamps
+    const cols = [[0xc9622e, 0xe8d8b8], [0x2e7a6e, 0xe8d8b8], [0x8a3a30, 0xd8c8a0]], parts = [], N = 8, w = (CELL - .12) / N;
+    for (let i = 0; i < N; i++) { const c = i % 2 ? 0xe4d6b4 : 0xb85a2a; parts.push([new THREE.PlaneGeometry(w, 1.1), T(-CELL / 2 + .06 + w * (i + .5), 2.7, .55, -1.2, 0, 0), c, .95, 0]); parts.push([new THREE.PlaneGeometry(w, .22), T(-CELL / 2 + .06 + w * (i + .5), 2.38, 1.02), c, .95, 0]); }
+    // plane default faces +z; tilt about x so the far (room-side) edge droops
+    const aw = merge(parts.map(([ge, m, c, ro, me]) => [ge, m, c, ro, me])), rods = merge([[Cy(.018, .018, 1.1, 6), T(-.85, 2.6, .5, Math.PI / 2 - .4), 0x2c2a28, .5, .8], [Cy(.018, .018, 1.1, 6), T(.85, 2.6, .5, Math.PI / 2 - .4), 0x2c2a28, .5, .8], [Cy(.012, .012, .35, 5), T(0, 2.12, 1.0), 0x2c2a28, .5, .8]]);
+    const fs = faces.filter(f => !f.win && !f.out && hash(f.x * 5 + f.i, f.y * 3 + f.j) % 4 === 0), A = inst(aw, cloth, fs.length, false), Rr = inst(rods, kitM, fs.length, false), lamp = inst(new THREE.SphereGeometry(.09, 8, 6), hot(0xffb060, 3), fs.length, false, false); all.push(A, Rr, lamp);
+    for (const f of fs) { const c = cellLight(f.x, f.y).clone().multiplyScalar(1.5); put(A, f.px, 0, f.pz, c, 1, 1, 1, f.ry); put(Rr, f.px, 0, f.pz, c, 1, 1, 1, f.ry); const ca = Math.cos(f.ry), sa = Math.sin(f.ry); put(lamp, f.px + sa * .98, 1.98, f.pz + ca * .98, null); }
+    const leaf = (a, b) => new THREE.SphereGeometry(.2, 8, 6), pl = [[RB(1.7, .42, .5, .05), T(0, .21, .3), 0x3a3a3c, .6, .8], [B(1.56, .02, .38), T(0, .42, .3), 0x2a1c12, .95, 0], [B(1.8, .05, .06), T(0, 1.55, .3), 0x2c2e30, .5, .8], [B(1.5, .04, .1), T(0, 1.52, .3), 0xffd0ff, .3, 0]];
+    for (let i = 0; i < 9; i++) pl.push([new THREE.SphereGeometry(.17, 8, 6), T(-.7 + i * .175, .56 + (i % 3) * .04, .3, 0, 0, 0, 1, .75 + (i % 2) * .3, 1), i % 3 ? 0x3fa03a : 0x62c04a, .7, 0]);
+    pl.push([Cy(.012, .012, 1.1, 5), T(-.85, .98, .3), 0x2c2e30, .5, .8], [Cy(.012, .012, 1.1, 5), T(.85, .98, .3), 0x2c2e30, .5, .8]);
+    const pf = faces.filter(f => !f.win && !f.out && hash(f.x * 3 + f.i, f.y * 7 + f.j) % 4 === 1 && open8(f.x, f.y) >= 5 && L.open(f.x - f.i * 2, f.y - f.j * 2) && !L.doors.some(d => Math.abs(d.x - f.x) + Math.abs(d.y - f.y) < 3)), P = inst(merge(pl), kitM, pf.length, true), lamps = inst(B(1.5, .04, .1), hot(0xff9cf0, 1.6), pf.length, false, false); all.push(P, lamps);
+    for (const f of pf) { put(P, f.px, 0, f.pz, cellLight(f.x, f.y).clone().multiplyScalar(1.7), 1, 1, 1, f.ry); const ca = Math.cos(f.ry), sa = Math.sin(f.ry); put(lamps, f.px + sa * .3, 1.5, f.pz + ca * .3, null, 1, 1, 1, f.ry); }
+    return;
+  }
+  if (style === 'hull') { // antennas, turrets and radiator boxes standing on the wall tops
+    const IR = 0x3b4046, WH = 0xcfd4d8, mast = merge([[Cy(.05, .08, 3.4, 8), T(0, 1.7, 0), IR, .4, .9], [B(1.1, .04, .04), T(0, 2.9, 0), IR, .4, .9], [B(.8, .04, .04), T(0, 2.4, 0, 0, 1.2, 0), IR, .4, .9], [Cy(.4, .02, .12, 14), T(.35, 3.2, 0, 0, 0, 1.0), WH, .4, .6], [Cy(.015, .015, .5, 5), T(.35, 3.2, 0, 0, 0, 1.0), IR, .4, .9], [Cy(.3, .35, .2, 10), T(0, .1, 0), IR, .5, .8]]),
+      tur = merge([[Cy(.55, .65, .3, 14), T(0, .15, 0), IR, .45, .85], [new THREE.SphereGeometry(.45, 14, 8, 0, 6.283, 0, 1.4), T(0, .3, 0, 0, 0, 0, 1, .8, 1), 0x7c828a, .35, .8], [Cy(.07, .07, 1.3, 10), T(.17, .55, -.7, Math.PI / 2), 0x23262a, .35, .9], [Cy(.07, .07, 1.3, 10), T(-.17, .55, -.7, Math.PI / 2), 0x23262a, .35, .9], [B(.5, .12, .2), T(0, .62, .05), IR, .5, .8]]),
+      rad = merge([[RB(1.3, .45, .8, .05), T(0, .22, 0), 0x6a7078, .5, .8], ...[0, 1, 2, 3, 4, 5].map(i => [B(1.1, .3, .03), T(0, .62, -.3 + i * .12), 0xa0a6ac, .45, .8]), [B(.5, .15, .5), T(.9, .08, 0), th.accent === 0xffb040 ? 0xb88a20 : 0x888, .6, .5]]);
+    const tops = cells.wall[0].concat(cells.wall[1]).filter(([x, y]) => hash(x * 3, y * 5) % 5 === 0 && open8(x, y) > 0), kinds = [mast, tur, rad], ms = kinds.map(ge => inst(ge, kitM, tops.length, true)); all.push(...ms);
+    const beacon = inst(new THREE.SphereGeometry(.07, 8, 6), hot(0xff3020, 3), tops.length, false, false); all.push(beacon);
+    for (const [x, y] of tops) { const h = hash(x, y), kd = h % 3 === 0 ? 0 : h % 3 === 1 ? 1 : 2, c = cellLight(x, y).clone().multiplyScalar(2); put(ms[kd], cx(x) + ((h >> 3) % 5 - 2) * .2, WALL_H, cx(y) + ((h >> 6) % 5 - 2) * .2, c, 1, 1, 1, (h % 8) * .785); if (kd === 0) put(beacon, cx(x), WALL_H + 3.45, cx(y), null); }
+    return;
+  }
+  if (style === 'ash') { // ring of ruined iron towers on the horizon
+    const IR = 0x2e2420, tw = [0, 1, 2].map(v => { const parts = [], hgt = 22 + v * 9, w = 3.4 + v * .6, n = 7;
+      for (let i = 0; i < n; i++) { const y0 = i * hgt / n, y1 = (i + 1) * hgt / n, wi = w * (1 - i / n * .45); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) parts.push([Cy(.14, .18, y1 - y0 + .1, 5), T(sx * wi / 2, (y0 + y1) / 2, sz * wi / 2), IR, .85, .3]); parts.push([B(wi, .1, wi), T(0, y1, 0), IR, .9, .3]); for (const [sx, ry] of [[1, 0], [-1, 0]]) parts.push([B(.1, y1 - y0, wi * 1.28), T(sx * wi / 2, (y0 + y1) / 2, 0, 0, 0, sx * .0), IR, .9, .3]); }
+      parts.push([B(w * .9, 1.4, w * .9), T(.3, hgt + .5, 0, 0, .3, .2), IR, .9, .3], [Cy(.1, .14, 7, 5), T(-.8, hgt + 3.4, .4, .15, 0, -.35), IR, .9, .3]); return merge(parts); });
+    const cxm = W * CELL / 2, czm = H * CELL / 2, R0 = Math.max(W, H) * CELL * .75 + 25, n = 34, ms = tw.map(ge => inst(ge, kitM, n, false, false)); all.push(...ms); const cnt = [0, 0, 0];
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (hash(i, 1) % 100) * .004, r = R0 + (hash(i, 2) % 100) * .9, v = hash(i, 3) % 3, sc = .8 + (hash(i, 4) % 50) / 100; put(ms[v], cxm + Math.cos(a) * r, -1, czm + Math.sin(a) * r, col3.setRGB(.8, .72, .7), sc, sc, sc, (hash(i, 5) % 10) * .6); }
+  }
+}
+const col3 = new THREE.Color();
+
 // ---------------------------------------------------------------- level
 export function buildWorld(L, opt = {}) {
   ANISO = opt.aniso || 4;
-  const th = THEMES[L.theme], g = new THREE.Group(), W = L.w, H = L.h, d = new THREE.Object3D(), col = new THREE.Color();
+  const th = THEMES[L.theme] || (console.warn('[fps-world] unknown theme "' + L.theme + '", falling back to concord'), THEMES.concord), g = new THREE.Group(), W = L.w, H = L.h, d = new THREE.Object3D(), col = new THREE.Color();
   const acc = hexCss(th.accent), solidish = (x, y) => { const t = L.get(x, y); return t === WALL || t === WINDOW; }, hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
   // baked per-cell fill light (real lights + shadows add on top)
   const lc = new Float32Array(W * H * 3);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!L.open(x, y)) continue; const i = (x + y * W) * 3;
-    if (L.out[x + y * W]) { lc[i] = .95; lc[i + 1] = .9; lc[i + 2] = .85; continue; }
+    if (L.out[x + y * W]) { const oc = th.outCol || [.95, .9, .85]; lc[i] = oc[0]; lc[i + 1] = oc[1]; lc[i + 2] = oc[2]; continue; }
     let s = 0; for (const l of L.lights) { const dd = (l.x - x) ** 2 + (l.y - y) ** 2; if (dd < 64) s += 1 / (1 + dd / 5); }
     s = Math.min(1.1, s) * .62; let ao = 0; for (const [i2, j2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidish(x + i2, y + j2)) ao++;
     const k = 1 - ao * .06; lc[i] = (th.amb + th.light[0] * s) * k; lc[i + 1] = (th.amb + th.light[1] * s) * k; lc[i + 2] = (th.amb + th.light[2] * s) * k;
@@ -265,24 +419,24 @@ export function buildWorld(L, opt = {}) {
     return n ? col.setRGB(r / n, gg / n, b / n) : col.setRGB(.3, .3, .3); };
   const cellLight = (x, y) => { const k = (x + y * W) * 3; return col.setRGB(lc[k], lc[k + 1], lc[k + 2]); };
 
-  const wallM = [0, 1].map(v => stdMat(wallTex(th, v))), sand = th.style === 'sand';
-  const floorM = [0, 1].map(v => stdMat(floorTex(th, v)));
+  const wallM = [0, 1].map(v => stdMat(wallTex(th, v))), sand = th.style === 'sand', flat = sand || th.style === 'ash';
+  const floorM = [0, 1].concat(th.style === 'ice' ? [2] : []).map(v => stdMat(floorTex(th, v)));
   const ceilM = stdMat(pbrTex(512, 512, th.ceil, .7, .3, P => { P.panel(0, 0, 1, 1, -.12, 150, .7, .3); P.panel(.06, .06, .88, .88, .04, 170, .65, .3); P.panel(.2, .2, .6, .6, -.2, 120, .7, .5); for (let i = 0; i < 7; i++) P.r(.24, .25 + i * .075, .52, .035, 'rgba(0,0,0,.6)', 50, .9, 0); for (const x of [.03, .97]) for (const y of [.03, .97]) P.bolt(x, y, 4); }, { grime: .4 }));
   const crateM = stdMat(pbrTex(512, 512, th.crate, .55, .35, P => { P.panel(0, 0, 1, 1, -.3, 150, .5, .8); P.panel(.07, .07, .86, .86, .05, 172, .55, .3); P.panel(.13, .36, .74, .28, -.25, 150, .5, .5);
     P.r(.17, .42, .26, .16, acc, 160, .45, .1); P.r(.17, .42, .26, .16, 'rgba(0,0,0,.2)'); P.text(['CSV', 'ORE', 'MED', 'PWR', 'H2O'][Math.random() * 5 | 0] + '-' + (100 + Math.random() * 899 | 0), .47, .41, 40, 'rgba(240,240,240,.75)'); P.r(.47, .54, .3, .012, 'rgba(240,240,240,.6)'); P.r(.47, .57, .2, .012, 'rgba(240,240,240,.6)');
     const gg = P.g; gg.save(); gg.beginPath(); gg.rect(.1 * 512, .82 * 512, .8 * 512, .05 * 512); gg.clip(); gg.fillStyle = 'rgba(230,180,40,.85)'; for (let i = 0; i < 16; i++) { gg.beginPath(); gg.moveTo(40 + i * 32, .87 * 512); gg.lineTo(56 + i * 32, .87 * 512); gg.lineTo(76 + i * 32, .82 * 512); gg.lineTo(60 + i * 32, .82 * 512); gg.fill(); } gg.restore();
     for (const x of [.035, .965]) for (const y of [.035, .965]) P.bolt(x, y, 6); P.scuffs(180); P.chips(40); P.streaks(6, 'rgba(20,14,10,.3)'); }, { grime: .45 }), { vertexColors: true });
-  const doorM = stdMat(pbrTex(512, 1024, th.style === 'iron' || th.style === 'lattice' ? th.wall : '#8d949b', .42, .8, P => { P.panel(0, 0, 1, 1, -.35, 150, .42, .85); P.panel(.07, .03, .86, .38, .05, 175, .4, .8); P.panel(.07, .47, .86, .5, .05, 175, .4, .8);
+  const doorM = stdMat(pbrTex(512, 1024, ['iron', 'lattice', 'ring', 'ash'].includes(th.style) ? th.wall : '#8d949b', .42, .8, P => { P.panel(0, 0, 1, 1, -.35, 150, .42, .85); P.panel(.07, .03, .86, .38, .05, 175, .4, .8); P.panel(.07, .47, .86, .5, .05, 175, .4, .8);
     P.r(0, .415, 1, .05, '#111', 120, .6, .3); P.em(.08, .43, .84, .014, acc); P.panel(.3, .1, .4, .1, -.8, 90, .1, .3); P.em(.33, .115, .34, .07, 'rgba(120,200,255,.25)');
     const gg = P.g; for (let i = 0; i < 5; i++) { gg.fillStyle = 'rgba(0,0,0,.5)'; gg.beginPath(); const y = 600 + i * 66; gg.moveTo(120, y); gg.lineTo(256, y + 50); gg.lineTo(392, y); gg.lineTo(392, y + 24); gg.lineTo(256, y + 74); gg.lineTo(120, y + 24); gg.fill(); }
     for (const x of [.035, .965]) for (let i = 0; i < 9; i++) P.bolt(x, .05 + i * .11, 5); P.scuffs(160); P.chips(30, 0, .8, 1, .2); P.streaks(8, 'rgba(20,14,10,.3)'); }, { grime: .4 }));
   const kitM = pbrMat({ envMapIntensity: 1 }), metalM = new THREE.MeshStandardMaterial({ color: 0x8a9098, roughness: .32, metalness: 1 });
 
-  const cells = { wall: [[], []], win: [], floor: [[], []], ceil: [], crate: [] }, faces = [];
+  const cells = { wall: [[], []], win: [], floor: [[], [], []], ceil: [], crate: [] }, faces = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = L.t[x + y * W];
     if (t === WALL) cells.wall[hash(x, y) % 4 === 0 ? 1 : 0].push([x, y]); else if (t === WINDOW) cells.win.push([x, y]);
     else if (t) { let edge = false; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidish(x + i, y + j)) { edge = true; faces.push({ x, y, i, j, px: cx(x) + i * CELL / 2, pz: cx(y) + j * CELL / 2, ry: Math.atan2(-i, -j), out: L.out[x + y * W], win: L.get(x + i, y + j) === WINDOW }); }
-      cells.floor[edge && !sand ? 1 : 0].push([x, y]); if (!L.out[x + y * W]) cells.ceil.push([x, y]); if (t === CRATE) cells.crate.push([x, y]); } }
+      cells.floor[th.style === 'ice' && L.out[x + y * W] ? 2 : edge && !flat ? 1 : 0].push([x, y]); if (!L.out[x + y * W] && !th.noCeil) cells.ceil.push([x, y]); if (t === CRATE) cells.crate.push([x, y]); } }
   function cx(x) { return (x + .5) * CELL; }
   const inst = (geo, mat, n, cast, recv = true) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = 0; m.frustumCulled = false; m.castShadow = !!cast; m.receiveShadow = recv; g.add(m); return m; };
   const put = (m, x, y, z, c, sx = 1, sy = 1, sz = 1, ry = 0) => { d.position.set(x, y, z); d.scale.set(sx, sy, sz); d.rotation.set(0, ry, 0); d.updateMatrix(); m.setMatrixAt(m.count, d.matrix); if (c) m.setColorAt(m.count, c); m.count++; };
@@ -290,7 +444,7 @@ export function buildWorld(L, opt = {}) {
   const wg = B(CELL, WALL_H, CELL);
   for (const v of [0, 1]) { const walls = inst(wg, wallM[v], cells.wall[v].length, true); all.push(walls); for (const [x, y] of cells.wall[v]) put(walls, cx(x), WALL_H / 2, cx(y), wallLight(x, y)); }
   const fg = new THREE.PlaneGeometry(CELL, CELL).rotateX(-Math.PI / 2);
-  for (const v of [0, 1]) { const fl = inst(fg, floorM[v], cells.floor[v].length, false); all.push(fl); for (const [x, y] of cells.floor[v]) put(fl, cx(x), 0, cx(y), cellLight(x, y), 1, 1, 1, sand ? (hash(x, y) % 4) * Math.PI / 2 : 0); }
+  for (const v of [0, 1, 2]) { if (!floorM[v]) continue; const fl = inst(fg, floorM[v], cells.floor[v].length, false); all.push(fl); for (const [x, y] of cells.floor[v]) put(fl, cx(x), 0, cx(y), cellLight(x, y), 1, 1, 1, flat ? (hash(x, y) % 4) * Math.PI / 2 : 0); }
   const ce = inst(new THREE.PlaneGeometry(CELL, CELL).rotateX(Math.PI / 2), ceilM, cells.ceil.length, false); all.push(ce);
   for (const [x, y] of cells.ceil) put(ce, cx(x), WALL_H, cx(y), cellLight(x, y).multiplyScalar(1.25));
   // crates: bevelled shell, ribbed lid, corner posts, grab handles
@@ -302,7 +456,7 @@ export function buildWorld(L, opt = {}) {
   for (const [x, y] of cells.crate) { const s = .92 + (hash(x, y) % 9) / 100; put(cr, cx(x), 0, cx(y), cellLight(x, y).multiplyScalar(1.05), 1, s, 1, (hash(y, x) % 4) * Math.PI / 2 + ((hash(x, y) % 7) - 3) * .012); }
   // wall kit per exposed face: baseboard + cornice + pilaster (one merged geometry, one draw call)
   const TR = 0x2c3036, kitG = merge([[prof([[0, 0], [.075, 0], [.075, .2], [.035, .26], [0, .26]], CELL), null, TR, .42, .9], [prof([[0, WALL_H], [0, WALL_H - .3], [.05, WALL_H - .3], [.15, WALL_H - .1], [.15, WALL_H]], CELL), null, TR, .42, .9],
-    [profV([[-.1, 0], [.1, 0], [.1, .045], [.055, .09], [-.055, .09], [-.1, .045]], WALL_H - .56), T(-CELL / 2, .26, 0), sand ? 0x5a4a3a : 0x3a4048, .4, .9],
+    [profV([[-.1, 0], [.1, 0], [.1, .045], [.055, .09], [-.055, .09], [-.1, .045]], WALL_H - .56), T(-CELL / 2, .26, 0), sand ? 0x5a4a3a : th.style === 'ash' ? 0x3a2f2a : 0x3a4048, .4, .9],
     [B(.24, .1, .12), T(-CELL / 2, 1.3, .05), TR, .4, .9], [B(.24, .1, .12), T(-CELL / 2, 2.7, .05), TR, .4, .9]]);
   const kit = inst(kitG, kitM, faces.length, false); all.push(kit);
   // conduits on some wall runs: two pipes on brackets, with a junction box
@@ -315,7 +469,7 @@ export function buildWorld(L, opt = {}) {
   const tA = new THREE.Color(th.accent).multiplyScalar(2.6), tB = new THREE.Color(th.trim2 || th.accent).multiplyScalar(1.3), dim = L.theme === 'derelict' ? .2 : L.theme === 'dark' ? .6 : 1;
   for (const f of faces) { const c = cellLight(f.x, f.y).clone(); put(kit, f.px, 0, f.pz, c, 1, 1, 1, f.ry);
     const ox = -f.i * .045, oz = -f.j * .045, sx = f.i ? .03 : CELL, sz = f.j ? .03 : CELL;
-    put(trims, f.px + ox, .285, f.pz + oz, col.copy(tB).multiplyScalar(dim), sx, .035, sz); if (!f.out) put(trims, f.px + ox * 1.4, WALL_H - .325, f.pz + oz * 1.4, col.copy(tA).multiplyScalar(dim), sx, .04, sz); }
+    if (!th.noTrim) { put(trims, f.px + ox, .285, f.pz + oz, col.copy(tB).multiplyScalar(dim), sx, .035, sz); if (!f.out) put(trims, f.px + ox * 1.4, WALL_H - .325, f.pz + oz * 1.4, col.copy(tA).multiplyScalar(dim), sx, .04, sz); } }
   // windows: sill, lintel and reflective glass
   const frames = inst(merge([[RB(CELL, 1, CELL, .05), null, 0x30343a, .4, .9]]), kitM, cells.win.length * 2, true); all.push(frames);
   const glass = inst(unit, new THREE.MeshStandardMaterial({ color: 0x6f9fc0, transparent: true, opacity: .16, roughness: .03, metalness: 1, envMapIntensity: 2.2, depthWrite: false }), cells.win.length, false, false); glass.layers.set(1); all.push(glass);
@@ -350,6 +504,7 @@ export function buildWorld(L, opt = {}) {
   const padG = merge([[RB(.34, .035, .24, .015), null, 0x1a1c20, .4, .6]]), padS = new THREE.PlaneGeometry(.3, .2).rotateX(-Math.PI / 2), padT = screenTex('#bfefff'), pads = [];
   for (const o of L.pads) { const m = new THREE.Mesh(padG, kitM), s = new THREE.Mesh(padS, new THREE.MeshBasicMaterial({ map: padT, color: new THREE.Color(0x9ff0ff).multiplyScalar(1.6) })); s.position.y = .02; m.add(s); m.position.set(cx(o.x), .9, cx(o.y)); m.rotation.x = .5; g.add(m); pads.push({ wx: cx(o.x), wz: cx(o.y), mesh: s, read: false }); }
   for (const m of all) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  decor(th.style, g, { L, th, faces, cells, hash, cx, cellLight, wallLight, put, inst, all, kitM, W, H });
   const sky = makeSky(th); g.add(sky.mesh);
   // steam vents: a few floor-level emitters next to walls (fps.js feeds them to the smoke pool)
   const vents = faces.filter(f => !f.out && !f.win && hash(f.x * 3 + f.i, f.y * 5 + f.j) % 23 === 0).slice(0, 40).map(f => ({ x: f.px - f.i * .2, z: f.pz - f.j * .2, nx: -f.i, nz: -f.j }));
