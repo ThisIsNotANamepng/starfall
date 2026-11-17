@@ -1,0 +1,74 @@
+# Starfall Concord — codebase guide
+
+Browser game, original sci-fi universe (Concord of Free Worlds vs. Vharek Dominion). Three modes behind one menu:
+FPS **Campaign** (12 story missions), FPS **Skirmish** (team deathmatch with CPU allies/enemies), and **Fleet Command** (real-time-with-pause starship tactics).
+
+**Keep this file updated whenever you add a module, change a contract below, or learn a gotcha.**
+
+## Run / test
+- Play: `./run.sh` (serves the folder on http://127.0.0.1:8137 and opens the browser). ES modules do **not** load from `file://`; index.html shows a notice if opened directly.
+- No build step, no bundler. `three` (0.187) comes from `node_modules` via the importmap in `index.html`. No other runtime deps. `package.json` has `"type":"module"` only so `node --check src/*.js` works.
+- Syntax check: `for f in src/*.js; do node --check $f; done`
+- Headless smoke tests (need a static server on the project root, e.g. `python3 -m http.server 8124`):
+  - Chromium is a **snap**: it cannot open `file://` or write screenshots outside `~/snap/chromium/common`. Recipe is in `test/run.sh` (writes there, copies into `test/shots/`). Flags that work: `--headless --no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader --virtual-time-budget=<ms> --enable-logging=stderr --v=0 --screenshot=...`; console output shows up as `CONSOLE` lines on stderr.
+  - `test/menu.html?path=FLEET,ENGAGE` loads the real `index.html` in an iframe and clicks menu buttons whose text contains each comma-separated label; logs `MENU ... err ...`.
+  - `test/fleet.html?auto&ts=400&d=1&warm=30` runs a whole CPU-vs-CPU fleet battle; `?input=quit` runs a synthetic input test.
+  - `test/fps.html?levels=0,1&ts=4` autoplays campaign levels; `?sk=<mapId>` a skirmish; `?shot&level=N` / `?shot&map=<id>` just runs for a screenshot.
+  - Always Read a screenshot after visual changes. Headless = software rendering: real-GPU fps and audio can't be verified there.
+
+## Layout
+| File | What |
+|---|---|
+| `index.html` | Importmap, all menu CSS, `#menu` + `#game` roots, file:// notice. |
+| `src/main.js` | Menu shell. Screens: home, campaign (act headings, unlock via `localStorage.sfcUnlocked`), skirmish setup, fleet builder, codex. `play(file, opts, after)` dynamically imports a mode, awaits `start(game, opts)`, restores the menu. Errors surface in `#err`. |
+| `src/lore.js` | **World bible / single source of truth for names and story.** `CODEX` (menu lore entries), `ACTS`, `MISSIONS` (12 entries: act, name, place, kind, brief). Campaign order and names come from here. |
+| `src/fps.js` | FPS engine + game loop, weapons, AI, HUD. Exports `CAMPAIGN`, `MAPS`, `start`. |
+| `src/fps-levels.js` | Data-driven levels: tile grid (`VOID/FLOOR/WALL/WINDOW/CRATE/DOOR/CONSOLE`, `CELL`=2m), `Level` class, per-mission `DEFS` merged with lore `MISSIONS` into `CAMPAIGN_DEFS`, skirmish `MAP_DEFS`, `buildLevel`, `selfCheck`. |
+| `src/fps-world.js` | Level rendering: `THEMES` (per-location palettes), `buildWorld(level)`, procedural character/weapon models (`makeModels`), pooled effects (`makeFx`), `disposeAll`. |
+| `src/fps-audio.js` | WebAudio synth SFX for the FPS (`createAudio`). |
+| `src/fleet.js` | Fleet mode: sim, AI, input, DOM HUD, loop. Exports `SHIP_TYPES`, `start`. |
+| `src/fleet-data.js` | Ship class stats (`CLASSES`: frigate, destroyer, cruiser, battleship, carrier, support) and `SHIP_TYPES` for the menu. |
+| `src/fleet-gfx.js` | Procedural ship models per class/faction, skybox/planet/asteroids, shield shader, pooled `FX`, `Sfx` synth, `disposeAll`. |
+| `test/` | Scratch harness pages, `run.sh`, screenshots. Not shipped. |
+| `classic/index.html` | Unrelated earlier standalone 2D raycaster ("Cinder Vault"). Opens directly from disk. |
+
+## Mode contract (main.js ↔ modes)
+```js
+export async function start(root, opts) -> Promise<{won:boolean, quit?:boolean}>
+```
+`root` is the empty full-screen `#game` div. A mode builds its own canvas + DOM HUD inside it, and before resolving must stop its RAF loop, remove every window/document listener, exit pointer lock, dispose the renderer, close its AudioContext and empty `root`.
+
+- FPS opts: `{mode:'campaign', level:0..11}` or `{mode:'skirmish', map:<MAPS id>, allies:0..8, enemies:1..12, difficulty:0|1|2, scoreLimit}`. Debug: `autoplay`, `god`, `timeScale`.
+- Fleet opts: `{player:[classId…], allies:[…], enemy:[…], difficulty:0|1|2}`. Same role ids on all sides; the enemy side is mapped to Dominion hulls/names with a stat tilt (`fleet.js`, ship spawn: hull ×1.05, shield ×0.85, torpedo ×1.08; global pacing ×1.7 HP). Debug: `autoplay`, `timeScale`, `warmup`, `zoom`, `debug`.
+- Menu also needs `CAMPAIGN[i] = {name, brief, act, place}`, `MAPS[i] = {id, name}`, `SHIP_TYPES[i] = {id, name, role, cost, desc}`.
+
+## Fleet internals (`src/fleet.js`)
+Everything lives in the closure `runBattle(root, opts, done)`, in commented sections in this order: DOM → renderer/scene → battlefield → state → helpers → combat (`damage`, `kill`, `fire`, `firePD`, `fireRepair`, `launchFighter`, `useAbility`) → AI (`think` picks targets/abilities, `attackBehave` per-class style, `drive` steering with momentum) → sim (`step`, `stepFighters`, `stepProjs`, `updateVisibility`) → visuals (`syncVisuals`, `drawOverlay`, `drawMinimap`) → HUD (`buildRoster`, `updateHud`) → orders/input → `finish`/`cleanup` → `frame` loop. Ships are plain objects created by `addShip(typeId, team, owner, x, z, a)`; team 0 = Concord, 1 = Dominion; local ship frame is +x bow, +z starboard.
+
+## Recipes
+- **Add a codex entry**: append `{title, text}` to `CODEX` in `src/lore.js`. Nothing else.
+- **Add a ship class**: (1) add an entry to `CLASSES` in `src/fleet-data.js` (copy a neighbour: `name`, Dominion `vname`, 2-letter `code`, stats, `style` = orbit|face|broadside|standoff, `weapons` built with the `pulse/lance/torp/pd` helpers, `ability`); (2) add its hull model for both factions in `buildShip` in `src/fleet-gfx.js`; (3) if the ability id is new, handle it in `useAbility` and the AI heuristics in `think` in `src/fleet.js`. The menu picks it up automatically via `SHIP_TYPES`.
+- **Add a menu screen**: write a function in `src/main.js` using `screen(title, build)` + `btn(...)`, and add a `btn` for it in `home()`. Styling is in `index.html`.
+- **Add a campaign mission**: add the story entry to `MISSIONS` in `src/lore.js` and the matching layout/objective entry at the same index in `DEFS` in `src/fps-levels.js` (see FPS section once written). Unlocking is automatic.
+- **Add a skirmish arena**: add `{id, name, gen, size, theme}` to `MAP_DEFS` in `src/fps-levels.js`.
+
+## Definition of done (every change)
+1. `node --check` passes on every file in `src/`.
+2. `test/menu.html?path=...` reaches the screen/mode you touched with `err none` and no `PAGEERR`/`REJECT` console lines.
+3. Touched a mode: one autoplay run (`test/fleet.html?auto...` or `test/fps.html?...`) ends with a resolved result and `rootChildren 0` (cleanup worked).
+4. Touched visuals/UI: take a screenshot and Read it.
+5. Update this guide if a contract, file, recipe or gotcha changed.
+6. Commit with a message saying what changed and what was verified. Work on a branch for anything large.
+Say plainly in your report what you could not verify (real-GPU fps, audio, mouse-look feel always need a human).
+
+## Rules of the house
+- **Original IP only.** Never use Star Trek (or any existing franchise) names, terms, ship designs, or copy another game's levels. Universe terms come from `src/lore.js`; add new lore there first.
+- **Everything procedural**: geometry, canvas/shader textures, WebAudio sound. No asset files, no new dependencies.
+- **UI style ("mission control")**: black / near-black translucent panels `rgba(8,8,8,.6)`, 1px hairline borders `rgba(255,255,255,.16)`, sharp corners, no glows or text-shadows, no blue/teal chrome. Text `#f2f2f2`, secondary `#8a8a8a`; Inter/Helvetica stack; labels uppercase with wide letter-spacing; numbers in `ui-monospace`. One accent `#ff5a1f` (orange); hostile `#ff3b30`; friendly white. 2px bars. The 3D scenes may use their own palettes.
+- **Performance target**: laptop with Intel Iris Xe + RTX 3050 Ti on a 4K panel. Renderers use `powerPreference:'high-performance'` and cap internal resolution (~1600×900 worth of pixels, CSS-upscaled). Pool projectiles/particles, instance/merge static geometry, few dynamic lights, avoid shadows and post-processing.
+- Fleet key quirks: A/S are attack-move/stop when ships are selected and pan only with nothing selected; Shift+N assigns control groups too (browsers eat Ctrl+1–8).
+
+## Status / known gaps
+- Fleet Command, Codex and menu: working and smoke-tested through `test/menu.html`.
+- FPS module: under construction at the time of writing — update this section (weapons list, enemy kinds, mission scripting format, debug hooks, verified state) once it lands.
+- Never measured: real-GPU frame rate, audio.

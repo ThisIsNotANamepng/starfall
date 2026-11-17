@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Starfall Concord</title>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<style>
+  :root{--fg:#f2f2f2;--dim:#8a8a8a;--line:rgba(255,255,255,.16);--accent:#ff5a1f}
+  html,body{margin:0;height:100%;background:#000;color:var(--fg);font:15px/1.5 "Inter","Helvetica Neue",Helvetica,Arial,sans-serif;overflow:hidden}
+  #game{position:fixed;inset:0}
+  #menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:safe center;gap:22px;overflow:auto;
+    padding:6vh 8vw;box-sizing:border-box;background:#000}
+  /* planet limb, mission-webcast style */
+  #menu::before{content:"";position:fixed;right:-55vh;bottom:-150vh;width:220vh;height:220vh;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle at 35% 20%,#1a1a1a 0,#050505 45%,#000 70%);
+    box-shadow:0 0 0 1px rgba(255,255,255,.25),0 0 90px 4px rgba(255,255,255,.14),inset 0 40px 120px rgba(255,255,255,.07)}
+  #menu>*{position:relative}
+  h1{font-size:clamp(40px,7vw,96px);letter-spacing:.32em;margin:0;font-weight:200;line-height:1.05}
+  h1 small{display:block;font-size:12px;letter-spacing:.5em;color:var(--dim);margin-top:14px;font-weight:400}
+  h1 small b{color:var(--accent);font-weight:400}
+  h2{font-weight:300;letter-spacing:.4em;margin:0;font-size:22px}
+  h3{margin:18px 0 2px;font-weight:400;letter-spacing:.35em;font-size:11px;color:var(--accent)}
+  .panel{display:flex;flex-direction:column;width:min(760px,84vw);border-top:1px solid var(--line);counter-reset:n}
+  button{font:inherit;color:var(--fg);background:none;border:0;border-bottom:1px solid var(--line);padding:14px 4px 14px 52px;position:relative;
+    text-align:left;cursor:pointer;letter-spacing:.22em;text-transform:uppercase;font-size:14px;transition:padding .15s,background .15s;counter-increment:n}
+  button::before{content:counter(n,decimal-leading-zero);position:absolute;left:4px;top:14px;color:var(--dim);font:12px ui-monospace,monospace;letter-spacing:.1em}
+  button:hover,button:focus-visible{background:rgba(255,255,255,.07);padding-left:64px;outline:none}
+  button:hover::before,button:focus-visible::before{color:var(--accent)}
+  button[disabled]{opacity:.3;cursor:not-allowed}
+  button small{display:block;color:var(--dim);letter-spacing:.02em;text-transform:none;font-size:13px;margin-top:2px}
+  label{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);
+    letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--dim)}
+  select,input{font:14px ui-monospace,monospace;background:#000;color:var(--fg);border:1px solid var(--line);padding:6px 10px;width:150px;border-radius:0}
+  select:focus,input:focus{outline:1px solid var(--fg)}
+  table{border-collapse:collapse;width:100%}td,th{padding:8px 10px 8px 4px;text-align:left;font-weight:400;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);letter-spacing:.18em;text-transform:uppercase;font-size:11px}td input{width:60px}td small{color:var(--dim)}
+  details{border-bottom:1px solid var(--line);padding:12px 4px}summary{cursor:pointer;letter-spacing:.22em;text-transform:uppercase;font-size:13px}
+  details p{color:#c8c8c8;max-width:680px;margin:10px 0 4px}
+  #err{color:#ff3b30;white-space:pre-wrap;max-width:900px;font:12px ui-monospace,monospace}
+  #tele{position:fixed;left:8vw;right:8vw;bottom:3vh;display:flex;justify-content:space-between;color:var(--dim);font:11px ui-monospace,monospace;letter-spacing:.2em;pointer-events:none}
+</style>
+<div id="game"></div>
+<div id="menu"><h1>STARFALL<small>LOADING…</small></h1></div>
+<script>
+  // Modules cannot load from file:// — tell the player instead of showing a dead menu.
+  if (location.protocol === 'file:') document.getElementById('menu').innerHTML =
+    '<h1>STARFALL<small><b>CONCORD</b></small></h1><p>This game must be started through its launcher, not by opening index.html directly.<br>In a terminal run: <code>' +
+    decodeURIComponent(location.pathname).replace(/index\.html$/, '') + 'run.sh</code></p>';
+</script>
+<script type="module" src="./src/main.js"></script>
+</html>

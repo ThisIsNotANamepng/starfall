@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>fps test</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;background:#000}#game{position:fixed;inset:0}</style><div id="game"></div>
+<script type="module">
+const q=new URLSearchParams(location.search), root=document.getElementById('game');
+window.addEventListener('error',e=>console.log('PAGEERROR',e.message,e.filename,e.lineno));
+window.addEventListener('unhandledrejection',e=>console.log('REJECT',e.reason&&e.reason.stack||e.reason));
+const {start,CAMPAIGN,MAPS}=await import('../src/fps.js');
+console.log('CAMPAIGN',CAMPAIGN.length,'MAPS',MAPS.map(m=>m.id).join());
+const ts=+(q.get('ts')||1), god=q.get('god')!=='0';
+if(q.has('shot')){ // just run so a screenshot shows live gameplay
+  const o=q.has('map')?{mode:'skirmish',map:q.get('map'),allies:4,enemies:6,difficulty:1,scoreLimit:999}:{mode:'campaign',level:+(q.get('level')||0)};
+  start(root,{...o,autoplay:true,god:true,timeScale:ts});
+} else {
+  const levels=(q.get('levels')||'0').split(',').filter(s=>s!=='').map(Number);
+  for(const l of levels){ const r=await start(root,{mode:'campaign',level:l,autoplay:true,god,timeScale:ts}); console.log('RESULT campaign',l,JSON.stringify(r),'rootChildren',root.childNodes.length,'lock',!!document.pointerLockElement); }
+  if(q.has('sk')){ const r=await start(root,{mode:'skirmish',map:q.get('sk'),allies:4,enemies:6,difficulty:1,scoreLimit:8,autoplay:true,timeScale:ts}); console.log('RESULT skirmish',JSON.stringify(r),'rootChildren',root.childNodes.length); }
+  console.log('ALLDONE');
+}
+</script>

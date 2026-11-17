@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}#root{position:fixed;inset:0}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head>
+<body><div id="root"></div><script type="module">
+import { start, SHIP_TYPES } from '/src/fleet.js';
+const q = new URLSearchParams(location.search);
+window.addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno));
+window.addEventListener('unhandledrejection', e => console.log('REJECTION', e.reason && e.reason.stack || e.reason));
+console.log('types', SHIP_TYPES.map(t => t.id + ':' + t.name + ':' + t.cost).join(' | '));
+const root = document.getElementById('root');
+const fleet = ['battleship', 'cruiser', 'cruiser', 'destroyer', 'destroyer', 'frigate', 'frigate', 'carrier', 'support'];
+if (q.has('input')) setTimeout(() => {
+  const ov = root.querySelector('canvas.ov'), W = innerWidth, H = innerHeight;
+  const pe = (t, x, y, b = 0, o = {}) => ov.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, button: b, buttons: b === 0 ? 1 : 2, bubbles: true, pointerId: 1, ...o }));
+  const key = (c, o = {}) => { window.dispatchEvent(new KeyboardEvent('keydown', { code: c, ...o })); window.dispatchEvent(new KeyboardEvent('keyup', { code: c })); };
+  pe('pointerdown', 5, 80); pe('pointermove', W - 5, H - 5); pe('pointerup', W - 5, H - 5);
+  console.log('INPUT selected chips', root.querySelectorAll('.ros .chip.cs').length, '| panel:', root.querySelector('.sel .nm').textContent);
+  key('Digit1', { ctrlKey: true }); pe('pointerdown', W * .8, H * .5, 2); pe('pointerup', W * .8, H * .5, 2);
+  pe('pointerdown', W * .7, H * .3, 2, { shiftKey: true }); key('KeyQ'); key('KeyX'); key('Space');
+  key('KeyA'); pe('pointerdown', W * .6, H * .6); pe('pointerup', W * .6, H * .6);
+  ov.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, cancelable: true })); key('KeyF'); key('KeyS'); key('Digit1');
+  setTimeout(() => { console.log('INPUT pause banner', getComputedStyle(root.querySelector('.pause')).display, '| panel:', root.querySelector('.sel .nm').textContent, '| sel', root.querySelectorAll('.ros .chip.cs').length);
+    root.querySelector('.sel [data-act="st-evasive"]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    key("Space");
+    setTimeout(() => { console.log('INPUT menu', getComputedStyle(root.querySelector('.menu')).display); if (q.get('input') === 'quit') root.querySelector('[data-act="quit"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 300); }, 400);
+}, 300);
+const res = await start(root, { player: fleet, allies: ['cruiser', 'frigate', 'destroyer'], enemy: [...fleet, 'cruiser', 'frigate', 'destroyer'],
+  difficulty: +(q.get('d') ?? 1), autoplay: q.has('auto'), timeScale: +(q.get('ts') || 1), debug: true, zoom: +(q.get('zoom') || 0), warmup: +(q.get('warm') || 0) });
+console.log('RESOLVED', JSON.stringify(res), 'rootChildren=' + root.childElementCount);
+</script></body></html>
