@@ -31,6 +31,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
        - **Co-op:** the shared snapshot is ~0.1 KB per actor and the fast channel must stay < ~15 KB, so 200 actors overflows. Interest filtering (only nearby actors per friend) or a slimmer row format is needed.
        - **Frames:** `fps.js` makes every 4th ally a robot frame; keep that.
        - Check with a headless run at 100v100 (`fps.html?sk=deck&…`) and a co-op `draw=20` run.]
+   - **Items 1–7 DONE 2026-11-17** (merged; verified M1/M2 autoplay won, combat/stages feature tests, co-op 2-friend PASS, M2 glare before/after screenshots): drops 25 % (was 40 %), fire cancels sprint, allies ≥ 5 m/s and sprint when > 8 m behind, every weapon head ×1.5–3 plus an armor marker on robots, dry guns holdable for the player, Vharek drops also refill UEN guns, pickup toast, `dark` theme glare down, frags from M1. Not seen: the pickup toast and armor marker on screen, sounds.
    1. **Enemy drops ~25 %**: enemies drop ammo/health only sometimes, not on every kill (death drop in `fps.js`).
    2. **Fire while sprinting**: shooting must not require stopping/aiming. [`updateWeapon(a, dt, mouse0 && !sprint, …)` in `fps.js` blocks fire while sprinting; make fire cancel the sprint (or hip-fire while running).]
    3. **Allies keep up**: team-0 NPCs move as fast as the player (walk 5, sprint 7.6 m/s); bots use `K.speed`; let followers sprint when they fall behind.
@@ -61,7 +62,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 3. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles).
 
 ## Recent
-- 2026-11-17 (latest): 4c-1 session follow merged (`coop-follow`). 4c-2 and 4d merged. In flight: playtest items 1-7 (Sonnet agent, port 8135) and a connection fix (Opus agent, port 8133/8134): user reported copy-paste codes failed over the internet and are too long -> `tools/serve.mjs` WebSocket relay on the host's own server (no codes when served from it) + compact SF2 codes, one code per friend; 4e skipped by the user for now.
+- 2026-11-17 (latest): 4c-1 session follow merged (`coop-follow`). 4c-2 and 4d merged. Playtest items 1-7 merged. In flight: a connection fix (Opus agent, port 8133/8134): user reported copy-paste codes failed over the internet and are too long -> `tools/serve.mjs` WebSocket relay on the host's own server (no codes when served from it) + compact SF2 codes, one code per friend; 4e skipped by the user for now.
 - 2026-11-17 (later): `coop8` merged (8-player co-op, skirmish bot-slot fix, `opts.drawEvery` test render skip: co-op tests with `draw=20` run in ~1 min instead of 15-25). Nothing in flight.
 - 2026-11-17: loading screen, campaign star map + 3D planet view + detailed orbiting ships, UI size, multiplayer 4a/4b + opt-in setting, static-site build, look fixes. Details: `journal/features-2026-11-17.md`.
 
