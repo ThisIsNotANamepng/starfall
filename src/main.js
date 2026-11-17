@@ -53,6 +53,7 @@ function home() {
   btn(p, 'CAMPAIGN', 'First-person story missions: the United Earth Navy against the Vharek invasion', campaign);
   btn(p, 'SKIRMISH', 'First-person team battle with CPU squadmates and enemies', skirmish);
   btn(p, 'FLEET COMMAND', 'Command starships in tactical fleet battles', fleet);
+  btn(p, 'CO-OP', 'Connect to a friend (peer to peer, copy-paste codes)', coop);
   btn(p, 'SETTINGS', 'Text size', settings);
   btn(p, 'CODEX', 'Earth, the colonies, the Vharek Dominion — the world so far', codex);
   p.querySelector('button').focus();
@@ -112,6 +113,55 @@ function interlude(sc, end) {
   box.onclick = step;
   keyFn = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); step(); } else if (e.code === 'Escape') { n = sc.lines.length - 1; step(); } };
   step();
+}
+
+// Co-op lobby (transport only, src/net.js): host/join by swapping two codes. Leaving the screen keeps the link; only Disconnect closes it.
+let pendingLink = null;
+async function coop() {
+  const { net, hostPeer, joinPeer } = await import('./net.js');
+  pendingLink?.cancel(); pendingLink = null;
+  const copy = async (ta, b) => {
+    try { await navigator.clipboard.writeText(ta.value) } catch { ta.select(); document.execCommand('copy') }
+    b.firstChild.textContent = 'COPIED'; setTimeout(() => { b.firstChild.textContent = 'COPY CODE' }, 1500);
+  };
+  const status = (p, text) => { let l = p.querySelector('.st'); if (!l) p.append(l = h('<label class=st><span>STATUS</span><b></b></label>')); l.lastChild.textContent = text };
+  const box = (p, label, ro) => { p.append(h(`<label>${label}</label>`)); const t = h(`<textarea rows=4 spellcheck=false ${ro ? 'readonly' : ''}></textarea>`); p.append(t); return t };
+  const connected = () => screen('CO-OP', p => {
+    const peer = net.peer; status(p, 'CONNECTED');
+    const tick = setInterval(() => { if (!p.isConnected) return clearInterval(tick); status(p, `CONNECTED · PING ${peer.rtt ?? '—'} ms`) }, 500);
+    peer.onclose = () => { clearInterval(tick); if (p.isConnected) coop() };
+    p.append(h('<label>Co-op missions come next. The link stays open while you browse the menu.</label>'));
+    btn(p, 'DISCONNECT', '', () => peer.close());
+  });
+  const wait = async (p, pr) => { try { await pr; connected() } catch (e) { status(p, 'FAILED · ' + e.message) } };
+  const copyBtn = (p, ta) => { const b = btn(p, 'COPY CODE', '', () => copy(ta, b)); return b };
+  const host = () => screen('CO-OP · HOST', p => {
+    const off = box(p, '1 · Send this code to your friend', true); off.value = 'Preparing code…';
+    copyBtn(p, off);
+    const ans = box(p, '2 · Paste the reply code they send back', false);
+    let link; const go = btn(p, 'CONNECT', '', () => { status(p, 'CONNECTING…'); return wait(p, link.accept(ans.value)) }, true);
+    status(p, 'PREPARING CODE…');
+    hostPeer().then(l => { link = pendingLink = l; off.value = l.code; go.disabled = false; status(p, 'WAITING FOR REPLY CODE') }, e => status(p, 'FAILED · ' + e.message));
+  });
+  const join = () => screen('CO-OP · JOIN', p => {
+    const inp = box(p, '1 · Paste the host\'s code', false);
+    const out = box(p, '2 · Send this reply code to the host', true);
+    out.hidden = out.previousSibling.hidden = true; let cp;
+    btn(p, 'CREATE REPLY', '', async () => {
+      try {
+        const link = await joinPeer(inp.value); pendingLink = link;
+        out.value = link.code; out.hidden = out.previousSibling.hidden = false; out.select(); cp.hidden = false;
+        status(p, 'WAITING FOR HOST TO CONNECT'); wait(p, link.peer);
+      } catch (e) { status(p, 'FAILED · ' + e.message) }
+    });
+    cp = copyBtn(p, out); cp.hidden = true;
+    status(p, 'PASTE THE HOST\'S CODE');
+  });
+  if (net.peer) return connected();
+  screen('CO-OP', p => {
+    btn(p, 'HOST A GAME', 'Make a code and send it to your friend', host);
+    btn(p, 'JOIN A GAME', 'Paste the code your friend sent you', join);
+  });
 }
 
 function settings() {

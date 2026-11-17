@@ -55,3 +55,15 @@ console.log('unit ok', JSON.stringify(L));
 
 // Campaign map: every mission sits on exactly one map node
 assert.deepEqual([...EARTH.flatMap(e => e.m), ...SYSTEMS.slice(1).flatMap(s => s.m)].sort((a, b) => a - b), CAMPAIGN.map((_, i) => i), 'campaign map must place each mission once');
+
+// Net codes (src/net.js): round trip, whitespace tolerance, and clear errors for bad / wrong-kind / damaged codes
+{ const { encodeCode, decodeCode } = await import('../src/net.js');
+  const sdp = 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\na=ice-ufrag:abcd\r\na=max-message-size:262144\r\na=candidate:1 1 tcp 1 1.2.3.4 9 typ host\r\na=candidate:2 1 udp 1 1.2.3.4 9 typ host\r\n';
+  const code = await encodeCode('O', sdp);
+  assert.match(code, /^SF1O\.[A-Za-z0-9_-]+$/);
+  const back = await decodeCode('O', ' ' + code.slice(0, 20) + '\n  ' + code.slice(20) + ' ');
+  assert.ok(back.includes('a=candidate:2 1 udp') && !back.includes(' tcp ') && !back.includes('max-message-size') && back.endsWith('\r\n'), 'slimmed SDP survives');
+  for (const [k, c, re] of [['O', '', /Paste/], ['O', 'hello', /not a Starfall code/], ['A', code, /host's code/], ['O', 'SF1A.abc', /reply code/], ['O', code.slice(0, 30), /damaged/], ['O', 'SF1O.@@@', /not a Starfall code/]])
+    await assert.rejects(decodeCode(k, c), re);
+}
+console.log('net codec ok');

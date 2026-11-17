@@ -1,0 +1,19 @@
+<meta charset=utf-8><!doctype html><title>net-lobby</title><div id=menu></div><div id=game></div><img src="http://127.0.0.1:8126/?ms=25000">
+<script type="module">
+// Drives the real co-op lobby (src/main.js coop()) as host against a raw joinPeer(). Same launch as net.html. Prints LOBBY PASS / LOBBY FAIL.
+import { net, joinPeer } from '../src/net.js';
+net.iceServers = [];
+const $ = s => document.querySelector(s), btnOf = t => [...document.querySelectorAll('#menu button')].find(b => b.textContent.includes(t));
+const wait = (f, ms = 8000) => new Promise((res, rej) => { const t0 = Date.now(), i = setInterval(() => { const v = f(); if (v) { clearInterval(i); res(v) } else if (Date.now() - t0 > ms) { clearInterval(i); rej(new Error('timeout: ' + f)) } }, 50) });
+try {
+  await import('../src/main.js');
+  btnOf('CO-OP').click(); await wait(() => btnOf('HOST A GAME')); btnOf('HOST A GAME').click();
+  await wait(() => /^SF1O\./.test($('textarea[readonly]')?.value) && !btnOf('CONNECT').disabled);
+  const j = await joinPeer($('textarea[readonly]').value);
+  $('textarea:not([readonly])').value = ' ' + j.code.slice(0, 40) + '\n' + j.code.slice(40) + ' ';
+  btnOf('CONNECT').click();
+  await wait(() => /CONNECTED · PING \d+ ms/.test($('.st')?.textContent)); console.log('status:', $('.st').textContent);
+  await j.peer; net.peer = null; // one page holds both ends, so the lobby's own peer is whichever connected last
+  btnOf('DISCONNECT').click(); await wait(() => btnOf('HOST A GAME')); console.log('LOBBY PASS');
+} catch (e) { console.log('LOBBY FAIL ' + e.message, 'status=' + $('.st')?.textContent, $('#err')?.textContent || '') }
+</script>

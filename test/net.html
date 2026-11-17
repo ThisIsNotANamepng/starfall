@@ -1,0 +1,30 @@
+<!doctype html><title>net</title><img src="http://127.0.0.1:8126/?ms=25000"><!-- holds the load event, i.e. the screenshot, while the test runs (see test/slow.py) -->
+<script type="module">
+// Run: python3 test/slow.py &  then  test/chrome.sh net net.html real 960,540 60   ("real" = no virtual time: it races ahead of WebRTC's network I/O).
+// Loopback test of src/net.js: real code exchange, both channels, rtt, close detection. Prints NET PASS <n> / NET FAIL <reason>.
+import { hostPeer, joinPeer, net } from '../src/net.js';
+net.iceServers = []; // loopback only, no STUN (the sandboxed headless network drops hairpin packets)
+let n = 0; const ok = (c, m) => { if (!c) throw new Error(m); n++ };
+const wait = (f, ms = 8000) => new Promise((res, rej) => { const t0 = Date.now(), i = setInterval(() => { if (f()) { clearInterval(i); res() } else if (Date.now() - t0 > ms) { clearInterval(i); rej(new Error('wait timed out: ' + f)) } }, 20) });
+try {
+  const h = await hostPeer(); console.log('offer code length', h.code.length);
+  ok(/^SF1O\./.test(h.code), 'offer prefix');
+  await h.accept('SF1O.x').then(() => ok(0, 'accept accepted an offer code'), e => ok(/host's code/.test(e.message), 'wrong-kind error: ' + e.message));
+  const j = await joinPeer(h.code); console.log('answer code length', j.code.length);
+  ok(/^SF1A\./.test(j.code), 'answer prefix');
+  const [hp, jp] = await Promise.all([h.accept(j.code), j.peer]);
+  ok(net.peer === jp || net.peer === hp, 'net.peer set');
+  const got = { h: [], hf: [], j: [], jf: [] };
+  hp.on('r', m => got.h.push(m.n)); hp.on('f', m => got.hf.push(m.n)); jp.on('r', m => got.j.push(m.n)); jp.on('f', m => got.jf.push(m.n));
+  for (let i = 0; i < 5; i++) { hp.send({ t: 'r', n: i }); jp.send({ t: 'r', n: i }); hp.send({ t: 'f', n: i }, true); jp.send({ t: 'f', n: i }, true) }
+  await wait(() => got.h.length === 5 && got.j.length === 5);
+  ok(got.h.join() === '0,1,2,3,4' && got.j.join() === '0,1,2,3,4', 'reliable ordered both ways');
+  await wait(() => got.hf.length && got.jf.length); ok(1, 'fast channel delivers both ways (' + got.hf.length + '/5, ' + got.jf.length + '/5)');
+  await wait(() => hp.rtt != null && jp.rtt != null); ok(hp.rtt >= 0 && jp.rtt >= 0, 'rtt'); console.log('rtt host', hp.rtt, 'joiner', jp.rtt);
+  let hClosed = 0, jClosed = 0; hp.onclose = () => hClosed++; jp.onclose = () => jClosed++;
+  hp.close(); ok(hClosed === 1 && net.peer === jp, 'local close fires onclose once; net.peer still the other peer');
+  await wait(() => jClosed === 1); ok(net.peer == null, 'remote side saw the close and net.peer cleared');
+  ok(hp.send({ t: 'r' }) === false, 'send after close returns false');
+  console.log('NET PASS ' + n);
+} catch (e) { console.log('NET FAIL ' + e.message) }
+</script>
