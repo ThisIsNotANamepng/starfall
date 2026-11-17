@@ -4,6 +4,13 @@
 
 Read this together with `CLAUDE.md` (the codebase guide). This file is the running "where are we, what's next" log for whoever (human, Claude, Codex) picks the work up. Newest entry first; keep it short.
 
+## 2026-11-17 — text-size controls (Codex)
+- Three implementation agents owned `src/main.js`, `src/fps.js`, and `src/fleet.js` separately; a fourth owns browser verification and `test/menu.html`. Coordinator owns shared CSS, documentation, review and commit.
+- Settings updates the percentage during dragging and applies/saves on release. FPS and fleet pause menus now offer the same 80–160% control. FPS permits native keyboard navigation while paused; storage access remains guarded.
+- Coordinator reviewed implementation and Settings/fleet screenshots at 160%. FPS screenshot exposed clipped heading at 960×540; shared CSS now bounds the card to the viewport and enables scrolling. Top and scrolled-bottom screenshots inspected and accepted. FPS wheel handler now permits native overlay scrolling.
+- `npm test` passes. Browser assertions for input/change, saved value and reopening pass for Settings/FPS/fleet. Both pause quit paths clean up to zero game children; FPS campaign index 1 autoplay won with rootChildren 0. Fleet initially hit the known headless timing quirk; the already-running warm-start check subsequently passed (scale-fleet-auto4.log: won=true, RESOLVED, rootChildren=0). Explicit fleet quit cleanup passed. User raised excessive time/usage; no further checks were started. No new dependencies.
+- Next priority after this item: loading panels and preloaded mission materials. Real-GPU performance, audio and mouse feel remain human checks.
+
 ## 2026-11-17 evening — EARTH REWRITE IN PROGRESS (branch `earth`) — START HERE
 
 The current work is tracked in **`journal/README.md`** (plan, file ownership, interfaces, per-agent logs in `journal/*.md`) and designed in **`story/EARTH.md`**. Read those before touching anything. `main` is the last verified state.

@@ -13,7 +13,33 @@ f.onload=async()=>{const w=f.contentWindow,d=f.contentDocument;
     if(!b||b.disabled){console.log('PAGEERR','Menu option unavailable:',label);return}
     b.click();await sleep(1500)}
   for(let i=+(q.get('space')||0);i--;){w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'Space'}));await sleep(150)} // advance story-scene lines
-  if(q.has('range')){const r=d.querySelector('input[type=range]');r.value=q.get('range');r.dispatchEvent(new Event('input'));await sleep(300);console.log('UI',getComputedStyle(d.documentElement).getPropertyValue('--ui'));for(const label of (q.get('then')||'').split(',').filter(Boolean)){const b=[...d.querySelectorAll('#menu button')].find(b=>b.textContent.includes(label));b&&b.click();await sleep(1500)}}
+  if(q.has('range')){const r=d.querySelector('input[type=range]');r.value=q.get('range');r.dispatchEvent(new Event('input'));r.dispatchEvent(new Event('change'));await sleep(300);console.log('UI',getComputedStyle(d.documentElement).getPropertyValue('--ui'));for(const label of (q.get('then')||'').split(',').filter(Boolean)){const b=[...d.querySelectorAll('#menu button')].find(b=>b.textContent.includes(label));b&&b.click();await sleep(1500)}}
+  if(q.has('scalecheck')){
+    const mode=q.get('scalecheck'),check=(ok,msg)=>{if(!ok)console.log('PAGEERR','Scale:',msg)},key=code=>w.dispatchEvent(new w.KeyboardEvent('keydown',{code,bubbles:true,cancelable:true}));
+    if(mode==='fps'){d.querySelector('.sfc .ov')?.click();await sleep(500);key('Escape');await sleep(300)}
+    if(mode==='fleet'){key('Escape');await sleep(300)}
+    let r=d.querySelector(mode==='settings'?'#ts':'.sfc .text-scale input');
+    if(!r){console.log('PAGEERR','Scale slider missing');return}
+    const before=d.documentElement.style.getPropertyValue('--ui'),stored=localStorage.sfcTextScale;
+    r.value='160';r.dispatchEvent(new w.Event('input',{bubbles:true}));
+    check(r.parentElement.querySelector('output').value==='160%','input label');
+    check(d.documentElement.style.getPropertyValue('--ui')===before && localStorage.sfcTextScale===stored,'input applied or saved');
+    r.dispatchEvent(new w.Event('change',{bubbles:true}));
+    check(+d.documentElement.style.getPropertyValue('--ui')===1.6 && +localStorage.sfcTextScale===1.6,'change did not apply and save');
+    r.focus();for(const code of ['ArrowRight','Space','Tab']){const e=new w.KeyboardEvent('keydown',{code,bubbles:true,cancelable:true});r.dispatchEvent(e);check(!e.defaultPrevented,code+' prevented')}
+    if(mode==='fps'){const e=new w.WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:100});r.dispatchEvent(e);check(!e.defaultPrevented,'wheel prevented')}
+    if(mode==='settings'){
+      [...d.querySelectorAll('#menu button')].find(b=>b.textContent.includes('Back')).click();
+      [...d.querySelectorAll('#menu button')].find(b=>b.textContent.includes('SETTINGS')).click();
+      r=d.querySelector('#ts');
+    }else if(mode==='fps'){
+      d.querySelector('.sfc [data-q]')?.click();r=d.querySelector('.sfc .text-scale input');
+    }else{key('Escape');key('Escape');r=d.querySelector('.sfc .text-scale input')}
+    check(r?.value==='160' && r.parentElement.querySelector('output').value==='160%','reopen lost value');
+    if(q.has('scroll')){const card=r.closest('.card');card.scrollTop=card.scrollHeight;console.log('SCROLL',card.scrollTop,card.scrollHeight,card.clientHeight)}
+    console.log('SCALE',mode,'value',r?.value,'ui',d.documentElement.style.getPropertyValue('--ui'),'stored',localStorage.sfcTextScale);
+    if(q.has('quit')){if(mode==='fps')d.querySelector('.sfc [data-a=quit]')?.click();else if(mode==='fleet')d.querySelector('.sfc [data-act=quit]')?.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true}));await sleep(1000);check(!d.getElementById('game').children.length,'quit did not clean up')}
+  }
   const title=d.querySelector('#menu h2')?.textContent;
   if(d.getElementById('menu').style.display!=='none'){
     if(title==='CAMPAIGN'){

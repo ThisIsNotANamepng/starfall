@@ -885,7 +885,16 @@ function run(root, opts, resolve) {
   function showOv(html, cls = '') { ov.className = 'ov ' + cls; ov.innerHTML = html; ov.style.display = 'flex'; }
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
-    if (p) { showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div></div>`); ov.style.cursor = 'default'; }
+    if (p) {
+      let textScale = +document.documentElement.style.getPropertyValue('--ui');
+      if (!textScale) { try { textScale = +localStorage.sfcTextScale; } catch {} }
+      textScale = Math.min(1.6, Math.max(.8, textScale || 1));
+      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">QUIT</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="text-scale">Text size <span><input type="range" min="80" max="160" step="5" value="${Math.round(textScale * 100)}" aria-label="Text size"> <output>${Math.round(textScale * 100)}%</output></span></label></div>`);
+      const r = ov.querySelector('input[type=range]');
+      r.oninput = () => { r.nextElementSibling.value = r.value + '%'; };
+      r.onchange = () => { document.documentElement.style.setProperty('--ui', r.value / 100); try { localStorage.sfcTextScale = r.value / 100; } catch {} };
+      ov.style.cursor = 'default';
+    }
     else ov.style.display = 'none';
   }
   function finish(won, why) {
@@ -921,6 +930,7 @@ function run(root, opts, resolve) {
   on(document, 'pointerlockerror', () => { if (state === 'play' && !auto) setPaused(true); });
   on(window, 'keydown', e => {
     if (state !== 'play') return;
+    if (paused && e.code !== 'Escape') return;
     if (e.code === 'Tab') { e.preventDefault(); el.sb.style.display = 'block'; fillSB(); }
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (e.repeat) return;
@@ -945,7 +955,7 @@ function run(root, opts, resolve) {
     if (e.button === 0) { mouse0 = true; pressed = true; } else if (e.button === 2) aiming = true; });
   on(window, 'mouseup', e => { if (e.button === 0) mouse0 = false; else if (e.button === 2) aiming = false; });
   on(wrap, 'contextmenu', e => e.preventDefault());
-  on(wrap, 'wheel', e => { e.preventDefault(); if (state === 'play' && !paused) { const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); } }, { passive: false });
+  on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
   const dbg = { mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish }; window.__fps = dbg;

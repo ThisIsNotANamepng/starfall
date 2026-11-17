@@ -41,6 +41,11 @@
   #game .sfc .pan,#game .sfc .radio,#game .sfc .feed,#game .sfc .prompt,#game .sfc .timer,#game .sfc .score,#game .sfc .boss,#game .sfc .ov .card,
   #game .sfc .pn:not(.mini),#game .sfc .pause,#game .sfc .log,#game .sfc .hint,#game .sfc .modal{zoom:var(--ui)}
   input[type=range]{width:220px;accent-color:var(--accent)}
+  .text-scale{flex-wrap:wrap;justify-content:center}
+  .text-scale span{display:flex;align-items:center;gap:8px}
+  .text-scale input{max-width:40vw}
+  .text-scale output{min-width:4ch;font:12px ui-monospace,monospace}
+  #game .sfc .ov .card{box-sizing:border-box;max-width:calc(94vw / var(--ui));max-height:calc(94vh / var(--ui));overflow:auto}
   /* story interludes (src/main.js interlude/choose) */
   .scene{width:min(900px,calc(84vw / var(--ui)))}
   .scene h2{margin:6px 0 18px}

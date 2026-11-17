@@ -121,7 +121,8 @@ function settings() {
     const v = Math.round(save.textScale * 100);
     p.append(h(`<label>Text size <span style="white-space:nowrap"><input id=ts type=range min=80 max=160 step=5 value=${v} aria-label="Text size"> <output>${v}%</output></span></label>`));
     const r = p.querySelector('#ts');
-    r.oninput = () => { r.nextElementSibling.value = r.value + '%'; save.textScale = r.value / 100; applyTextScale(r.value / 100); };
+    r.oninput = () => { r.nextElementSibling.value = r.value + '%'; };
+    r.onchange = () => { save.textScale = r.value / 100; applyTextScale(r.value / 100); };
   });
 }
 

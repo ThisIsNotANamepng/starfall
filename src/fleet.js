@@ -78,7 +78,7 @@ function runBattle(root, opts, done) {
 <div class="pn mini"><canvas width="230" height="156"></canvas></div>
 <div class="pn sel"></div><div class="log"></div>
 <div class="hint">LMB select · RMB click move/attack · RMB drag orbit · Wheel zoom · MMB pan · Shift queue · A attack-move · S stop · Q ability · X stance · F focus · Space pause · 1-9 groups (Ctrl/Shift+N assign) · Esc menu</div>
-<div class="modal menu"><h1>PAUSED</h1><button data-act="resume">Resume</button><button data-act="gfx"></button><button data-act="quit">Quit battle</button></div>
+<div class="modal menu"><h1>PAUSED</h1><button data-act="resume">Resume</button><button data-act="gfx"></button><label class="text-scale">Text size <span><input type="range" min="80" max="160" step="5" value="100" aria-label="Text size"> <output>100%</output></span></label><button data-act="quit">Quit battle</button></div>
 <div class="modal end"><h1></h1><p class="st"></p><p>Click to continue</p></div>`;
   const $ = q => el.querySelector(q);
   const glc = $('canvas.gl'), ov = $('canvas.ov'), ctx = ov.getContext('2d');
@@ -87,6 +87,14 @@ function runBattle(root, opts, done) {
 
   const listeners = [];
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); };
+  const textSize = $('.text-scale input'), textSizeOutput = $('.text-scale output');
+  textSize.value = Math.round(clamp(+getComputedStyle(document.documentElement).getPropertyValue('--ui') || 1, .8, 1.6) * 100);
+  textSizeOutput.value = textSize.value + '%';
+  on(textSize, 'input', () => { textSizeOutput.value = textSize.value + '%'; });
+  on(textSize, 'change', () => {
+    document.documentElement.style.setProperty('--ui', textSize.value / 100);
+    try { localStorage.sfcTextScale = textSize.value / 100; } catch {}
+  });
 
   // ---------- renderer / scene ----------
   const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });

@@ -50,6 +50,8 @@ FPS **Campaign** (24 story missions with between-mission story scenes and a two-
 | `test/` | Scratch harness pages, `run.sh`, screenshots. Not shipped. |
 | `classic/index.html` | Unrelated earlier standalone 2D raycaster ("Cinder Vault"). Opens directly from disk. |
 
+Text size is available in Settings and both mode pause menus (80–160%). Range `input` updates only the percentage; `change` applies `--ui` and saves `sfcTextScale`. FPS pause keyboard handling permits native Tab/arrow navigation; its wheel handler leaves overlays scrollable. FPS cards are bounded to the viewport at large text sizes. Shared `.text-scale` styling lives in `index.html`.
+
 ## Mode contract (main.js ↔ modes)
 ```js
 export async function start(root, opts) -> Promise<{won:boolean, quit?:boolean}>
