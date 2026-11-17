@@ -1,4 +1,4 @@
-# Starfall Concord — Arsenal & Order of Battle
+# Starfall (United Earth Navy) — Arsenal & Order of Battle
 
 Hardware bible for infantry weapons, gear, enemy units, starship systems, ship classes and doctrine. Numbers live in `story/arsenal-data.js`; this file explains why they are what they are. World facts come from `src/lore.js`. Narrative is in `story/STORY.md`, owned by another writer. Where the two touch, the story wins and this file changes to match.
 
@@ -8,8 +8,8 @@ Hardware bible for infantry weapons, gear, enemy units, starship systems, ship c
 
 These six facts constrain every design below. If a new item breaks one, it does not ship.
 
-1. **Shards are scarce, and they are power.** An aether shard is a fragment of the Lattice. It folds space for crossings, and the same fragment can be tuned to project fields (shields) or focused light (lances). The Concord holds most known shards in common. The Vharek hold few, and they spend those on drives and on the Wardens. That single fact explains both arsenals.
-2. **Concord = field and light.** Its ships and soldiers run on shard pylons, so it fights with lances and regenerating shield envelopes, and it can afford precision. It trades armor away for both.
+1. **Shards are scarce, and they are power.** An aether shard is a fragment of the Lattice. It folds space for crossings, and the same fragment can be tuned to project fields (shields) or focused light (lances). The UEN holds most known shards in common. The Vharek hold few, and they spend those on drives and on the Wardens. That single fact explains both arsenals.
+2. **UEN = field and light.** Its ships and soldiers run on shard pylons, so it fights with lances and regenerating shield envelopes, and it can afford precision. It trades armor away for both.
 3. **Vharek = iron and mass.** They rebuilt in orbit from wreckage, so their tools are kinetic (rivets, spikes, rams), chemical-plasma (torpedoes), mechanical (drones, striders), and human (boarding). They stack armor because they cannot stack shields.
 4. **Pulse is the universal small arm.** Packets of ionized gas from a capacitor bank. They are cheap, reliable and easy to manufacture, and both sides use them. Shields and armor each degrade pulse in their own way.
 5. **Heat is the real magazine.** Every energy weapon is limited by how fast it can dump heat. That is why lances charge, rifles bloom, the squad gun is called "the Kettle", and battleships fight in salvos instead of streams. "Reload" on a pulse weapon means swapping a spent capacitor-and-gas cell.
@@ -30,20 +30,20 @@ These six facts constrain every design below. If a new item breaks one, it does 
 **Armor vs shields.**
 - Shields soak every damage type, regenerate when not under fire (5 s delay in `fleet.js`), and are tuned against pulse. Lances overload them.
 - Armor is a flat deduction from every hit. It never regenerates, but it never runs out either. It makes pulse spam nearly useless and barely notices a coil slug or a torpedo.
-- A Concord hull fights well until its envelope collapses, then dies quickly. A Vharek hull fights badly at any given moment but takes far longer to die.
+- A UEN hull fights well until its envelope collapses, then dies quickly. A Vharek hull fights badly at any given moment but takes far longer to die.
 
 ---
 
 ## 1. Infantry weapons
 
-**Procurement.** Concord small arms are built by three cooperatives:
+**Procurement.** UEN small arms are built by three cooperatives:
 - **Tessa Arsenal Cooperative (TAC)**: pulse weapons, grenades.
 - **Selumar Optics Collective**: lances, scopes, fire control.
 - **Torvan Pylonworks**: coil weapons, heavy gear, anything with a capacitor larger than a fist.
 
-Designations follow Concord Survey Fleet practice: a role code, a model number, and a name chosen by the first unit to field it.
+Designations follow UEN Survey Command practice: a role code, a model number, and a name chosen by the first unit to field it.
 
-Captured Vharek arms are issued under Concord reporting names. Their real names are given where known.
+Captured Vharek arms are issued under UEN reporting names. Their real names are given where known.
 
 Stats are summarised here. Exact values are in `INFANTRY_WEAPONS`.
 
@@ -78,17 +78,17 @@ How to read the table:
 - Precision weapons trade rate for single-shot authority.
 - The arc projector is the fastest answer to a Warden but the slowest answer to everything that has no shield.
 
-### 1.2 Concord issue
+### 1.2 UEN issue
 
 #### PS-4 "Vesper" Pulse Sidearm — TAC, secondary
 - **How it works.** A twelve-shot capacitor cell feeds a short gas chamber. Every shot is a full-power packet, so the sidearm hits harder per shot (30) than the rifle (15) but cannot sustain it.
 - **Feel.** A crisp, dry *tak*, with a rising whine as the capacitor recharges between shots. The muzzle kicks up and returns cleanly. The tracer is a short teal smear about a metre long.
 - **Niche.** The backup that is never useless: three body shots kill a trooper. It has an infinite reserve (in-engine softlock guard). In-universe, crews recharge the cell from any ship socket.
 - **Flaws.** Hard falloff past 22 m. Bloom builds quickly when you fire fast.
-- **Reputation.** "The Vesper never ran dry on anyone." Every Survey Fleet officer is issued one at commissioning, and many carry the same one for thirty years.
+- **Reputation.** "The Vesper never ran dry on anyone." Every Survey Command officer is issued one at commissioning, and many carry the same one for thirty years.
 
 #### Tessa-9 Pulse Rifle — TAC, primary
-- **How it works.** A 32-packet cell runs through a rotating dual chamber, and alternating chambers let it fire at 620 rpm. "Tessa-9" is the ninth trial pattern submitted to the Accord's first arms board. The board accepted it because a Torvan, a Selu and a human could each strip it with gloves on.
+- **How it works.** A 32-packet cell runs through a rotating dual chamber, and alternating chambers let it fire at 620 rpm. "Tessa-9" is the ninth trial pattern submitted to the Earth Charter's first arms board. The board accepted it because a Torvan, a Selu and a human could each strip it with gloves on.
 - **Feel.** A rhythmic *thrum-thrum-thrum* with a subsonic undertone. The muzzle climbs gently and the weapon walks right in long bursts. Teal tracers on every third packet.
 - **Niche.** Generalist. Accurate to about 30 m, usable to 80.
 - **Flaws.** Brutes' armor takes 2 off every packet. It is outclassed at close range by the carbine and at long range by the Longwatch.
@@ -127,7 +127,7 @@ How to read the table:
 - **Feel.** A deep, ringing *crack*, then a brief cooling hiss. The muzzle jumps once and settles. The tracer is a thin teal needle. The scope reticle shows a range ladder.
 - **Niche.** Counter-sniper and overwatch. A headshot (114) one-shots a trooper. It is the answer to Vharek Spotters.
 - **Flaws.** Bloom is 0.9 per shot, so it rewards paced shots (about one every 0.6 s) and punishes spam. 10 rounds per cell.
-- **Reputation.** Selu shooters like it for its patience. A Concord marksman logs every shot. Captain Marrow's standing order: "If you can't name the target, don't press."
+- **Reputation.** Selu shooters like it for its patience. A UEN marksman logs every shot. Captain Marrow's standing order: "If you can't name the target, don't press."
 
 #### SPG-14 "Hadrin" Squad Pulse Gun — TAC, primary *(new)*
 - **How it works.** A belt of linked cells feeds a 90-packet drum. A heavy radiator shroud is what makes the sustained fire possible.
@@ -153,7 +153,7 @@ How to read the table:
 
 ### 1.3 Captured Vharek arms
 
-The Vharek do not build to export. Their weapons are industrial: rivet guns, spike-throwers and hook-axes are the same tools that built their orbital habitats. Concord forces issue captured arms only when supply lines fail.
+The Vharek do not build to export. Their weapons are industrial: rivet guns, spike-throwers and hook-axes are the same tools that built their orbital habitats. UEN forces issue captured arms only when supply lines fail.
 
 **Mechanic:** captured weapons draw from the `vharek` ammo pool, which refills only from Vharek drops.
 
@@ -169,7 +169,7 @@ The Vharek do not build to export. Their weapons are industrial: rivet guns, spi
 - **Feel.** Heavy and slow to wind up. The swing whooshes, and a hit lands as a meaty, metallic *chunk*. The camera lurches with the swing.
 - **Niche.** Quick-melee on V once picked up. 110 damage one-hits a trooper, ×1.5 from behind. It **pries DOOR tiles in 1 s** instead of 3.
 - **Flaws.** 2.2 m reach. Using it means you are standing next to whatever you missed.
-- **Reputation.** Only one is taken intact per boarding action, from someone who will not need it. Concord marines collect them, and Vharek count this as desecration.
+- **Reputation.** Only one is taken intact per boarding action, from someone who will not need it. UEN marines collect them, and Vharek count this as desecration.
 
 ### 1.4 Grenades and deployables (G key / gear slot)
 
@@ -185,12 +185,15 @@ The Vharek do not build to export. Their weapons are industrial: rivet guns, spi
 
 ### 1.5 Personal protection
 
-- **SF-3 Survey Skinfield (Concord).** A skin-tight field projected from a shoulder emitter fed by a shard sliver. It holds 100 points. Recharge starts after 3 s without taking damage and refills in about 2.5 s. It hums faintly; when it fails the visor flashes white and the hum cuts out. It is weak against lances and arc, and slows kinetics without stopping them.
-- **Survey hardshell (Concord).** Ceramic plates over a pressure suit, rated for vacuum for 40 minutes. It gives the player's 100 hp no armor value, because the Concord trades armor for mobility and shields.
+- **SF-3 Survey Skinfield (UEN).** A skin-tight field projected from a shoulder emitter fed by a shard sliver. It holds 100 points. Recharge starts after 3 s without taking damage and refills in about 2.5 s. It hums faintly; when it fails the visor flashes white and the hum cuts out. It is weak against lances and arc, and slows kinetics without stopping them.
+- **Survey hardshell (UEN).** Ceramic plates over a pressure suit, rated for vacuum for 40 minutes. It gives the player's 100 hp no armor value, because the UEN trades armor for mobility and shields.
 - **Tithe-plate (Vharek).** Forged iron plate fitted at adolescence and replaced as the wearer grows; the scars it leaves are a mark of status. Brutes wear double plate (armor 2). Troopers wear light plate with no game armor.
 - **Warden harness (Vharek).** The only Vharek skinfield, powered by a shard splinter in the helm. Removing the helm ends the rank (lore), and in game the shield stops regenerating. Warden shields flicker red-amber.
 
 ---
+
+### 1.6 Machines vs people (robot rules)
+UEN **Atlas combat frames** (engine kind `frame`; e.g. HOB, serial H0-B) and Vharek drones, Mites and Siege Striders are robots; everyone else (UEN personnel, Vharek troopers, Wardens, Black Helms) is a living person. Robots: no headshot bonus, heavy plate and no regenerating shield, ignore smoke and vacuum, never flinch, are stunned and take extra damage from arc/EMP weapons (Cutter, Tinder). Atlas frames repair themselves slowly out of combat and burst when destroyed. People: headshots, flinch, blinded by smoke, need air, shields regenerate. The Earth Charter forbids a frame to give an order to a person or to decide to kill outside a shipmind's watch. Frames are built at the Copernicus Yards on Luna; they never fight alone.
 
 ## 2. Vharek ground forces (enemy units)
 
@@ -227,7 +230,7 @@ Vharek infantry fight in *tithes*: a squad of 6–10, led by a Warden or a senio
 | System | Fielded by | How it works | Beats | Loses to |
 |---|---|---|---|---|
 | **Pulse cannon** | Both | A magnetically confined plasma slug, 250 m/s in game units, flak-like rate | Frigates, strike craft, boarding pods | Armor (flat reduction makes it nearly harmless to battleships) |
-| **Lance battery** (light / standard / heavy) | Both; Concord lances are better tuned | A shard-cradle beam, hitscan, charge-limited | Shield envelopes (×1.4) | Armor (×0.8 hull), small evasive ships (×0.85 hit chance) |
+| **Lance battery** (light / standard / heavy) | Both; UEN lances are better tuned | A shard-cradle beam, hitscan, charge-limited | Shield envelopes (×1.4) | Armor (×0.8 hull), small evasive ships (×0.85 hit chance) |
 | **Plasma torpedo** | Both; Vharek doctrine is built around it | A homing magnetic bottle, 60 m/s | Hull (×1.8) | PD (50% kill per shot), jamming, live shields (×0.5) |
 | **Point defense** | Both | Short pulse turrets with predictive fire control | Torpedoes, missiles, craft, mines | Saturation: one target per shot |
 | **Shield projector** | Mender / Anvil | Tunes an ally's envelope to its own pylon | Attrition | Focus fire, Blackout |
@@ -241,13 +244,13 @@ Vharek infantry fight in *tithes*: a squad of 6–10, led by a Warden or a senio
 
 ### 3.2 Strike craft
 
-| Type | Concord | Dominion | HP | Role |
+| Type | UEN | Dominion | HP | Role |
 |---|---|---|---|---|
 | Interceptor | **Kite**: one pilot, pulse twin, shard-less battery drive, 40 s endurance | **Gnat** drone: no crew, built by the thousand at the Foundry | 14 | Kill craft, missiles and pods; harass |
 | Torpedo bomber | **Harrow**: two crew, one light torpedo | **Wasp** drone torpedo | 24 | One shot against a capital ship, then 12 s to rearm |
 | Boarding craft | **Threshold cutter**: 8 marines | **Tithe-pod**: 10 boarders, armored iron cone | 30 | Same rules as boarding pods |
 
-**Why the Dominion builds drones.** Gnats need no shard and no pilot, and the Foundry builds them faster than the Concord can train Kite pilots. **Why the Concord does not.** The Accord's charter forbids autonomous killing machines outside a shipmind's direct supervision, so Concord craft are crewed.
+**Why the Dominion builds drones.** Gnats need no shard and no pilot, and the Foundry builds them faster than the UEN can train Kite pilots. **Why the UEN does not.** The Earth Charter forbids autonomous killing machines outside a shipmind's direct supervision, so UEN craft are crewed.
 
 ### 3.3 The full rock-paper-scissors
 
@@ -268,16 +271,17 @@ live shields ──bounce──▶ boarding
 ## 4. Ship classes
 
 ### 4.0 Naming and registry
-- **Concord.** Every hull is a *CSV* (Concord Survey Vessel). Type is shown by class name only, a habit kept from survey days. Class names are virtues or navigation terms. Builders:
+- **UEN.** Every hull is a *UES* (United Earth Ship). Type is shown by class name only, a habit kept from survey days. Class names are virtues or navigation terms. Builders:
+  - **Copernicus Yards** (Luna): capital hulls and Atlas frames.
   - **Halden Yards** at Tessa: hull and ceramic.
   - **Torvan Pylonworks**: shard pylons.
   - **Selumar Optics Collective**: lances and sensors.
-- **Dominion.** The class names the Concord uses (Talon, Fang, Reaver…) are **Concord reporting names**, not Vharek ones. Vharek ships carry the name of a debt, a grievance or a dead city, and their class is the foundry pattern that cut the hull. Vharek names are given in *italics*.
+- **Dominion.** The class names the UEN uses (Talon, Fang, Reaver…) are **UEN reporting names**, not Vharek ones. Vharek ships carry the name of a debt, a grievance or a dead city, and their class is the foundry pattern that cut the hull. Vharek names are given in *italics*.
 - In game, both factions use the same role ids and the same stats. The Dominion tilt in `fleet.js` (hull ×1.05, shield ×0.85, torpedo ×1.08) expresses the doctrine; adding +1 armor would complete it.
 
 Game stats are in `SHIP_CLASSES`. The classes below are listed smallest to largest.
 
-### 4.1 Concord Survey Fleet
+### 4.1 UEN Survey Command
 
 #### Wayfinder-class Scout (FR, cost 2)
 - **Size and crew.** 74 m, 2,100 t, 28 crew.
@@ -286,11 +290,11 @@ Game stats are in `SHIP_CLASSES`. The classes below are listed smallest to large
 - **Defenses.** Shield-heavy (140/220), no armor. *Emergency Burn* overdrives the drive pylon to 220%.
 - **Strengths and weaknesses.** Dodges spinal drivers and heavy lances. Flak and pulse fire tear it apart, and it cannot stand in a line.
 - **Visual.** A slender white ceramic dart with a single teal pylon ring two-thirds aft, swept sensor vanes like fins, and an amber running light on each vane tip. The engine glow is teal-white.
-- **Notable.** *CSV Long Reach* charted the Kessar Drift's inner lanes and was the first ship to report Vharek drives on the frontier.
+- **Notable.** *UES Long Reach* charted the Kessar Drift's inner lanes and was the first ship to report Vharek drives on the frontier.
 
 #### Quiver-class Missile Frigate (MF, cost 4) *(new)*
 - **Size and crew.** 96 m, 4,800 t, 46 crew.
-- **Role and doctrine.** Stand-off fire support. It sits at 400 and ripples six-cell salvos guided by the fleet datalink. Designed after Tessa Station showed the Concord had nothing to reach a Vharek line that would not close.
+- **Role and doctrine.** Stand-off fire support. It sits at 400 and ripples six-cell salvos guided by the fleet datalink. Designed after Tessa Station showed the UEN had nothing to reach a Vharek line that would not close.
 - **Armament.**
   - 2× twelve-cell vertical missile racks, each firing a six-missile salvo.
   - 1× chin pulse cannon.
@@ -298,7 +302,7 @@ Game stats are in `SHIP_CLASSES`. The classes below are listed smallest to large
 - **Defenses.** 220 shield, no armor. *Mine Curtain* drops six mines astern while withdrawing.
 - **Strengths and weaknesses.** Outranges everything; kites heavies. Destroyer PD, flak and Shroud jammers gut its salvos. It dies if anything catches it.
 - **Visual.** A boxy white hull with two flat-topped launcher blocks (hatch grids, teal edge lights), short stubby pylons, and visible blast scorching around the hatches. Missile trails are white with teal heads.
-- **Notable.** *CSV Patient Answer*, the first of class, was commissioned in 18 months, the fastest build in Halden Yards' history.
+- **Notable.** *UES Patient Answer*, the first of class, was commissioned in 18 months, the fastest build in Halden Yards' history.
 
 #### Sentinel-class Escort (DD, cost 4)
 - **Size and crew.** 140 m, 9,000 t, 96 crew.
@@ -311,11 +315,11 @@ Game stats are in `SHIP_CLASSES`. The classes below are listed smallest to large
 - **Defenses.** 260 shield, armor 1. *Torpedo Salvo* fires four torpedoes at once.
 - **Strengths and weaknesses.** It is cheap PD with real teeth, but it is outgunned by anything cruiser-sized.
 - **Visual.** A wedge with two side sponsons carrying the pulse turrets, PD domes like white blisters on each flank, a teal pylon spine along the keel, and a red-and-white survey stripe on the bow.
-- **Notable.** *CSV Ardent* took eleven torpedoes meant for the *Meridian* at Tessa and was towed home.
+- **Notable.** *UES Ardent* took eleven torpedoes meant for the *Meridian* at Tessa and was towed home.
 
 #### Chorus-class Command Ship (EW, cost 6) *(new)*
 - **Size and crew.** 180 m, 12,000 t, 160 crew, about half of them analysts.
-- **Role and doctrine.** Eyes, ears and voice. It carries the longest sensors in the fleet (820), a jammer array that breaks guided-weapon locks within 300, and the flag datalink. The Concord fights as a network, and the Chorus is the network.
+- **Role and doctrine.** Eyes, ears and voice. It carries the longest sensors in the fleet (820), a jammer array that breaks guided-weapon locks within 300, and the flag datalink. The UEN fights as a network, and the Chorus is the network.
 - **Armament.**
   - 2× pulse cannons.
   - 1× flak battery.
@@ -324,31 +328,31 @@ Game stats are in `SHIP_CLASSES`. The classes below are listed smallest to large
 - **Defenses.** 400 shield, armor 1. *Blackout* drowns enemy sensors in a 380 radius: their sensors drop to 150 and their missiles go stupid for 7 s.
 - **Strengths and weaknesses.** It makes torpedo and missile doctrine fail. It cannot hurt anything itself, and Vharek captains are taught to kill it first: "silence the choir."
 - **Visual.** A long white spine bristling with antenna lattices and three large teal dish arrays that rotate slowly, a dorsal "crown" of emitter fins that glows faintly when jamming, and a lit observation gallery band near the bow.
-- **Notable.** *CSV Many Voices* is the flagship of the Frontier Squadron.
+- **Notable.** *UES Many Voices* is the flagship of the Frontier Squadron.
 
 #### Mender-class Support Tender (SP, cost 5)
 - **Size and crew.** 160 m, 11,000 t, 130 crew.
-- **Role and doctrine.** Shield projector, repair drones, spare pylons and medical bays. Concord fleets rotate battered ships behind a Mender to rebuild their envelopes.
+- **Role and doctrine.** Shield projector, repair drones, spare pylons and medical bays. UEN fleets rotate battered ships behind a Mender to rebuild their envelopes.
 - **Armament.** 1× shield projector, 1× pulse cannon, 2× PD.
 - **Defenses.** 420 shield, armor 1. *Repair Drones*.
 - **Strengths and weaknesses.** Wins long fights. Missiles and boarding pods hunt it.
-- **Visual.** A rounded white hull with a large forward ring-projector (teal, pulsing), green-lit drone bay doors along both flanks, and the Concord open-hand emblem painted in green as its medical mark.
-- **Notable.** *CSV Second Chance* has a crew who claim they never lost a ship under her projector.
+- **Visual.** A rounded white hull with a large forward ring-projector (teal, pulsing), green-lit drone bay doors along both flanks, and the UEN open-hand emblem painted in green as its medical mark.
+- **Notable.** *UES Second Chance* has a crew who claim they never lost a ship under her projector.
 
 #### Threshold-class Assault Transport (AS, cost 6) *(new)*
 - **Size and crew.** 170 m, 16,000 t, 70 crew plus 240 marines.
-- **Role and doctrine.** The Concord built its first boarding ship reluctantly, after the Iron Tithe proved boarding was how the Vharek won. It closes armored, launches cutters at crippled ships, and takes rather than destroys. Doctrine stresses capture for the shards aboard and for prisoners.
+- **Role and doctrine.** The UEN built its first boarding ship reluctantly, after the Iron Tithe proved boarding was how the Vharek won. It closes armored, launches cutters at crippled ships, and takes rather than destroys. Doctrine stresses capture for the shards aboard and for prisoners.
 - **Armament.**
   - 4× forward pulse cannons.
   - 2× boarding cutter launchers.
   - 2× PD.
-- **Defenses.** The heaviest Concord armor (4) over a modest 260 shield: it is built to be shot on approach. *Grapple & Board* latches a shieldless, crippled ship and captures it in 8 s.
+- **Defenses.** The heaviest UEN armor (4) over a modest 260 shield: it is built to be shot on approach. *Grapple & Board* latches a shieldless, crippled ship and captures it in 8 s.
 - **Strengths and weaknesses.** Captures cruisers. It is useless against healthy shields, and lances and torpedoes kill it as it closes.
-- **Visual.** A broad, squat hull with ablative grey ceramic plating, rare on a Concord ship. Six cutter bays line the ventral surface behind orange hazard doors, with a heavy forward grapple boom and only two teal pylons.
-- **Notable.** *CSV Open Door*, a name the marines find funnier than the Admiralty does.
+- **Visual.** A broad, squat hull with ablative grey ceramic plating, rare on a UEN ship. Six cutter bays line the ventral surface behind orange hazard doors, with a heavy forward grapple boom and only two teal pylons.
+- **Notable.** *UES Open Door*, a name the marines find funnier than the Admiralty does.
 
 #### Horizon-class Cruiser (CR, cost 7)
-- **Size and crew.** 340 m, 48,000 t, about 410 crew (CSV *Meridian*: 412).
+- **Size and crew.** 340 m, 48,000 t, about 410 crew (UES *Meridian*: 412).
 - **Role and doctrine.** The backbone. Built as a long-range survey cruiser with more laboratories than guns, and armed as an afterthought that turned out to matter. Forward lances strip shields, torpedoes finish the hull.
 - **Armament.**
   - 2× forward lance batteries.
@@ -358,7 +362,7 @@ Game stats are in `SHIP_CLASSES`. The classes below are listed smallest to large
 - **Defenses.** 480 shield, armor 2. *Shield Overcharge*.
 - **Strengths and weaknesses.** Good at everything, best at nothing.
 - **Visual.** A long white ceramic hull with a forward "hammerhead" sensor array, two teal pylon nacelle-rings set on short pylons amidships, a lit lab-deck window band, and a blue-grey hull-number stripe.
-- **Notable.** *CSV Meridian*, eleven years in service, Captain Ilse Marrow.
+- **Notable.** *UES Meridian*, eleven years in service, Captain Ilse Marrow.
 
 #### Vigil-class Battlecruiser (BC, cost 10) *(new)*
 - **Size and crew.** 520 m, 140,000 t, 780 crew.
@@ -373,20 +377,20 @@ Game stats are in `SHIP_CLASSES`. The classes below are listed smallest to large
 - **Defenses.** 620 shield, armor 3. *Full Charge* fires one driver shot at ×2.5 that passes through every ship in line.
 - **Strengths and weaknesses.** It kills dreadnoughts from beyond their reach. Frigates and raiders dodge the driver, and it must point at what it kills.
 - **Visual.** A long, narrow white hull with the driver's muzzle as a dark ring in the bow, flanked by coil-segment bands that glow in sequence bow to stern when charging. Two large teal pylons are set far aft, and the hull is fluted like a lance-head.
-- **Notable.** *CSV Unflinching*. Torvan crews call the class "the Long Nail."
+- **Notable.** *UES Unflinching*. Torvan crews call the class "the Long Nail."
 
 #### Haven-class Carrier (CV, cost 10)
 - **Size and crew.** 460 m, 120,000 t, 1,100 crew and 36 Kite/Harrow craft (6 active per sortie in game).
-- **Role and doctrine.** Strike at 420+, beyond every gun. Haven pilots are volunteers. The Accord insists that a person, not a machine, decides to fire.
+- **Role and doctrine.** Strike at 420+, beyond every gun. Haven pilots are volunteers. The Earth Charter insists that a person, not a machine, decides to fire.
 - **Armament.** 2× pulse cannons, 3× PD, hangar of 6.
 - **Defenses.** 500 shield, armor 2. *Scramble Wing*.
 - **Strengths and weaknesses.** It reaches everything. It cannot defend itself without escorts.
 - **Visual.** A flat white flight deck with two parallel launch tunnels lit teal inside, an island superstructure on the starboard edge, and pylons slung beneath.
-- **Notable.** *CSV Lantern of Selumar*.
+- **Notable.** *UES Lantern of Selumar*.
 
 #### Bastion-class Battleship (BB, cost 12)
 - **Size and crew.** 720 m, 380,000 t, 2,300 crew.
-- **Role and doctrine.** Line of battle. Built only after the Vharek were first sighted. The Assembly argued for nine years about whether the Concord should own something like it.
+- **Role and doctrine.** Line of battle. Built only after the Vharek were first sighted. The Assembly argued for nine years about whether the UEN should own something like it.
 - **Armament.**
   - 2× heavy bow lances.
   - 4× broadside lances.
@@ -396,7 +400,7 @@ Game stats are in `SHIP_CLASSES`. The classes below are listed smallest to large
 - **Defenses.** 900 shield, armor 4. *Alpha Strike*.
 - **Strengths and weaknesses.** Wins any straight fight. It loses to being outranged by a Vigil or by missiles, to being mined, or to being boarded once crippled.
 - **Visual.** Massive, stepped white ceramic terraces. Six teal pylon towers stand like a crown, broadside lance blisters glow along each flank, a gold-white bridge band runs at the top tier, and four huge drive bells sit at the stern.
-- **Notable.** *CSV Accord of Tessa*, the first of class, has never fired her heavy lances in anger. *CSV Steadfast* has fired them in almost nothing else.
+- **Notable.** *UES Charter of Tessa*, the first of class, has never fired her heavy lances in anger. *UES Steadfast* has fired them in almost nothing else.
 
 ### 4.2 Vharek Dominion fleet
 
@@ -411,19 +415,19 @@ Vharek hulls are iron, layered and riveted. They are rust-red and gunmetal, lit 
 
 #### Sleet-class Rocket Frigate (MF, cost 4) *(new)* — *"Rain-of-Iron"*
 - **Size and crew.** 90 m, 6,000 t, 40 crew.
-- **Role.** The Vharek copy of the Quiver, cruder: unguided-boost rockets with simple terminal seekers, fired in sheets. Same stats; the Vharek accept the losses to Concord PD.
+- **Role.** The Vharek copy of the Quiver, cruder: unguided-boost rockets with simple terminal seekers, fired in sheets. Same stats; the Vharek accept the losses to UEN PD.
 - **Visual.** A barrel-shaped iron hull ringed with open rocket tubes, scorched black, and an exposed ammunition hoist.
 - **Notable.** *Ten Thousand Teeth*.
 
 #### Fang-class Destroyer (DD, cost 4) — *"Bite-hull"*
 - **Size and crew.** 150 m, 14,000 t, 120 crew.
-- **Role.** A torpedo boat that is also an escort. It runs in under the Concord line and salvos.
+- **Role.** A torpedo boat that is also an escort. It runs in under the UEN line and salvos.
 - **Visual.** A twin-hulled iron fork (the "fang") with torpedo tubes between the tines, orange tube-mouth glow, and two crude flak-style PD turrets.
 - **Notable.** *Cinder Oath*.
 
 #### Shroud-class Jammer (EW, cost 6) *(new)* — *"Veil-mother"*
 - **Size and crew.** 170 m, 15,000 t, 150 crew.
-- **Role.** Noise ship. The Vharek lack Concord sensor quality, so they blind the enemy instead. It parks in the fleet center and blankets the battle. *Blackout* is the Vharek opening move before a torpedo run.
+- **Role.** Noise ship. The Vharek lack UEN sensor quality, so they blind the enemy instead. It parks in the fleet center and blankets the battle. *Blackout* is the Vharek opening move before a torpedo run.
 - **Visual.** A bulbous iron hull covered in crude dish clusters and trailing antenna cables that drift like tendrils, with a flickering orange emitter cage at the stern.
 - **Notable.** *Silence for the Dead*.
 
@@ -435,7 +439,7 @@ Vharek hulls are iron, layered and riveted. They are rust-red and gunmetal, lit 
 
 #### Grapple-class Boarding Ship (AS, cost 6) *(new)* — *"Tithe-ship"*
 - **Size and crew.** 190 m, 26,000 t, 60 crew plus 400 boarders.
-- **Role.** **The signature Vharek warship.** The Dominion wants shards, and shards are inside ships. Grapples ride behind a torpedo run, launch Tithe-pods at anything whose envelope has dropped, and grapple crippled cruisers to tow home. A captured Concord hull becomes a Dominion ship within a year.
+- **Role.** **The signature Vharek warship.** The Dominion wants shards, and shards are inside ships. Grapples ride behind a torpedo run, launch Tithe-pods at anything whose envelope has dropped, and grapple crippled cruisers to tow home. A captured UEN hull becomes a Dominion ship within a year.
 - **Visual.** A thick iron wedge with four huge clamp-arms folded forward like a beetle's mandibles and pod racks along the flanks (cone-shaped, rust-red). The bow is heavily armored and dented from rams.
 - **Notable.** *Penance*, a Grapple converted into a brig-ship (campaign mission 8).
 
@@ -443,7 +447,7 @@ Vharek hulls are iron, layered and riveted. They are rust-red and gunmetal, lit 
 - **Size and crew.** 360 m, 90,000 t, 600 crew.
 - **Role.** The Dominion line. It is twice the tonnage of a Horizon for the same role, because most of the extra is armor.
 - **Visual.** A long iron hull with stacked armor plates like scales, a forward lance cradle (stolen shards, visibly mismatched glow colours), and broadside turret rows.
-- **Notable.** Several Reavers are rebuilt Concord Horizons. Concord crews call them "turncoats."
+- **Notable.** Several Reavers are rebuilt UEN Horizons. UEN crews call them "turncoats."
 
 #### Cleaver-class Ram-Cruiser (BC, cost 10) *(new)* — *"Oath-blade"*
 - **Size and crew.** 540 m, 260,000 t, 900 crew.
@@ -459,25 +463,25 @@ Vharek hulls are iron, layered and riveted. They are rust-red and gunmetal, lit 
 
 #### Maul-class Dreadnought (BB, cost 12) — *"Iron-throne"*
 - **Size and crew.** 900 m to 1.6 km (no two are alike), up to 4,000 crew.
-- **Role.** Fleet anchor. Thick enough to absorb a Concord battle line's lances and keep coming.
+- **Role.** Fleet anchor. Thick enough to absorb a UEN battle line's lances and keep coming.
 - **Visual.** A slab-sided fortress with tiered armor ramparts, broadside lance ports, a forward heavy cradle, and banks of orange-lit torpedo doors. Rust streaks and old battle scars are left unrepaired on purpose, as a record.
-- **Notable.** **Varkhul's Maw** (8 km) is not a Maul: it is a unique hull built around the spine of an evacuation ark from Varkhul. Concord intelligence files it "Maul-type" for lack of a better box.
+- **Notable.** **Varkhul's Maw** (8 km) is not a Maul: it is a unique hull built around the spine of an evacuation ark from Varkhul. UEN intelligence files it "Maul-type" for lack of a better box.
 
 ---
 
 ## 5. Doctrine
 
-### 5.1 Concord: "First the open hand"
+### 5.1 UEN: "First the open hand"
 - **Hail, then shield, then lance.** Rules of engagement require a hail. Ships open fights with shields at full and lances charged.
-- **The network.** A Chorus links every sensor. Wayfinders spot, Quivers and lances fire on shared tracks. A Concord fleet is a single organism; kill the Chorus and it becomes a set of good ships.
+- **The network.** A Chorus links every sensor. Wayfinders spot, Quivers and lances fire on shared tracks. A UEN fleet is a single organism; kill the Chorus and it becomes a set of good ships.
 - **Envelope management.** Ships rotate out of the line when shields fall below 40% and rebuild behind the Mender. Captains are graded on **ships brought home**, not kills.
 - **Range is safety.** Vigils, Quivers and Havens strike from 400+. Bastions hold the line at 270 so the Vharek cannot reach the soft ships.
-- **Weakness.** Concord ships are expensive, shard-dependent and few. The fleet cannot trade losses with the Dominion, and a long fight favours the iron.
+- **Weakness.** UEN ships are expensive, shard-dependent and few. The fleet cannot trade losses with the Dominion, and a long fight favours the iron.
 
 ### 5.2 Dominion: "Iron pays the tithe"
 - **Close the distance.** The Vharek lose at range. Everything is built to survive the approach: armor, Shroud blackout, drone screens.
-- **Saturate, then board.** A torpedo and rocket mass overwhelms Concord PD. When envelopes drop, Grapples launch pods. A ship destroyed is a shard lost; a ship boarded is a shard taken.
-- **Attrition.** Drones and raiders are cheap, and losses are expected and mourned in ritual. The Dominion accepts three iron hulls for one Concord ship.
+- **Saturate, then board.** A torpedo and rocket mass overwhelms UEN PD. When envelopes drop, Grapples launch pods. A ship destroyed is a shard lost; a ship boarded is a shard taken.
+- **Attrition.** Drones and raiders are cheap, and losses are expected and mourned in ritual. The Dominion accepts three iron hulls for one UEN ship.
 - **Wardens command from the front.** This gives fast, brave decisions, and it means decapitation works: kill the Warden and a tithe hesitates for about 10 s (game: Warden death → nearby troopers' accuracy ×0.7 for 10 s).
 - **Weakness.** Poor sensors, few shards, predictable intent. A Vharek fleet always wants your shards, so it always comes to you.
 
@@ -485,7 +489,7 @@ Vharek hulls are iron, layered and riveted. They are rust-red and gunmetal, lit 
 
 ## 6. How a real engagement unfolds
 
-### 6.1 Boarding action (FPS scale): Deck 4, CSV *Meridian*
+### 6.1 Boarding action (FPS scale): Deck 4, UES *Meridian*
 1. **Minute 0.** Hull alarms. A Tithe-pod hits the outer plating, its clamp-teeth bite, and a cutting ring glows orange through the bulkhead. Security has about 40 s.
 2. **Setup.** Sgt. Torv's team sets a Picket barrier across the corridor and a Watchdog sentry covering the junction. Breakers come out, and so does a Hadrin for the long corridor.
 3. **The breach.** The ring falls inward. First out are drones and a pack of Mites; the arc projector earns its weight in the first 5 seconds. A Breacher follows, charging the line. A sidestep makes it hit the wall, and two Breaker shots finish it.
@@ -499,17 +503,17 @@ A Wayfinder and two Sentinels escort a survey Horizon. A Talon pair appears on t
 2. The Talons are bait. A Fang has run silent in the debris and opens with a four-torpedo salvo from 300. Sentinel PD kills two, the Horizon's PD one, and the fourth hits a lowered envelope. The Horizon's shields drop to 55%.
 3. The Wayfinder *Emergency Burns* around the debris and paints the Fang. The Horizon's lances strip the Fang's thin envelope at 290 (×1.4), and its torpedoes break the iron (×1.8).
 4. The Talons orbit and pepper the Sentinels with pulse fire. Pulse versus pulse is a coin flip until the Horizon swings a broadside pulse turret onto them.
-5. The Vharek break off: one shard is not worth a destroyer. The Concord reports, with a shrug, "contact lost, no casualties."
+5. The Vharek break off: one shard is not worth a destroyer. The UEN reports, with a shrug, "contact lost, no casualties."
 
 ### 6.3 Fleet battle: Tessa approaches
-Concord line: Bastion, Vigil, two Horizons, three Sentinels, Chorus, Quiver ×2, Mender, Haven. Dominion: Maul, Cleaver, two Reavers, four Fangs, Shroud, Hive, two Grapples, Talon screen.
+UEN line: Bastion, Vigil, two Horizons, three Sentinels, Chorus, Quiver ×2, Mender, Haven. Dominion: Maul, Cleaver, two Reavers, four Fangs, Shroud, Hive, two Grapples, Talon screen.
 
 1. **Contact (800–500).** The Chorus sees first. Haven Kites go out against Gnats. The Quivers fire salvos at 440, the Shroud's jammer spoils a third of them, and Fang PD kills another third. The first Fangs lose shields anyway.
-2. **The long nail (480).** The Vigil fires its driver at the Maul. 190 damage passes through the armor (75% pen) and the iron rings. The Cleaver answers in kind. The Vharek line accelerates; the Concord line stays at range.
-3. **Blackout (380).** The Shroud fires Blackout. Concord sensors drop to 150, and the Quivers' missiles fly blind. Under that cover the Fangs and Hive Wasps launch everything: 20+ torpedoes against six PD mounts.
+2. **The long nail (480).** The Vigil fires its driver at the Maul. 190 damage passes through the armor (75% pen) and the iron rings. The Cleaver answers in kind. The Vharek line accelerates; the UEN line stays at range.
+3. **Blackout (380).** The Shroud fires Blackout. UEN sensors drop to 150, and the Quivers' missiles fly blind. Under that cover the Fangs and Hive Wasps launch everything: 20+ torpedoes against six PD mounts.
 4. **The squeeze (300–250).** Bastion lances strip the Reavers' envelopes, but Fang torpedoes reach one Horizon. Its shields collapse and two Grapple pods latch on. The Mender projects shields onto it and the pod bounces; the second pod got through first.
-5. **Decision.** The Vigil swings and uses *Full Charge* through the Shroud and a Reaver in line. Sensors return. The Bastion uses *Alpha Strike* on the Maul's stripped flank. The Concord loses the boarded Horizon (captured: the Vharek tow her away). The Dominion loses the Shroud, a Reaver, three Fangs and the Maul's forward cradle.
-6. **The arithmetic.** The Vharek retreat with a prize and call it a victory. The Concord holds Tessa and calls it one too. Both are right, and both will build more.
+5. **Decision.** The Vigil swings and uses *Full Charge* through the Shroud and a Reaver in line. Sensors return. The Bastion uses *Alpha Strike* on the Maul's stripped flank. The UEN loses the boarded Horizon (captured: the Vharek tow her away). The Dominion loses the Shroud, a Reaver, three Fangs and the Maul's forward cradle.
+6. **The arithmetic.** The Vharek retreat with a prize and call it a victory. The UEN holds Tessa and calls it one too. Both are right, and both will build more.
 
 ---
 
