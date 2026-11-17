@@ -29,6 +29,9 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
    - 4e. Static hosting: three.js lives in untracked `node_modules`, so vendor the needed three files (or pin a CDN importmap) and add a deploy recipe. **There is no git remote; ask the user before creating a repo or pushing.**
 5. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles).
 
+## Recent (2026-11-17, campaign map fullscreen)
+- Branch `cmap-fullscreen`: campaign screen is now a full-viewport map (fixed panel, slice-fitted star field, stage contained with safe inset, title/Back/legend overlaid; fixes the 960x540/160% scrollbar). Checked at 1920x1080, 2560x1440, 1280x800, 2560x1080, 960x540, 160% text, Sol layer, Ilum list; launch and finale choice unchanged. `test/chrome.sh` accepts `PORT=`.
+
 ## Recent (2026-11-17, campaign map)
 - Campaign map on branch `campaign-map`: `npm test` ok (unit check that every mission sits on one node); screenshots reviewed at 1600x900 (fresh save, all unlocked, Sol layer, open mission list), 960x540 and text scale 160%; `menu.html?path=CAMPAIGN,Kessar,Red Alert` starts M1 (gameKids 1, briefing card shown, err none); finale choice still appears via `path=CAMPAIGN,Ilum,24. Set`. Not verified: real browser mouse feel, 4K, zoom animation smoothness (headless only).
 
