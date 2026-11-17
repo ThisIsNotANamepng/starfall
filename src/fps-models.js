@@ -60,10 +60,10 @@ const SKINS = {
   torv: { human: 1, kit: 'torv', N: 0x14233f, N2: 0x22375e, G: 0xc9a227, glove: 0x1b1d22, bulk: 1, sk: 3, hr: 0 },
   vip: { human: 1, kit: 'vip', N: 0x6e82a6, N2: 0x8497b8, G: 0xd8b840, glove: 0xf0eee8, sk: 1, hr: 4 },
   frame: { frame: 1, N: 0x14233f, N2: 0x1f3558, G: 0xc9a227 }, // Atlas combat frame (robot)
-  vharek: { skin: 0x6f787e, A: 0x3d3639, D: 0x131012, T: 0x9a2018, glow: 0xff2a1a, am: .85, crest: 1 },
-  brute: { skin: 0x66605c, A: 0x4c3c36, D: 0x161111, T: 0x741410, glow: 0xff3418, am: .85, crest: 1, bulk: 1 },
-  warden: { skin: 0x5f6870, A: 0x302b32, D: 0x100e12, T: 0xc79a2a, glow: 0xff3a22, am: .9, crest: 1 },
-  archon: { skin: 0x55535c, A: 0x261d24, D: 0x0c090b, T: 0xd8a830, glow: 0xff4a28, am: .95, crest: 1, bulk: 1, horns: 1 },
+  vharek: { skin: 0x6e7c75, A: 0x3d3639, D: 0x131012, T: 0x9a2018, glow: 0xff2a1a, am: .85, crest: 1 },
+  brute: { skin: 0x7c7067, A: 0x4c3c36, D: 0x161111, T: 0x741410, glow: 0xff3418, am: .85, crest: 1, bulk: 1 },
+  warden: { skin: 0x66707f, A: 0x302b32, D: 0x100e12, T: 0xc79a2a, glow: 0xff3a22, am: .9, crest: 1 },
+  archon: { skin: 0x6f6275, A: 0x261d24, D: 0x0c090b, T: 0xd8a830, glow: 0xff4a28, am: .95, crest: 1, bulk: 1, horns: 1 },
 };
 SKINS.sniper={...SKINS.vharek,A:0x3c3d4a,T:0x696270,glow:0xff1818,cloak:0x2b2d36,hood:1,lean:1};
 SKINS.saboteur={...SKINS.vharek,A:0x252f30,T:0x32625c,glow:0xb5ff7d,cloak:0x1d2a28,hood:1,lean:1};
@@ -189,7 +189,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
   // ---- Vharek (living aliens): grey skin, elongated crested skull, slanted red eyes, tusked mandibles; dark iron armour over the body
   function skinGeo(name) {
     if (cache[name]) return cache[name];
-    const s = SKINS[name], k = s.bulk ? 1.2 : s.lean ? .88 : 1, A = [s.A, .42, s.am], D = [s.D, .86, 0], Tm = [s.T, .45, .35], Sk = [s.skin, .55, 0], Sd = [mix(s.skin, 0, .4), .6, 0];
+    const s = SKINS[name], k = s.bulk ? 1.2 : s.lean ? .88 : 1, A = [s.A, .6, s.am * .55], D = [s.D, .86, 0], Tm = [s.T, .55, .3], Sk = [mix(s.skin, 0x0c0808, .32), .9, 0], Sd = [mix(s.skin, 0x1a0f12, .6), .92, 0], Cl = [mix(s.A, s.T, .08), .95, 0];
     const sx = .27 * k, gx = .13;
     const upper = merge([
       [Sp(.15), T(0, .02, 0, 0, 0, 0, 1.15 * k, .75, .9), ...D], [Cy(.15, .15, .07, 16), T(0, .1, 0, 0, 0, 0, 1.1 * k, 1, .85), ...GUN], [Cap(.125, .1, 12), T(0, .2, 0, 0, 0, 0, 1.1 * k, 1, .85), ...D],
@@ -197,21 +197,24 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
       [RB(.27 * k, .17, .07, .03), T(0, .47, -.165), ...Tm], [RB(.09, .04, .02, .008), T(-.06 * k, .5, -.203), ...Tm], [new THREE.TorusGeometry(.085, .03, 8, 14), T(0, .64, 0, Z), ...Sd],
       [RB(.28, .36, .13, .045), T(0, .44, .2), ...GUN], [Cap(.045, .2), T(.08, .46, .275), ...A], [Cap(.045, .2), T(-.08, .46, .275), ...A],
       [Sp(.13), T(sx + .01, .6, 0, 0, 0, -.4, 1.3 * k, .68, 1.35), ...Tm], [Sp(.13), T(-sx - .01, .6, 0, 0, 0, .4, 1.3 * k, .68, 1.35), ...Tm], [RB(.1, .17, .13, .03), T(.17 * k, .0, 0), ...A], [RB(.1, .17, .13, .03), T(-.17 * k, .0, 0), ...A],
-      [...seg(sx, .56, 0, sx, .33, -.06, .066), ...Sd], [...seg(sx, .33, -.06, gx + .02, .3, -.33, .06), ...A], [Sp(.056), T(gx + .02, .3, -.34), ...Sk], ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.009, .05, 5), T(gx + .02 + i * .025, .3, -.4, -Z), 0x1a1214, .4, .3]),
-      [...seg(-sx, .56, 0, -sx + .02, .34, -.2, .066), ...Sd], [...seg(-sx + .02, .34, -.2, gx - .03, .3, -.7, .06), ...A], [Sp(.056), T(gx - .03, .31, -.71), ...Sk], ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.009, .05, 5), T(gx - .03 + i * .025, .31, -.77, -Z), 0x1a1214, .4, .3]),
+      [...seg(sx, .56, 0, sx, .33, -.06, .066), ...Sd], [...seg(sx, .33, -.06, gx + .02, .3, -.33, .052), ...Sk], [...seg(sx, .33, -.06, sx - .05, .31, -.2, .066), ...A], [Sp(.056), T(gx + .02, .3, -.34), ...Sk], ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.009, .05, 5), T(gx + .02 + i * .025, .3, -.4, -Z), 0x1a1214, .4, .3]),
+      [...seg(-sx, .56, 0, -sx + .02, .34, -.2, .066), ...Sd], [...seg(-sx + .02, .34, -.2, gx - .03, .3, -.7, .052), ...Sk], [...seg(-sx + .02, .34, -.2, -sx - .02, .32, -.42, .066), ...A], [Sp(.056), T(gx - .03, .31, -.71), ...Sk], ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.009, .05, 5), T(gx - .03 + i * .025, .31, -.77, -Z), 0x1a1214, .4, .3]),
+      [...seg(0, .6, .03, 0, .73, -.06, .062), ...Sk], [Sp(.1, 12, 8), T(0, .64, .05, 0, 0, 0, 1.5, .75, 1), ...Sd], ...[.64, .68, .72].map(y => [new THREE.TorusGeometry(.06, .01, 5, 12), T(0, y, y * .0 - (y - .6) * .6 + .03, Z + .5, 0, 0), ...Sd]),
       ...rifleParts(gx, Tm)]);
     // head, local to the neck pivot: skull sweeps back, face is narrow and noseless, mandible tusks flank a wide dark mouth
     const eyeP = [1, -1].map(x => [Sp(.02, 8, 6), T(x * .052, .128, -.112, 0, 0, x * .4, 2.1, .75, .9)]);
-    const head = merge([[Cy(.05, .062, .12, 10), T(0, -.01, .015), ...Sd], [Sp(.1, 20, 14), T(0, .14, .05, 0, 0, 0, .92, 1.08, 1.7), ...Sk], [Sp(.07, 14, 10), T(0, .085, -.07, 0, 0, 0, .88, 1.05, 1.05), ...Sk], [Sp(.045, 12, 8), T(0, .03, -.07, 0, 0, 0, .9, .9, 1.15), ...Sk],
+    const head = merge([[Cy(.052, .068, .14, 10), T(0, -.02, .02, .2), ...Sk], [Sp(.1, 20, 14), T(0, .14, .05, 0, 0, 0, .92, 1.08, 1.7), ...Sk], [Sp(.07, 14, 10), T(0, .085, -.07, 0, 0, 0, .88, 1.05, 1.05), ...Sk], [Sp(.045, 12, 8), T(0, .03, -.07, 0, 0, 0, .9, .9, 1.15), ...Sk],
       [RB(.17, .03, .07, .012), T(0, .158, -.1, .15), ...Sd], ...[1, -1].map(x => [Sp(.03, 8, 6), T(x * .05, .128, -.1, 0, 0, x * .4, 1.5, .7, .8), ...Sd]),
       ...[1, -1].map(x => [B(.006, .016, .01), T(x * .011, .078, -.138), 0x1a1214, .5, 0]), [B(.075, .009, .02), T(0, .04, -.112), 0x1a0e10, .5, 0],
       ...[1, -1].flatMap(x => [[new THREE.ConeGeometry(.007, .045, 5), T(x * .036, .052, -.122), 0xcfc8b0, .4, 0], [...seg(x * .055, .06, -.085, x * .07, -.005, -.115, .011), ...Sd], [new THREE.ConeGeometry(.016, .075, 5), T(x * .105, .15, .07, 0, 0, -x * (Z - .35)), ...Sd]]),
       [new THREE.SphereGeometry(.105, 16, 10, Math.PI / 2 - 1.3, 2.6, .3, 1.7), T(0, .14, .05, 0, 0, 0, .92 * 1.06, 1.08 * 1.06, 1.7 * 1.04), ...A],
-      ...(s.crest ? [[RB(.022, .05, .34, .01), T(0, .252, .09, .3), ...Sd], [B(.01, .008, .26), T(0, .283, .09, .3), ...Tm]] : []),
+      ...(s.crest ? [[RB(.022, .05, .34, .01), T(0, .252, .09, .3), ...Sd], [B(.01, .008, .26), T(0, .283, .09, .3), ...Tm], ...[0, 1, 2, 3].map(i => [new THREE.ConeGeometry(.012, .05, 5), T(0, .27 - i * .012, .0 + i * .085, -.3 + i * .15), ...Sd])] : []),
       ...(s.horns ? [[new THREE.ConeGeometry(.04, .3, 8), T(.13, .3, 0, 0, 0, -.5), ...Tm], [new THREE.ConeGeometry(.04, .3, 8), T(-.13, .3, 0, 0, 0, .5), ...Tm]] : [])]);
     const visor = merge(eyeP);
-    const thigh = merge([[Cap(.097 * k, .24, 12), T(0, -.21, 0), ...D], [RB(.175 * k, .27, .12, .04), T(0, -.2, -.06), ...A], [RB(.06, .14, .1, .02), T(.085 * k, -.16, 0), ...GUN]]);
-    const shin = merge([[Sp(.072), T(0, 0, -.02), ...Tm], [Cap(.08 * k, .25, 12), T(0, -.22, 0), ...A], [RB(.13 * k, .25, .08, .025), T(0, -.2, -.055), ...A], [RB(.135 * k, .11, .3, .04), T(0, -.455, -.05), ...GLV], [RB(.14 * k, .03, .31, .01), T(0, -.5, -.05), 0x0a0a0c, .9, 0]]);
+    // digitigrade legs: thigh slopes forward to the knee, calf swings back to a thin ankle, a toed foot points forward. Cloth thigh wraps, skin lower leg, flat armour plates (no ball joints)
+    const thigh = merge([[...seg(0, -.02, .09, 0, -.43, 0, .105 * k), ...Cl], [...seg(0, -.02, .09, 0, -.2, .05, .115 * k), ...Cl], [RB(.15 * k, .22, .05, .02), T(0, -.2, -.075 * k, .3), ...A], [RB(.17 * k, .05, .13, .02), T(0, -.43, -.03), ...A], [Cy(.113 * k, .113 * k, .035, 10), T(0, -.12, .06, .5), ...Tm]]);
+    const shin = merge([[...seg(0, -.02, .02, 0, -.2, .1, .078 * k), ...Cl], [...seg(0, -.2, .1, 0, -.36, .1, .042), ...Sd], [...seg(0, -.36, .1, 0, -.47, -.04, .045), ...Sd], [RB(.14 * k, .03, .2, .02), T(0, -.49, -.1), 0x1a1214, .8, 0], [RB(.09 * k, .2, .045, .015), T(0, -.2, -.065, -.15), ...A],
+      ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.012, .06, 5), T(i * .04, -.49, -.2, -Z), 0x1a1214, .4, .3])]);
     const glow = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: .08, metalness: .6, emissive: s.glow, emissiveIntensity: 2.6 });
     const cloak = s.cloak ? merge([[cloakGeo(.66, -.62, .2 * k, .43 * k, 2.1, 5, .08), null, s.cloak, .95, 0]]) : null;
     const hood = s.hood ? merge([[new THREE.SphereGeometry(.152, 14, 10, -.55, Math.PI + 1.1, 0, 1.95), T(0, .135, .045, 0, 0, 0, 1.02, 1.16, 1.66), s.cloak, .95, 0], [new THREE.ConeGeometry(.1, .24, 8), T(0, .2, .27, 1.1), s.cloak, .95, 0]]) : null;
@@ -222,7 +225,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
     const s = SKINS[name]; let sg;
     if (s.human) { const h = hashS(who || '#' + seedN++); sg = humanGeo(name, s, s.sk ?? h % 5, s.hr ?? (h >> 4) % 5); } else sg = s.frame ? frameGeo(s) : skinGeo(name);
     const g = new THREE.Group(), upper = new THREE.Group(), head = new THREE.Group();
-    upper.position.y = .95; upper.add(mk(sg.upper, bm)); head.position.y = .7; head.add(mk(sg.head, bm)); if (sg.visor) head.add(mk(sg.visor, sg.glow)); upper.add(head); head.scale.setScalar(s.human ? 1.1 : s.frame ? 1 : 1.22);
+    upper.position.y = .95; upper.add(mk(sg.upper, bm)); head.position.y = .7; head.add(mk(sg.head, bm)); if (sg.visor) head.add(mk(sg.visor, sg.glow)); upper.add(head); head.scale.setScalar(s.human ? 1.1 : s.frame ? 1 : 1.22); if (!s.human && !s.frame) head.position.set(0, .68, -.07); // aliens: head juts forward from a hunched back
     if (sg.cloak) { const c = mk(sg.cloak, cm); c.castShadow = false; upper.add(c); } if (sg.hood) { const h = mk(sg.hood, cm); h.castShadow = false; head.add(h); } if (sg.plates) upper.add(mk(sg.plates));
     const leg = s => { const t = mk(sg.thigh, bm), sh = mk(sg.shin, bm); t.position.set(s * .115 * sg.k, .95, 0); sh.position.y = -.43; t.add(sh); return [t, sh]; };
     const [legL, shinL] = leg(-1), [legR, shinR] = leg(1);
@@ -339,7 +342,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
     return g;
   }
   function actor(kind, team, scale, name) {
-    let m = humans && humans.actor(kind, team, scale, name); if (m) return m;
+    let m = humans && humans.actor(kind, team, scale, name); if (m) { if (team === 0 && name) { m.tag = tag(name); m.tag.position.y = 2.3 / scale; m.group.add(m.tag); } return m; }
     if (kind === 'walker') m = walker(); else if (kind === 'limpet') m = limpet();
     else if (kind === 'mite') { m = mite(); m.group.scale.setScalar(scale ? scale * .9 : .55); }
     else if (kind === 'drone') m = drone();
