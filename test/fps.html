@@ -21,7 +21,7 @@ if(q.has('manual')){ // no autoplay: exercise briefing card, input handlers, pau
   root.querySelector('[data-a=quit]').click(); console.log('RESULT manual',JSON.stringify(await pr),'rootChildren',root.childNodes.length); console.log('ALLDONE');
 } else if(q.has('shot')){ // just run so a screenshot shows live gameplay
   const o=q.has('map')?{mode:'skirmish',map:q.get('map'),allies:4,enemies:6,difficulty:1,scoreLimit:q.get('sl')==='inf'?Infinity:999}:{mode:'campaign',level:+(q.get('level')||0)};
-  const pose=q.get('pose'); start(root,{...o,autoplay:true,god:true,timeScale:ts,quality,idle:q.has('idle'),pose:pose?pose.split(',').map(Number):null,weapon:q.get('w')});
+  const pose=q.get('pose'); start(root,{...o,autoplay:true,god:true,timeScale:ts,quality,idle:q.has('idle'),pose:pose?pose.split(',').map(Number):null,weapon:q.get('w'),noAuto:q.has('noauto')});
 } else {
   const levels=(q.get('levels')||'0').split(',').filter(s=>s!=='').map(Number);
   for(const l of levels){ const r=await start(root,{mode:'campaign',level:l,variant:q.get('variant')||undefined,autoplay:true,god,timeScale:ts,quality}); console.log('RESULT campaign',l,JSON.stringify(r),'rootChildren',root.childNodes.length,'lock',!!document.pointerLockElement); }
