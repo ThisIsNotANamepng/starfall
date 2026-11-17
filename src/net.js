@@ -16,7 +16,9 @@
 //   peer.onclose = () => {}       fires once when the link dies (channel closed, ICE failed, or peer.close()).
 //   peer.close()                  hang up (the other side gets onclose).
 //   peer.rtt                      round-trip ms from a built-in ping every 2 s (null until the first pong).
-// net.peer = the currently connected Peer or null (cleared on close) so any mode can find it. net.peer is the most recently connected one.
+// net.peers = every connected Peer (a host collects one per friend, up to 7; a joiner holds just its host). net.peer = the most recently connected
+// one still open, or null. Closing a peer removes only that one. peer.id / peer.name: a host-side peer gets "Friend <id>", replaced by the callsign the
+// joiner gave joinPeer(code, callsign) (sent as a reserved `_who` message, sanitized, max 16 chars).
 // Handles from hostPeer()/joinPeer() also have cancel() to abandon an unfinished handshake.
 // Codes: "SF1O." (offer) / "SF1A." (answer) + base64url(deflate-raw(trimmed SDP)). Non-trickle ICE: gathering is awaited (max 3 s).
 // pair(latencyMs, dropFast) -> [host, join]: two in-memory peers with the same API for one-page tests (JSON round trip, delayed delivery, `fast` may drop).
@@ -24,7 +26,9 @@
 const ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
 const GATHER_MS = 3000, CONNECT_MS = 30000, ANSWER_MS = 120000, PING_MS = 2000;
 
-export const net = { peer: null, iceServers: ICE }; // iceServers: override before hostPeer/joinPeer (tests use [] to stay off the network)
+let ids = 0;
+const cleanName = n => String(n ?? '').replace(/[^\w .'-]/g, '').slice(0, 16).trim();
+export const net = { peer: null, peers: [], iceServers: ICE }; // iceServers: override before hostPeer/joinPeer (tests use [] to stay off the network)
 
 // ---- codec ----
 // Lines the receiving side can live without (tcp candidates, hints, size limits); everything else the handshake needs stays.
@@ -70,7 +74,7 @@ function open() {
   const handlers = {};
   let closed = false, ping = 0;
   const peer = {
-    rtt: null, onclose: null, role: null,
+    rtt: null, onclose: null, role: null, id: 0, name: '', callsign: '',
     send(msg, fast = false) {
       const ch = fast ? fc : rc;
       if (ch.readyState !== 'open') return false;
@@ -79,11 +83,12 @@ function open() {
     },
     on(type, fn) { (handlers[type] ||= []).push(fn) },
     off(type, fn) { handlers[type] = (handlers[type] || []).filter(f => f !== fn) },
-    close() { if (closed) return; closed = true; clearInterval(ping); try { pc.close() } catch {} if (net.peer === peer) net.peer = null; peer.onclose?.() },
+    close() { if (closed) return; closed = true; clearInterval(ping); try { pc.close() } catch {} const i = net.peers.indexOf(peer); if (i >= 0) net.peers.splice(i, 1); if (net.peer === peer) net.peer = net.peers[net.peers.length - 1] ?? null; peer.onclose?.() },
   };
   const got = ev => {
     let m; try { m = JSON.parse(ev.data) } catch { return }
     if (m?.t === '_ping') return peer.send({ t: '_pong', ts: m.ts });
+    if (m?.t === '_who') return void (peer.name = cleanName(m.name) || peer.name);
     if (m?.t === '_pong') return void (peer.rtt = Math.round(performance.now() - m.ts));
     for (const fn of handlers[m?.t] || []) try { fn(m, peer) } catch (e) { console.error('[net]', e) }
   };
@@ -91,11 +96,11 @@ function open() {
   rc.onclose = fc.onclose = () => peer.close();
   pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) peer.close() };
   const ready = new Promise((res, rej) => { // resolves when both channels are open
-    let n = 0; const up = () => { if (++n < 2) return; net.peer = peer; ping = setInterval(() => peer.send({ t: '_ping', ts: performance.now() }), PING_MS); peer.send({ t: '_ping', ts: performance.now() }); res(peer) };
+    let n = 0; const up = () => { if (++n < 2) return; peer.id = ++ids; peer.name = 'Friend ' + peer.id; net.peers.push(peer); net.peer = peer; if (peer.callsign) peer.send({ t: '_who', name: peer.callsign }); ping = setInterval(() => peer.send({ t: '_ping', ts: performance.now() }), PING_MS); peer.send({ t: '_ping', ts: performance.now() }); res(peer) };
     rc.onopen = fc.onopen = up;
     pc.addEventListener('connectionstatechange', () => pc.connectionState === 'failed' && rej(new Error('Connection failed: no route between the two computers (strict NAT or firewall).')));
   });
-  return { pc, peer, ready, cancel: () => { if (net.peer !== peer) peer.close() } };
+  return { pc, peer, ready, cancel: () => { if (!net.peers.includes(peer)) peer.close() } };
 }
 
 const connecting = (c, ms) => { const [t, stop] = timeout(ms, 'Timed out: the connection was not established. Check both codes and try again.'); return Promise.race([c.ready, t]).catch(e => { c.peer.close(); throw e }).finally(stop) };
@@ -115,9 +120,9 @@ export async function hostPeer() {
   } catch (e) { c.peer.close(); throw e }
 }
 
-export async function joinPeer(offerCode) {
+export async function joinPeer(offerCode, callsign = '') {
   const sdp = await decodeCode('O', offerCode);
-  const c = open(); c.peer.role = 'join';
+  const c = open(); c.peer.role = 'join'; c.peer.callsign = cleanName(callsign);
   try {
     try { await c.pc.setRemoteDescription({ type: 'offer', sdp }) } catch { throw new Error('That host code could not be read. Ask for a new one.') }
     await c.pc.setLocalDescription(await c.pc.createAnswer()); await gathered(c.pc);
@@ -128,7 +133,7 @@ export async function joinPeer(offerCode) {
 export function pair(latency = 0, drop = 0) {
   const mk = role => {
     const hs = {}, p = {
-      rtt: latency * 2, onclose: null, role, other: null, closed: false,
+      rtt: latency * 2, onclose: null, role, other: null, closed: false, id: ++ids, name: 'Friend ' + ids,
       send(msg, fast = false) {
         if (p.closed || p.other.closed) return false;
         if (fast && Math.random() < drop) return true;

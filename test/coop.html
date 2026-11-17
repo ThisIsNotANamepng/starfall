@@ -1,63 +1,90 @@
 <!doctype html><meta charset="utf-8"><title>coop test</title>
 <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
-<style>html,body{margin:0;height:100%;background:#000}#h,#j{position:absolute;top:0;width:50%;height:100%;overflow:hidden}#h{left:0}#j{left:50%}</style>
-<div id="h"></div><div id="j"></div>
+<style>html,body{margin:0;height:100%;background:#000}#g{display:grid;width:100%;height:100%;gap:2px}#g>div{position:relative;overflow:hidden;min-width:0;min-height:0}</style>
+<div id="g"></div>
 <script type="module">
-// Two-player FPS co-op in ONE page: host and joiner are two fps start() calls joined by net.pair(). Prints COOP lines and COOP PASS / COOP FAIL <why>.
-// ?team=0|1 (joiner side) &level=N | &sk=1&map=deck &end=hostleft|won|joinerleft &lat=50 &drop=0 &ts=1 &run=12 (seconds of play)
+// FPS co-op in ONE page: the host and N joiners are N+1 fps start() calls joined by net.pair(); tiled viewports (host = first tile). Prints COOP lines and COOP PASS / COOP FAIL <why>.
+// ?friends=N (default 1, up to 7) &teams=0,0,1 (side per friend; default = &team repeated) &team=0|1 &level=N | &sk=1&map=deck &end=hostleft|won|joinerleft &lat=50 &drop=0 &ts=1 &run=12 (seconds of play)
+// With 2+ friends the LAST friend leaves half way through (unless &noleave): the others and the host must carry on unaffected. end=joinerleft = friend 0 leaves, then the host finishes.
 import { pair } from '../src/net.js';
-const q = new URLSearchParams(location.search), num = (k, d) => +(q.get(k) ?? d), team = num('team', 0), end = q.get('end') || 'hostleft', run = num('run', 12), sleep = ms => new Promise(r => setTimeout(r, ms));
+const q = new URLSearchParams(location.search), num = (k, d) => +(q.get(k) ?? d), N = Math.min(7, Math.max(1, num('friends', 1))), end = q.get('end') || 'hostleft', run = num('run', 12), sleep = ms => new Promise(r => setTimeout(r, ms));
+const teams = Array.from({ length: N }, (_, i) => +(q.get('teams')?.split(',')[i] ?? q.get('team') ?? 0));
 addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno)); addEventListener('unhandledrejection', e => console.log('REJECT', e.reason?.stack || e.reason));
 const out = (...a) => console.log('COOP', ...a), fail = why => { out('FAIL ' + why); throw new Error(why) };
 const { start } = await import('../src/fps.js');
-const hroot = document.getElementById('h'), jroot = document.getElementById('j'), [A, B] = pair(num('lat', 50), num('drop', 0));
-let H, J, snaps = 0, snapBytes = 0, evKinds = {}, hm = 0, t0 = 0;
-B.on('snap', m => { snaps++; snapBytes += JSON.stringify(m).length; for (const e of m.ev) { evKinds[e[0]] = (evKinds[e[0]] || 0) + 1; if (e[0] === 'hm') hm++; } });
-const mission = new Promise(res => B.on('mission', res));
-const o = q.has('sk') ? { mode: 'skirmish', map: q.get('map') || 'deck', allies: 3, enemies: 5, difficulty: 1, scoreLimit: 999 } : { mode: 'campaign', level: num('level', 0) };
-const hp = start(hroot, { ...o, autoplay: true, god: true, quality: 'low', timerLoop: true, timeScale: num('ts', 1), peer: A, onReady: d => { H = d } });
+const g = document.getElementById('g'), cols = Math.ceil(Math.sqrt(N + 1)); g.style.gridTemplateColumns = `repeat(${cols},1fr)`; g.style.gridTemplateRows = `repeat(${Math.ceil((N + 1) / cols)},1fr)`;
+const tile = () => g.appendChild(document.createElement('div'));
+const hroot = tile(), prs = Array.from({ length: N }, () => pair(num('lat', 50), num('drop', 0))), A = prs.map(p => p[0]);
+const F = Array.from({ length: N }, (_, i) => ({ i, B: prs[i][1], root: tile(), team: teams[i], snaps: 0, bytes: 0, hm: 0, left: false })); // F[i]: friend i's client
+let H, t0 = 0; const evKinds = {};
+for (const f of F) f.B.on('snap', m => { f.snaps++; f.bytes += JSON.stringify(m).length; f.lastA = m.a.length; for (const e of m.ev) { if (f.i === 0) evKinds[e[0]] = (evKinds[e[0]] || 0) + 1; if (e[0] === 'hm' && f.R && e[3] === f.R.id) f.hm++ } });
+const mission = new Promise(res => F[0].B.on('mission', res));
+const o = q.has('sk') ? { mode: 'skirmish', map: q.get('map') || 'deck', allies: +(q.get('allies') ?? 3), enemies: +(q.get('enemies') ?? 5), difficulty: 1, scoreLimit: 999 } : { mode: 'campaign', level: num('level', 0) };
+const hp = start(hroot, { ...o, autoplay: true, god: true, quality: 'low', timerLoop: true, timeScale: num('ts', 1), peers: A, onReady: d => { H = d } });
 const m = await mission; out('mission msg', JSON.stringify(m.o), m.name);
-const jp = start(jroot, { ...m.o, client: true, team, peer: B, quality: 'low', timerLoop: true, noLock: true, name: 'Pat', onReady: d => { J = d } });
-await sleep(500); if (!J) fail('joiner did not start');
-if (J.L.t.join() !== H.L.t.join() || J.L.w !== H.L.w) fail('levels differ'); out('level match', J.L.w + 'x' + J.L.h);
-jroot.querySelector('.ov').click(); t0 = performance.now(); // JOIN
-let w = 0; while (!H.actors.some(a => a.remote) && w++ < 40) await sleep(100);
-const R = H.actors.find(a => a.remote); if (!R) fail('host never spawned the remote actor'); out('joined team', R.team, 'name', R.name, 'kind', R.kind);
-// scripted joiner: face the nearest foe (team 1 joiner: the nearest UEN actor), walk toward it, hold fire when close
+for (const f of F) f.p = start(f.root, { ...m.o, client: true, team: f.team, peer: f.B, quality: 'low', timerLoop: true, noLock: true, name: 'Pat' + f.i, onReady: d => { f.J = d } });
+await sleep(500 + 150 * N); if (F.some(f => !f.J)) fail('a joiner did not start');
+for (const f of F) if (f.J.L.t.join() !== H.L.t.join() || f.J.L.w !== H.L.w) fail('levels differ'); out('level match', H.L.w + 'x' + H.L.h, 'friends', N, 'teams', teams.join());
+const nBots0 = H.actors.filter(a => !a.isPlayer && !a.remote).length;
+for (const f of F) f.root.querySelector('.ov').click(); t0 = performance.now(); // everyone JOINs
+let w = 0; while (H.actors.filter(a => a.remote).length < N && w++ < 60) await sleep(100);
+for (const f of F) { f.R = H.actors.find(a => a.remote && a.peer === A[f.i]); if (!f.R) fail('host never spawned the remote actor of friend ' + f.i); f.start = f.R.pos.clone(); f.dist = 0; f.last = f.R.pos.clone(); f.minHp = 1e9; }
+out('joined:', F.map(f => `${f.R.name}/team${f.R.team}/${f.R.kind}`).join(' '), 'HUD', hroot.querySelector('.coop').textContent);
+if (!q.has('sk')) { /* campaign: nothing to count */ } else { const bots = H.actors.filter(a => !a.isPlayer && !a.remote), b0 = bots.filter(a => a.team === 0).length, b1 = bots.filter(a => a.team === 1).length;
+  out(`skirmish slots: targets ${o.allies}+host / ${o.enemies}; friends ${teams.filter(t => !t).length} UEN ${teams.filter(t => t).length} Vharek; CPU now ${b0} UEN ${b1} Vharek (was ${nBots0})`);
+  if (b0 !== Math.max(0, o.allies - teams.filter(t => !t).length) || b1 !== Math.max(0, o.enemies - teams.filter(t => t).length)) fail('CPU slots not reduced by friends'); }
+// scripted joiners: face the nearest foe, walk toward it, hold fire when close
 const d2 = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
-const bot = setInterval(() => { const P = J.P; if (!P.alive) { J.keys.KeyW = false; return } const foes = J.actors.filter(a => a !== P && a.alive && a.team !== P.team && !a.static && a.kind !== 'limpet').sort((a, b) => d2(a, P) - d2(b, P)), t = foes[0]; if (!t) return;
+const drive = f => setInterval(() => { const J = f.J, P = J.P; if (!P.alive) { J.keys.KeyW = false; return } const foes = J.actors.filter(a => a !== P && a.alive && a.team !== P.team && !a.static && a.kind !== 'limpet').sort((a, b) => d2(a, P) - d2(b, P)), t = foes[0]; if (!t) return;
   const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z, d = Math.hypot(dx, dz); P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(t.pos.y + t.aimY - P.pos.y - P.eye, d); if (d > 14) { P.pos.x += dx / d * 5; P.pos.z += dz / d * 5 } /* test shortcut: hop (<8 m per input message) instead of path-finding */ J.keys.KeyW = d > 7; J.setMouse(d < 35); }, 100);
-let minHp = 1e9, respawns = 0, wasDead = false; // respawns counted by the 100 ms watcher below
-const watch = setInterval(() => { const r = H.actors.find(a => a.remote); if (!r) return; minHp = Math.min(minHp, r.hp + r.shield); if (!r.alive) wasDead = true; else if (wasDead) { wasDead = false; respawns++ } }, 100);
-await sleep(run * 1000); clearInterval(bot); J.keys.KeyW = false; J.setMouse(false); // stand still so positions can be compared
-for (let i = 0; i < 100 && !(R.alive && J.P.alive); i++) await sleep(100); // a death near the end: let the respawn (4 s) and its `tp` land before comparing positions
-await sleep(300);
-const sec = (performance.now() - t0) / 1000, rate = snaps / sec;
-const hostN = H.actors.length, cliN = J.actors.length, hostFoes = H.actors.filter(a => a.team === 1 && a.alive && !a.remote).length, cliFoes = J.actors.filter(a => a.team === 1 && a.alive && a !== J.P).length;
-out(`snapshots ${snaps} in ${sec.toFixed(1)}s = ${rate.toFixed(1)}/s, avg ${(snapBytes / Math.max(1, snaps)) | 0} bytes, events`, JSON.stringify(evKinds));
-out(`actors host ${hostN} joiner ${cliN}; joiner P ${J.P.pos.x.toFixed(1)},${J.P.pos.z.toFixed(1)} host remote ${R.pos.x.toFixed(1)},${R.pos.z.toFixed(1)}`);
-out(`remote: hp+shield min ${minHp | 0} deaths ${R.deaths} respawns ${respawns} kills ${R.kills} shots ${R.shotN} hitmarker-events ${hm}; joiner hp ${J.P.hp | 0} alive ${J.P.alive}`);
-const posErr = Math.hypot(J.P.pos.x - R.pos.x, J.P.pos.z - R.pos.z);
-const hostMirror = J.actors.find(a => a !== J.P && a.name === H.P.name), mirErr = hostMirror ? d2(hostMirror, H.P) : 99; // the joiner sees the host's player model where the host is
-out(`host player mirrored at ${mirErr.toFixed(2)} m error; remote vs joiner ${posErr.toFixed(2)} m; objective "${jroot.querySelector('.obj p').textContent.slice(0, 60)}"; joiner label "${jroot.querySelector('.coop').textContent}"; host label "${hroot.querySelector('.coop').textContent}"`);
+for (const f of F) f.bot = drive(f);
+const stop = f => { clearInterval(f.bot); f.J.keys.KeyW = false; f.J.setMouse(false) };
+const watch = setInterval(() => { for (const f of F) { const r = f.R; if (f.left) continue; f.dist += Math.hypot(r.pos.x - f.last.x, r.pos.z - f.last.z); f.last.copy(r.pos); f.minHp = Math.min(f.minHp, r.hp + r.shield); } }, 100);
+const leave = async f => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); await sleep(300); f.root.querySelector('[data-a=quit]')?.click(); const r = await f.p; f.left = true; stop(f); return r };
 const probs = [];
-if (rate < 10 || rate > 25) probs.push('snapshot rate ' + rate.toFixed(1)); if (cliN !== hostN) probs.push(`actor count host ${hostN} vs joiner ${cliN}`);
-if (Math.abs(hostFoes - cliFoes) > 2) probs.push(`foes host ${hostFoes} joiner ${cliFoes}`); if (posErr > 1.5) probs.push('remote pos error ' + posErr.toFixed(2));
-if (mirErr > 1.5) probs.push('host player mirror error ' + mirErr.toFixed(2)); if (!R.shotN) probs.push('remote never fired');
-if (team === 1 && minHp >= 200 && !R.deaths) probs.push('team-1 remote never took damage'); if (team === 0 && !hm) probs.push('remote dealt no damage (no hit markers)');
-clearInterval(bot); J.keys.KeyW = false; J.setMouse(false);
+let leaver = null;
+if (N >= 2 && !q.has('noleave') && end !== 'joinerleft') { // one friend drops out mid-mission
+  await sleep(run * 500); leaver = F[N - 1]; const before = H.actors.length, snapsBefore = F.map(f => f.snaps);
+  const r = await leave(leaver); await sleep(800); out(`friend ${leaver.i} left: result`, JSON.stringify(r), 'root children', leaver.root.childNodes.length, 'host remotes now', H.actors.filter(a => a.remote).length, 'host actors', before, '->', H.actors.length, 'HUD', hroot.querySelector('.coop').textContent);
+  if (H.actors.some(a => a.remote && a.peer === A[leaver.i])) probs.push('leaver still on host'); if (H.actors.filter(a => a.remote).length !== N - 1) probs.push('host remote count after leave');
+  if (leaver.root.childNodes.length) probs.push('leaver root not empty'); if (leaver.p && !r) probs.push('leaver result');
+  await sleep(1500); for (const f of F) if (!f.left && f.snaps <= snapsBefore[f.i] + 5) probs.push(`friend ${f.i} stopped receiving snapshots after the leave`);
+  await sleep(run * 500 - 2300 > 0 ? run * 500 - 2300 : 0);
+} else await sleep(run * 1000);
+const live = F.filter(f => !f.left); for (const f of live) stop(f); // stand still so positions can be compared
+for (let i = 0; i < 100 && !live.every(f => f.R.alive && f.J.P.alive); i++) await sleep(100); // a death near the end: let the respawn (4 s) and its `tp` land
+await sleep(400);
+const sec = (performance.now() - t0) / 1000;
+out(`snapshots (friend 0) ${F[0].snaps} in ${sec.toFixed(1)}s = ${(F[0].snaps / sec).toFixed(1)}/s, avg ${(F[0].bytes / Math.max(1, F[0].snaps)) | 0} bytes, ${F[0].lastA} actors in the last one, events`, JSON.stringify(evKinds));
+out(`host sends that per friend: ${N} x ${(F[0].bytes / Math.max(1, F[0].snaps)) | 0} B x ${(F[0].snaps / sec).toFixed(1)}/s = ${((F[0].bytes / Math.max(1, F[0].snaps)) * (F[0].snaps / sec) * N / 1024).toFixed(0)} KB/s upload (peak ~${((F.reduce((s, f) => s + f.lastA, 0)) | 0)} actor rows total)`);
+const hostN = H.actors.length, hostFoes = H.actors.filter(a => a.team === 1 && a.alive && !a.remote).length;
+for (const f of live) {
+  const J = f.J, R = f.R, cliN = J.actors.length, cliFoes = J.actors.filter(a => a.team === 1 && a.alive && a !== J.P && !a.remote).length, rate = f.snaps / sec;
+  const posErr = Math.hypot(J.P.pos.x - R.pos.x, J.P.pos.z - R.pos.z), hostMirror = J.actors.find(a => a !== J.P && a.name === H.P.name), mirErr = hostMirror ? d2(hostMirror, H.P) : 99;
+  const others = F.filter(k => k !== f && !k.left).map(k => J.actors.find(a => a !== J.P && a.name === k.R.name)), otherErr = others.map((a, i) => a ? 0 : 1).reduce((s, v) => s + v, 0);
+  out(`friend ${f.i} (${R.name}, team ${R.team}): moved ${f.dist.toFixed(0)} m, shots ${R.shotN}, kills ${R.kills}, deaths ${R.deaths}, hp+shield min ${f.minHp | 0}, hitmarkers ${f.hm}, rate ${rate.toFixed(1)}/s; actors host ${hostN} client ${cliN}; pos err ${posErr.toFixed(2)} m, host mirror err ${mirErr.toFixed(2)} m, other friends missing ${otherErr}; label "${f.root.querySelector('.coop').textContent}"`);
+  const pre = `friend ${f.i}: `;
+  if (rate < 10 || rate > 25) probs.push(pre + 'snapshot rate ' + rate.toFixed(1)); if (cliN !== hostN) probs.push(pre + `actor count host ${hostN} vs client ${cliN}`);
+  if (Math.abs(hostFoes - cliFoes) > 2) probs.push(pre + `foes host ${hostFoes} client ${cliFoes}`); if (posErr > 1.5) probs.push(pre + 'remote pos error ' + posErr.toFixed(2));
+  if (mirErr > 1.5) probs.push(pre + 'host player mirror error ' + mirErr.toFixed(2)); if (otherErr) probs.push(pre + 'other friends not mirrored'); if (!R.shotN) probs.push(pre + 'remote never fired'); if (f.dist < 3) probs.push(pre + 'remote barely moved');
+  if (f.team === 1 && f.minHp >= 200 && !R.deaths) probs.push(pre + 'team-1 remote never took damage'); if (f.team === 0 && !f.hm) probs.push(pre + 'remote dealt no damage (no hit markers)');
+}
+out('host HUD:', hroot.querySelector('.coop').textContent);
+clearInterval(watch);
+const clean = async (f, label) => { const r = await f.p; return r };
 if (end === 'joinerleft') {
-  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); await sleep(300); jroot.querySelector('[data-a=quit]')?.click(); const r = await jp; await sleep(500);
-  out('joiner left:', JSON.stringify(r), 'joiner root children', jroot.childNodes.length, 'host remote removed', !H.actors.some(a => a.remote), 'host state', H.state);
-  if (H.actors.some(a => a.remote)) probs.push('remote not removed'); if (jroot.childNodes.length) probs.push('joiner root not empty');
+  const f = F[0]; const r = await leave(f); await sleep(500);
+  out('joiner left:', JSON.stringify(r), 'joiner root children', f.root.childNodes.length, 'host remote removed', !H.actors.some(a => a.remote && a.peer === A[0]), 'host state', H.state);
+  if (H.actors.some(a => a.remote && a.peer === A[0])) probs.push('remote not removed'); if (f.root.childNodes.length) probs.push('joiner root not empty');
+  for (const k of F.slice(1)) { stop(k); k.J.quit(); } await Promise.all(F.slice(1).map(k => k.p));
   H.finish(true); await hp; out('host done, rootChildren', hroot.childNodes.length); if (hroot.childNodes.length) probs.push('host root not empty');
 } else {
   if (end === 'won') H.finish(true); else H.quit();
-  await sleep(1200); const ovTxt = jroot.querySelector('.ov')?.innerText.replace(/\s+/g, ' ').slice(0, 80); out('joiner overlay:', ovTxt, 'state', J.state);
-  if (end === 'hostleft' && !/Host left/i.test(ovTxt)) probs.push('no Host left overlay'); if (end === 'won' && !/COMPLETE|VICTORY|DEFEAT|FAILED/i.test(ovTxt)) probs.push('no end overlay');
-  jroot.querySelector('.ov').click(); const r = await jp; await hp; out(end === 'hostleft' ? 'host-left ok' : 'end ok', 'joiner result', JSON.stringify(r), 'rootChildren', jroot.childNodes.length, hroot.childNodes.length);
-  if (jroot.childNodes.length || hroot.childNodes.length) probs.push('roots not empty');
+  await sleep(1200);
+  for (const f of live) { const ovTxt = f.root.querySelector('.ov')?.innerText.replace(/\s+/g, ' ').slice(0, 80); out(`friend ${f.i} overlay:`, ovTxt, 'state', f.J.state);
+    if (end === 'hostleft' && !/Host left/i.test(ovTxt)) probs.push(`friend ${f.i}: no Host left overlay`); if (end === 'won' && !/COMPLETE|VICTORY|DEFEAT|FAILED/i.test(ovTxt)) probs.push(`friend ${f.i}: no end overlay`); f.root.querySelector('.ov').click(); }
+  const rs = await Promise.all(live.map(f => f.p)); await hp; out(end === 'hostleft' ? 'host-left ok' : 'end ok', 'joiner results', JSON.stringify(rs), 'rootChildren host', hroot.childNodes.length, 'joiners', F.map(f => f.root.childNodes.length).join());
+  if (hroot.childNodes.length || F.some(f => f.root.childNodes.length)) probs.push('roots not empty');
 }
-clearInterval(watch);
 console.log(probs.length ? 'COOP FAIL ' + probs.join('; ') : 'COOP PASS');
 </script>

@@ -14,6 +14,8 @@ const save = {
   set ending(v) { try { localStorage.sfcEnding = v } catch {} },
   get mp() { try { return localStorage.sfcMultiplayer === '1' } catch { return false } }, // multiplayer is opt-in (Settings)
   set mp(v) { try { localStorage.sfcMultiplayer = v ? '1' : '0' } catch {} },
+  get callsign() { try { return localStorage.sfcCallsign || '' } catch { return '' } }, // co-op name tag (a joiner types it; blank = the host's "Friend N")
+  set callsign(v) { try { localStorage.sfcCallsign = v } catch {} },
 };
 let keyFn = null; // the interlude's key handler; cleared whenever another screen is drawn
 addEventListener('keydown', e => keyFn?.(e));
@@ -117,7 +119,9 @@ function interlude(sc, end) {
   step();
 }
 
-// Co-op lobby (transport only, src/net.js): host/join by swapping two codes. Leaving the screen keeps the link; only Disconnect closes it.
+// Co-op lobby (transport only, src/net.js): host/join by swapping two codes. A host repeats that for each friend (up to MAX_FRIENDS) and sees them listed;
+// a joiner holds one link. Leaving the screen keeps the links; only Disconnect closes them.
+const MAX_FRIENDS = 7;
 let pendingLink = null;
 async function coop() {
   const { net, hostPeer, joinPeer } = await import('./net.js');
@@ -126,19 +130,30 @@ async function coop() {
     try { await navigator.clipboard.writeText(ta.value) } catch { ta.select(); document.execCommand('copy') }
     b.firstChild.textContent = 'COPIED'; setTimeout(() => { b.firstChild.textContent = 'COPY CODE' }, 1500);
   };
-  const status = (p, text) => { let l = p.querySelector('.st'); if (!l) p.append(l = h('<label class=st><span>STATUS</span><b></b></label>')); l.lastChild.textContent = text };
+  const status = (p, text) => { let l = p.querySelector('.st:not(.pl)'); if (!l) p.append(l = h('<label class=st><span>STATUS</span><b></b></label>')); l.lastChild.textContent = text };
   const box = (p, label, ro) => { p.append(h(`<label>${label}</label>`)); const t = h(`<textarea rows=4 spellcheck=false ${ro ? 'readonly' : ''}></textarea>`); p.append(t); return t };
   const connected = () => screen('CO-OP', p => {
+    if (net.peers.some(x => x.role === 'host')) { // host: every friend that is still connected, refreshed twice a second
+      status(p, 'HOSTING'); const list = h('<div></div>'), inv = btn(p, 'INVITE ANOTHER FRIEND', `Up to ${MAX_FRIENDS} friends (${MAX_FRIENDS + 1} players)`, host);
+      const draw = () => {
+        const ps = net.peers.filter(x => x.role === 'host'); if (!ps.length) { clearInterval(tick); return p.isConnected && coop() }
+        status(p, `HOSTING · ${ps.length + 1} PLAYERS`); inv.disabled = ps.length >= MAX_FRIENDS;
+        list.replaceChildren(...ps.map(x => { const r = h('<label class="st pl"><span></span><b></b></label>'); r.firstChild.textContent = x.name; r.lastChild.textContent = `PING ${x.rtt ?? '—'} ms`; return r }));
+      };
+      const tick = setInterval(() => p.isConnected ? draw() : clearInterval(tick), 500);
+      p.insertBefore(list, inv); draw();
+      p.insertBefore(h('<label>Start a Campaign or Skirmish mission from the main menu: your friends join it from their CO-OP screens and each picks a side. The links stay open while you browse.</label>'), inv);
+      return btn(p, 'DISCONNECT ALL', '', () => net.peers.slice().forEach(x => x.close()));
+    }
     const peer = net.peer; status(p, 'CONNECTED');
     const onMission = m => mission(m); // joiner: the host's running mission arrives here (it is also re-sent on request)
     const tick = setInterval(() => { if (!p.isConnected) { clearInterval(tick); return peer.off('mission', onMission) } status(p, `CONNECTED · PING ${peer.rtt ?? '—'} ms`) }, 500);
     peer.onclose = () => { clearInterval(tick); if (p.isConnected) coop() };
-    if (peer.role === 'join') { p.append(h('<label>Waiting for the host to start a mission…</label>')); peer.on('mission', onMission); peer.send({ t: 'hello' }) }
-    else p.append(h('<label>Start a Campaign or Skirmish mission from the main menu: your friend can join it from their CO-OP screen. The link stays open while you browse.</label>'));
+    p.append(h('<label>Waiting for the host to start a mission…</label>')); peer.on('mission', onMission); peer.send({ t: 'hello' });
     btn(p, 'DISCONNECT', '', () => peer.close());
   });
   const mission = m => screen('CO-OP · MISSION RUNNING', p => {
-    const go = team => play('./fps.js', { ...m.o, scoreLimit: m.o.scoreLimit < 0 ? Infinity : m.o.scoreLimit, client: true, team, peer: net.peer, name: 'Friend' }, coop);
+    const go = team => play('./fps.js', { ...m.o, scoreLimit: m.o.scoreLimit < 0 ? Infinity : m.o.scoreLimit, client: true, team, peer: net.peer, name: save.callsign }, coop);
     p.append(h(`<label>${String(m.name).replace(/[<&]/g, '')} — your friend is playing. Pick a side:</label>`));
     btn(p, 'JOIN AS UEN SQUADMATE', 'Fight beside the host', () => go(0)); btn(p, 'JOIN AS VHAREK', 'Hunt the host and the Navy', () => go(1));
   });
@@ -153,12 +168,13 @@ async function coop() {
     hostPeer().then(l => { link = pendingLink = l; off.value = l.code; go.disabled = false; status(p, 'WAITING FOR REPLY CODE') }, e => status(p, 'FAILED · ' + e.message));
   });
   const join = () => screen('CO-OP · JOIN', p => {
+    const cs = h(`<label>Your callsign <input id=cs maxlength=16 placeholder="Friend" value="${save.callsign.replace(/[^\w .'-]/g, '')}"></label>`); p.append(cs);
     const inp = box(p, '1 · Paste the host\'s code', false);
     const out = box(p, '2 · Send this reply code to the host', true);
     out.hidden = out.previousSibling.hidden = true; let cp;
     btn(p, 'CREATE REPLY', '', async () => {
       try {
-        const link = await joinPeer(inp.value); pendingLink = link;
+        save.callsign = cs.firstElementChild.value; const link = await joinPeer(inp.value, save.callsign); pendingLink = link;
         out.value = link.code; out.hidden = out.previousSibling.hidden = false; out.select(); cp.hidden = false;
         status(p, 'WAITING FOR HOST TO CONNECT'); wait(p, link.peer);
       } catch (e) { status(p, 'FAILED · ' + e.message) }
@@ -166,7 +182,7 @@ async function coop() {
     cp = copyBtn(p, out); cp.hidden = true;
     status(p, 'PASTE THE HOST\'S CODE');
   });
-  if (net.peer) return connected();
+  if (net.peer || net.peers.length) return connected();
   screen('CO-OP', p => {
     btn(p, 'HOST A GAME', 'Make a code and send it to your friend', host);
     btn(p, 'JOIN A GAME', 'Paste the code your friend sent you', join);
@@ -177,7 +193,7 @@ function settings() {
   screen('SETTINGS', p => {
     p.append(h(`<label>UI size ${uiSlider('ts')}</label>`)); bindUiSlider(p.querySelector('#ts'));
     p.append(h(`<label>Multiplayer (CO-OP on the main menu) <input id=mp type=checkbox ${save.mp ? 'checked' : ''} aria-label="Enable multiplayer"></label>`));
-    p.querySelector('#mp').onchange = e => { save.mp = e.target.checked; if (!save.mp) import('./net.js').then(m => m.net.peer?.close(), () => {}); }; // turning it off hangs up any open link
+    p.querySelector('#mp').onchange = e => { save.mp = e.target.checked; if (!save.mp) import('./net.js').then(m => m.net.peers.slice().forEach(x => x.close()), () => {}); }; // turning it off hangs up any open link
   });
 }
 

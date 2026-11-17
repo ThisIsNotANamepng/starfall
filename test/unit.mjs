@@ -80,4 +80,11 @@ for (const s of SYSTEMS) {
   await new Promise(r => setTimeout(r, 30)); assert.deepEqual(got, [1, 2]); b.off('x', f); a.send({ t: 'x', n: 3 }); await new Promise(r => setTimeout(r, 30)); assert.deepEqual(got, [1, 2]);
   let closed = 0; b.onclose = () => closed++; a.close(); await new Promise(r => setTimeout(r, 30)); assert.equal(closed, 1); assert.equal(b.send({ t: 'x' }), false);
 }
+{ // peer set: a host keeps one pair per friend (up to 7); each peer has its own id/name, closing one leaves the others open and delivering
+  const { pair } = await import('../src/net.js'), ps = Array.from({ length: 7 }, () => pair(0)), hosts = ps.map(p => p[0]), got = hosts.map(() => 0);
+  assert.equal(new Set(hosts.map(p => p.id)).size, 7, 'unique peer ids'); assert.ok(hosts.every(p => /^Friend \d+$/.test(p.name)), 'default names');
+  ps.forEach(([, b], i) => b.on('snap', () => got[i]++)); for (const h of hosts) h.send({ t: 'snap' }, true); await new Promise(r => setTimeout(r, 20)); assert.deepEqual(got, [1, 1, 1, 1, 1, 1, 1], 'one broadcast reaches every friend');
+  hosts[3].close(); await new Promise(r => setTimeout(r, 20)); assert.equal(ps[3][1].send({ t: 'snap' }), false, 'closed friend is gone');
+  for (const h of hosts) h.send({ t: 'snap' }, true); await new Promise(r => setTimeout(r, 20)); assert.deepEqual(got, [2, 2, 2, 1, 2, 2, 2], 'the others are unaffected');
+}
 console.log('net codec ok');
