@@ -43,10 +43,10 @@ f.onload=async()=>{const w=f.contentWindow,d=f.contentDocument;
   const title=d.querySelector('#menu h2')?.textContent;
   if(d.getElementById('menu').style.display!=='none'){
     if(title==='CAMPAIGN'){
-      const {CAMPAIGN}=await import('../src/fps.js'),{ACTS}=await import('../src/lore.js');
-      const missions=d.querySelectorAll('#menu .panel button:not(:last-child)').length,acts=d.querySelectorAll('#menu h3').length;
-      console.log('CAMPAIGN MENU',missions,'missions',acts,'acts');
-      if(missions!==CAMPAIGN.length||acts!==ACTS.length)console.log('PAGEERR','Campaign menu counts do not match campaign data');
+      const {CAMPAIGN}=await import('../src/fps.js');
+      const ids=new Set([...d.querySelectorAll('#menu .cmap [data-m]')].flatMap(n=>n.dataset.m.split(',')));
+      console.log('CAMPAIGN MENU',ids.size,'missions on map');
+      if(ids.size!==CAMPAIGN.length)console.log('PAGEERR','Campaign map does not hold every mission');
     }else if(title==='SKIRMISH'){
       const {MAPS}=await import('../src/fps.js');
       console.log('SKIRMISH MENU',d.querySelectorAll('#map option').length,'arenas');

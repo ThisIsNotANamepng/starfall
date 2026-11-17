@@ -9,6 +9,7 @@ import { portrait } from '../src/portraits.js';
 import { loadHumans } from '../src/fps-humans.js';
 import fs from 'node:fs';
 import { THEME_MATS, MATERIALS } from '../src/fps-materials.js';
+import { SYSTEMS, EARTH } from '../src/campaign-map.js';
 import { THEMES } from '../src/fps-world.js';
 
 const L = levels();
@@ -51,3 +52,6 @@ for (const t of Object.keys(THEMES)) assert.ok(THEME_MATS[t], `THEME_MATS has no
 for (const [t, s] of Object.entries(THEME_MATS)) for (const k of ['wall', 'floor', 'ceil', 'crate']) assert.ok(MATERIALS[s[k]], `THEME_MATS.${t}.${k} -> unknown material ${s[k]}`);
 for (const e of Object.values(MATERIALS)) for (const f of Object.values(e.files)) assert.ok(fs.existsSync(new URL(`../assets/materials/${e.dir}/${f}`, import.meta.url)), `missing assets/materials/${e.dir}/${f}`);
 console.log('unit ok', JSON.stringify(L));
+
+// Campaign map: every mission sits on exactly one map node
+assert.deepEqual([...EARTH.flatMap(e => e.m), ...SYSTEMS.slice(1).flatMap(s => s.m)].sort((a, b) => a - b), CAMPAIGN.map((_, i) => i), 'campaign map must place each mission once');

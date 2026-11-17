@@ -4,6 +4,7 @@ import { CODEX, ACTS } from './lore.js';
 let CAST = {}, INTERLUDES = [], CHOICE = null, ENDINGS = {};
 import('../story/interludes.js').then(m => ({ CAST, INTERLUDES, CHOICE, ENDINGS } = m), e => console.warn('[menu] story scenes unavailable:', e.message));
 import { portrait } from './portraits.js';
+import { campaignMap } from './campaign-map.js';
 import { textScale, setTextScale, textSlider, bindTextSlider } from './text-scale.js';
 const menu = document.getElementById('menu'), game = document.getElementById('game');
 const save = {
@@ -60,10 +61,9 @@ function home() {
 
 async function campaign() {
   const { CAMPAIGN } = await import('./fps.js');
-  screen('CAMPAIGN', p => CAMPAIGN.forEach((m, i) => {
-    if (m.act != null && m.act !== CAMPAIGN[i - 1]?.act) p.append(h(`<h3>${ACTS[m.act]}</h3>`));
-    btn(p, `${i + 1}. ${m.name}${m.place ? ` <small>${m.place}</small>` : ''}`, m.brief, () => launch(CAMPAIGN, i), i > save.unlocked);
-  }));
+  const go = async i => { try { await launch(CAMPAIGN, i) } catch (e) { fail(CAMPAIGN[i].name, e) } };
+  screen('CAMPAIGN', p => { keyFn = campaignMap(p, { C: CAMPAIGN, unlocked: save.unlocked, go }) });
+  (menu.querySelector('.stars .node.next') || menu.querySelector('.sol'))?.focus(); // screen() focused the first button
 }
 
 // Win → story scene → next mission. The finale always asks the choice first; its epilogue depends on the answer.
