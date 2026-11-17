@@ -255,7 +255,7 @@ function run(root, opts, resolve) {
   let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, nearAir = null, alarm = false;
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
   let swingT = 0, mouse0 = false, pressed = false, aiming = false, onGround = true, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, lastLog = 0, failT = 0, failWhy = '', ventT = 0;
-  let stageI = -1, stage = null, st = {}, reachAt = null, objText = '', nearCon = null, nearPad = null;
+  let nearLimpet = null, stageI = -1, stage = null, st = {}, reachAt = null, objText = '', nearCon = null, nearPad = null;
   const radioQ = []; let radioT = 0; const radioEls = [], feedEls = [];
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), vO = new THREE.Vector3(), vD = new THREE.Vector3(), vM = new THREE.Vector3(), vE = new THREE.Vector3();
 
@@ -422,7 +422,7 @@ function run(root, opts, resolve) {
   }
   function slabFront(t, src, w = {}) { if (!src || !t.slab || t.slabT>0 || w.pierce) return false; const d=dist(t,src)||1; return (-(src.pos.x-t.pos.x)*Math.sin(t.yaw)-(src.pos.z-t.pos.z)*Math.cos(t.yaw))/d>Math.SQRT1_2; }
   function damage(t, amt, src, head, weapon = {}) {
-    if (!t.alive || ended) return; if ((t.isPlayer || t.kind === 'guard') && opts.god) amt = 0; // god also shields defend targets (the autoplay bot does not defend)
+    if (!t.alive || ended) return; if ((t.isPlayer || t.kind === 'guard' || t.isVip) && opts.god) amt = 0; if (t.isVip) amt *= .5; // god also shields defend targets (the autoplay bot does not defend)
     if(slabFront(t,src,weapon)){const was=t.slab;t.slab=Math.max(0,t.slab-amt*(weapon.shieldMult||1));t.model?.shieldHit?.();t.model?.setShield?.(t.slab/t.K.slab);sfx(was>0&&!t.slab?'slabbreak':'slabhit',t.pos);log('slab hit',t.slab|0);return;}
     const rear=t.kind==='walker'&&src&& !slabFacing(t,src);
     if(weapon.melee&&src&& !slabFacing(t,src)) amt*=weapon.backstab||1;
@@ -446,7 +446,7 @@ function run(root, opts, resolve) {
     if (t.isPlayer) { sfx('lose', null, .5); if (!skirmish) { failT = 2; failWhy = 'Lt. Vale was killed in action.'; } }
     if (st.vip === t || (stage && stage.vip && t.kind==='vip')) { failT = 1.5; failWhy = t.name + ' was lost.'; }
     if(t.kind==='mite') { t.chirpT=.5; sfx('mite',t.pos); }
-    if(t.kind==='limpet') boom(t.pos.clone().setY(.2),WEAPONS.limpet,t.mineOwner||t);
+    if(t.kind==='limpet'&&!(src&&src.team===0)) boom(t.pos.clone().setY(.2),WEAPONS.limpet,t.mineOwner||t);
     if(t.kind==='warden') for(const b of actors)if(b.team===t.team&&dist(t,b)<20)b.ai.shaken=time+10;
     log('kill', src ? src.name : '?', '->', t.name);
   }
@@ -477,6 +477,7 @@ function run(root, opts, resolve) {
   function autoGoal() {
     if (!stage) return null;
     if(stage.air && oxygen<Math.min(30,airMax*.4)){let best=null,bd=1e9;for(const p of L.props)if(p.kind==='air'){const d=Math.hypot(cx(p.x)-P.pos.x,cx(p.y)-P.pos.z);if(d<bd){bd=d;best=p;}}if(best)return {x:cx(best.x),z:cx(best.y)};}
+    if(st.vip?.alive&&dist(P,st.vip)>14)return st.vip.pos;
     if(stage.area&&!st.arrived)return {x:cx(stage.area[0]),z:cx(stage.area[1])};
     if (stage.t === 'use') { let best = null, bd = 1e9; for (const c of world.consoles) if (!c.used && c.tag === stage.tag) { const d = Math.hypot(c.wx - P.pos.x, c.wz - P.pos.z); if (d < bd) { bd = d; best = c; } } return best && { x: best.wx, z: best.wz }; }
     if (stage.t === 'reach') return reachAt;
@@ -504,14 +505,14 @@ function run(root, opts, resolve) {
     const unaware = stage?.alarm && !alarm && b.team === 1 && !ai.alert, blind = stage?.alarm && !alarm && b.team === 0 && !b.isPlayer; // stealth: foes see in a cone, allies hold fire
     if ((b.weapons.length || b.kind === 'mite') && !blind) for (const o of actors) { if (!o.alive || o.team === b.team) continue; const d = dist(b, o); if (d > (ai.alert ? (b.K.sight||90) : unaware ? 16 : 24)) continue;
       if(unaware){const dot=(-(o.pos.x-b.pos.x)*Math.sin(b.yaw)-(o.pos.z-b.pos.z)*Math.cos(b.yaw))/(d||1);if(dot<.68)continue;}
-      const s = d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) - (o === ai.target ? 4 : 0); if (s < bs && los(b, o)) { bs = s; best = o; } }
+      const s = d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0); if (s < bs && los(b, o)) { bs = s; best = o; } }
     if(best&&unaware){st.seenLast=time;st.seenSince=st.seenSince||time;best=null;}
     if (best && !ai.target) { ai.react = (b.team === 1 ? foeReact : .35) * (.6 + Math.random() * .8); ai.settle = 1; }
     if (best && !ai.alert) { ai.alert = true; for (const o of actors) if (o.team === b.team && dist(o, b) < 14) o.ai.alert = true; }
     ai.target = best; if (b.static) return;
     let goal = null;
     if(unaware){if(!ai.patrol||Math.hypot(b.pos.x-ai.patrol.x,b.pos.z-ai.patrol.z)<1){for(let i=0;i<8;i++){const x=cellOf(ai.sx)+Math.round((Math.random()-.5)*5),z=cellOf(ai.sz)+Math.round((Math.random()-.5)*5);if(walkable(x,z,b.fly)){ai.patrol={x:cx(x),z:cx(z)};break;}}}goal=ai.patrol;}
-    if (best && b.kind !== 'vip') {
+    if (best && !b.isVip && b.kind !== 'vip') {
       const d = dist(b, best);
       if (b.weapons.length > 1 && !b.isPlayer) { const c = d > 15 ? 0 : 1; if (c !== b.cur && b.charge === 0) { b.cur = c; b.reloadT = 0; } }
       const pref = b.weapons[b.cur]?.def.pref ?? 0;
@@ -524,8 +525,9 @@ function run(root, opts, resolve) {
       if(b.kind==='bulwark'){const buddy=actors.find(o=>o!==b&&o.team===b.team&&o.alive&&!o.static&&dist(o,b)<12);if(buddy){const v=best.pos.clone().sub(buddy.pos).setY(0).normalize().multiplyScalar(2).add(buddy.pos);if(dist(b,{pos:v})>1)goal=v;}}
       if(b.kind==='saboteur'){const target=actors.find(o=>o.kind==='guard'&&o.alive)||world.consoles.find(c=>!c.used);if(target)goal=target.pos||{x:target.wx,z:target.wz};if(d<9)goal=findCover(b,best)||{x:b.pos.x+(b.pos.x-best.pos.x),z:b.pos.z+(b.pos.z-best.pos.z)};}
       if(b.kind==='mite')goal=best.pos;
-    } else goal = goalFor(b);
-    if(b.isPlayer&&auto&&stage&&(!st.arrived||stage.t==='reach'||stage.air&&oxygen<30))goal=autoGoal();
+    } else { goal = goalFor(b);
+      if (b.isVip && best) { if (ai.coverCd <= 0) { ai.cover = findCover(b, best); ai.coverCd = 3; ai.coverT = 2.5; } if (ai.coverT > 0 && ai.cover) goal = ai.cover; } }
+    if(b.isPlayer&&auto&&stage&&((st.vip?.alive&&dist(b,st.vip)>14)||!st.arrived||stage.t==='reach'||stage.air&&oxygen<30))goal=autoGoal();
     if (goal) { const gc = cellOf(goal.x) + cellOf(goal.z) * W;
       if (gc !== ai.goalCell || time > ai.repath || !ai.path) { ai.path = findPath(b.pos.x, b.pos.z, goal.x, goal.z, b.fly); ai.pi = 0; ai.goalCell = gc; ai.repath = time + .8 + Math.random() * .6; }
       if (ai.path) while (ai.pi + 1 < ai.path.length && walkClear(b, ai.path[ai.pi + 1])) ai.pi++;
@@ -533,14 +535,14 @@ function run(root, opts, resolve) {
   }
   function botUpdate(b, dt) {
     const ai = b.ai;
-    if(b.kind==='limpet'){b.mineT-=dt;if(b.model?.glowMat)b.model.glowMat.color.setHex(Math.sin(time*6)>0?0xff3020:0x220400);if(b.mineT<=0&&actors.some(o=>o.alive&&o.team!==b.team&&dist(b,o)<3)){kill(b,b.mineOwner||b,false);}return;}
+    if(b.kind==='limpet'){b.mineT-=dt;if(b.model?.glowMat)b.model.glowMat.color.setHex(Math.sin(time*(b.mineT>0?14:5))>0?0xff3020:0x220400);if(b.mineT<=0&&actors.some(o=>o.alive&&o.team!==b.team&&dist(b,o)<3)){kill(b,b.mineOwner||b,false);}return;}
     if(b.stunT>0){b.vel.multiplyScalar(.7);b.charge=0;return;}
     ai.thinkT -= dt; ai.react -= dt; ai.coverT -= dt; ai.coverCd -= dt; ai.settle = Math.max(0, ai.settle - dt * 1.5);
     if (ai.thinkT <= 0) { ai.thinkT = .2 + Math.random() * .08; think(b); }
     const t = ai.target && ai.target.alive ? ai.target : null; let mx = 0, mz = 0;
     if (!b.static) {
       if (ai.path && ai.pi < ai.path.length) { const wp = ai.path[ai.pi], dx = wp.x - b.pos.x, dz = wp.z - b.pos.z, d = Math.hypot(dx, dz); if (d < .5) ai.pi++; else { mx = dx / d; mz = dz / d; } }
-      else if (t && b.kind !== 'vip') { const dx = t.pos.x - b.pos.x, dz = t.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1, tx = dx / d, tz = dz / d;
+      else if (t && !b.isVip && b.kind !== 'vip') { const dx = t.pos.x - b.pos.x, dz = t.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1, tx = dx / d, tz = dz / d;
         ai.strafeT -= dt; if (ai.strafeT <= 0) { ai.strafeT = .7 + Math.random() * 1.4; ai.strafe = Math.random() < .2 ? 0 : Math.random() < .5 ? -1 : 1; }
         mx = -tz * ai.strafe * .7; mz = tx * ai.strafe * .7; if (d < (b.weapons[b.cur]?.def.pref ?? 0) * .5) { mx -= tx * .7; mz -= tz * .7; }
         if (solidAt(cellOf(b.pos.x + mx * 1.4), cellOf(b.pos.z + mz * 1.4), b.fly)) { ai.strafe = -ai.strafe; mx = mz = 0; } }
@@ -559,7 +561,7 @@ function run(root, opts, resolve) {
     else if (ai.hint && ai.hint.alive && !ai.path && !b.static) wy = Math.atan2(-(ai.hint.pos.x - b.pos.x), -(ai.hint.pos.z - b.pos.z));
     else if (Math.abs(b.vel.x) + Math.abs(b.vel.z) > .5) wy = Math.atan2(-b.vel.x, -b.vel.z);
     let dy = wy - b.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const turn=b.kind==='walker'?1.1:7;if(b.kind!=='breacher'||b.chargeRun<=0)b.yaw += clamp(dy, -turn * dt, turn * dt); b.pitch += (wp - b.pitch) * Math.min(1, 10 * dt);
-    if(b.kind==='saboteur'&&(b.mineT-=dt)<=0&&actors.filter(o=>o.alive&&o.kind==='limpet'&&o.mineOwner===b).length<3){const nearObjective=actors.some(o=>o.kind==='guard'&&o.alive&&dist(b,o)<5)||world.doors.some(o=>Math.hypot(o.wx-b.pos.x,o.wz-b.pos.z)<4)||world.consoles.some(o=>Math.hypot(o.wx-b.pos.x,o.wz-b.pos.z)<5);if(nearObjective){const mine=mkActor('limpet',b.team,b.pos.x,b.pos.z,null,'guard');mine.mineOwner=b;mine.mineT=1.5;b.mineT=10;log('limpet planted');sfx('limpet',b.pos);}else b.mineT=1;}
+    if(b.kind==='saboteur'&&(b.mineT-=dt)<=0&&actors.filter(o=>o.alive&&o.kind==='limpet').length<3){const nearObjective=actors.some(o=>o.kind==='guard'&&o.alive&&dist(b,o)<5)||world.doors.some(o=>Math.hypot(o.wx-b.pos.x,o.wz-b.pos.z)<4)||world.consoles.some(o=>Math.hypot(o.wx-b.pos.x,o.wz-b.pos.z)<5);if(nearObjective){const mine=mkActor('limpet',b.team,b.pos.x,b.pos.z,null,'guard');mine.mineOwner=b;mine.mineT=4;b.mineT=14;log('limpet planted');sfx('limpet',b.pos);}else b.mineT=1;}
     if (!b.weapons.length) return;
     let held = false;
     if (t && (b.kind!=='walker'||time>=ai.spinAt) && ai.react <= 0 && Math.abs(dy) < .3) { ai.burstT -= dt; if (ai.burstT <= 0) { ai.firing = !ai.firing; ai.burstT = ai.firing ? .35 + Math.random() * .7 : .2 + Math.random() * (b.team === 1 ? 1 - .5 * dlev : .5); } held = ai.firing; }
@@ -598,7 +600,7 @@ function run(root, opts, resolve) {
     for(const p of L.props)if(p.stage===stageI&&['core','guard'].includes(p.kind))spawnProp(p);
     for(const ally of stage.allies||[])joinAlly(Array.isArray(ally)?ally[0]:ally,Array.isArray(ally)?ally[1]:'officer');
     const escortName=stage.escort || (stage.vip?'Dr. Thessaly':null);
-    if(escortName){const p=L.props.find(p=>p.kind==='vip'&&p.name===escortName);st.vip=joinAlly(escortName,'vip',p||L.player);}
+    if(escortName){const p=L.props.find(p=>p.kind==='vip'&&p.name===escortName);st.vip=joinAlly(escortName,'vip',p||L.player);const v=st.vip;v.isVip=true;if(v.maxHp<400){v.maxHp=v.hp=400;v.maxShield=v.shield=150;}}
     if(stage.carry){P.cur=P.weapons.findIndex(w=>w.key==='sidearm');P.charge=P.reloadT=0;pendingW=-1;log('carry',stage.carry);}
     if(stage.air){airMax=typeof stage.air==='number'?stage.air:90;if(!prevStage?.air)oxygen=airMax;else oxygen=Math.min(oxygen,airMax);}
     if(stage.alarm){alarm=false;for(const a of actors)if(a.team===1){a.ai.alert=false;a.ai.target=null;a.ai.path=null;}}
@@ -650,6 +652,7 @@ function run(root, opts, resolve) {
       case 'hold': case 'defend': {
         if(stage.t==='defend'&&!st.targets.some(a=>a.alive))return finish(false,'All protected objectives were destroyed.');
         st.timer -= dt; extra = `${Math.max(0, Math.ceil(st.timer))}s`;
+        if(stage.t==='defend'){const lm=actors.filter(a=>a.kind==='limpet'&&a.alive);if(lm.length)extra+=` · LIMPETS ${lm.length}`;}
         if(stage.t==='defend')extra+=' · '+st.targets.filter(a=>a.alive).map(a=>`${a.name} ${Math.max(0,a.hp|0)}`).join(' / ');
         if(stage.each)stageEach(Math.floor((1-Math.max(0,st.timer)/(stage.time||1))*stage.each.length));
         const pool=stage.pool||['trooper'];if ((st.spawnT -= dt) <= 0 && foes < (stage.cap||6)) { for (let i = 0; i < Math.min(3,(stage.cap||6)-foes); i++) spawnFoe(pool[st.pi++ % pool.length]); st.spawnT = 7; }
@@ -664,7 +667,9 @@ function run(root, opts, resolve) {
     }
     if(stage && stage===active){objText=esc(stage.text)+(extra?` — <em>${extra}</em>`:'');el.timer.style.display=stage.timer?'block':'none';if(stage.timer)el.timer.textContent=Math.max(0,st.timer).toFixed(1);}
   }
+  function defuse(o) { o.alive = false; o.hp = 0; if (o.model) o.model.group.visible = false; sfx('use'); log('limpet defused'); }
   function interact() {
+    if(nearLimpet)return defuse(nearLimpet);
     if(nearAir){oxygen=airMax;sfx('air');log('oxygen refilled');return;}
     if (nearCon) return useConsole(nearCon);
     if (nearPad) { const i = world.pads.indexOf(nearPad), t = def.pads[i]; nearPad.read = true; nearPad.mesh.material.color.set(0x3a7080); reading = true; sfx('use');
@@ -672,10 +677,12 @@ function run(root, opts, resolve) {
   }
   function closePad() { reading = false; el.padv.style.display = 'none'; }
   function findNear() {
-    nearCon = nearPad = nearAir = null; if (!P.alive || skirmish) return;
+    nearCon = nearPad = nearAir = nearLimpet = null; if (!P.alive || skirmish) return;
     if (stage && stage.t === 'use') for (const c of world.consoles) if (!c.used && c.tag === stage.tag && Math.hypot(c.wx - P.pos.x, c.wz - P.pos.z) < 3.2) nearCon = c;
     let msg = '';
     if(stage?.air)for(const p of L.props)if(p.kind==='air'&&Math.hypot(cx(p.x)-P.pos.x,cx(p.y)-P.pos.z)<3.5){nearAir=p;msg='<b>E</b> — Refill suit oxygen';if(auto){oxygen=airMax;}}
+    for(const o of actors)if(o.kind==='limpet'&&o.alive&&Math.hypot(o.pos.x-P.pos.x,o.pos.z-P.pos.z)<2.6){nearLimpet=o;msg='<b>E</b> — Defuse limpet charge'+(o.mineT>0?` (arms in ${Math.ceil(o.mineT)}s)`:' (ARMED)');}
+    if(nearLimpet&&auto)defuse(nearLimpet);
     if (nearCon) { const vip = st.vip; if (vip && dist(vip, P) > 9) { nearCon = null; msg = 'Wait for '+esc(vip.name); } else msg = `<b>E</b> — ${esc(nearCon.label)}`; }
     else for (const p of world.pads) if (Math.hypot(p.wx - P.pos.x, p.wz - P.pos.z) < 2.2) { nearPad = p; msg = '<b>E</b> — Read datapad'; }
     el.prompt.innerHTML = msg; el.prompt.style.display = msg ? 'block' : 'none';

@@ -27,7 +27,7 @@ export const KINDS = {
   player: { hp: 100, shield: 100, speed: 5, w: [] },
   officer: { hp: 120, shield: 50, speed: 4.6, w: ['rifle'] },
   torv: { hp: 260, shield: 60, speed: 4.2, scale: 1.12, r: .46, w: ['scatter'] },
-  vip: { hp: 240, shield: 100, speed: 4.6, w: ['sidearm'] },
+  vip: { hp: 400, shield: 150, speed: 4.6, w: ['sidearm'] },
   core: { hp: 260, static: true, machine: true, r: .75, w: [], label: 'Reactor Cradle' },
   guard: { hp: 400, static: true, machine: true, r: .8, w: [], label: 'Objective' },
   limpet: { hp: 10, static: true, machine: true, r: .25, w: [], label: 'Limpet Charge' },
