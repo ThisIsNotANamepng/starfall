@@ -528,7 +528,92 @@ function decor(style, g, k) {
 }
 const col3 = new THREE.Color();
 
+// ---------------------------------------------------------------- photo-scan layer
+// A scanned material (journal/realism.md; src/fps-materials.js) is added on top of the procedural texture of the same slot, never instead of it:
+// the procedural painter keeps the theme identity (navy kick panels, gold rail, hazard stripes, stencils, emissive strips), the scan adds
+// photographic detail. Projection is world-space and axis-aligned (dominant axis of the face normal, `tile` metres per repeat) so walls, floors,
+// ceilings and crates never stretch. Per fragment: albedo *= scan/mean (detail around the theme colour), normal += scan normal (UDN), roughness
+// varies with the scan, scan AO + baked contact AO darken only the indirect light, optional parallax occlusion (high quality only).
+const SCAN_CFG = { k: 2, nk: 1.6, rk: 1.2, rm: .35, ao: 1, con: 1, pom: .03, macro: .22 }; // per-theme overrides in THEMES[x].scan
+const SCAN_VS = `varying vec3 vSwp;varying vec3 vSwn;`;
+const SCAN_VS_MAIN = `vec4 swp=vec4(transformed,1.);vec3 swn=objectNormal;
+#ifdef USE_INSTANCING
+swp=instanceMatrix*swp;swn=mat3(instanceMatrix)*swn;
+#endif
+vSwp=(modelMatrix*swp).xyz;vSwn=normalize(mat3(modelMatrix)*swn);`;
+const SCAN_FS_HEAD = `varying vec3 vSwp;varying vec3 vSwn;
+uniform sampler2D sMap,sNor,sRgh,uOcc;uniform vec3 sMean;uniform vec4 sK,sK2;uniform float sCon;uniform vec2 uOccXf;uniform float uPOM;
+#ifdef SCAN_AO
+uniform sampler2D sAo;
+#endif
+#ifdef SCAN_DISP
+uniform sampler2D sDisp;uniform float sPom;
+#endif
+float sH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float sN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sH(i),sH(i+vec2(1,0)),f.x),mix(sH(i+vec2(0,1)),sH(i+vec2(1,1)),f.x),f.y);}`;
+const SCAN_FS_SETUP = `vec3 sAb=abs(vSwn),sU,sV,sNn;vec2 suv;
+if(sAb.y>=sAb.x&&sAb.y>=sAb.z){sU=vec3(1,0,0);sV=vec3(0,0,1);sNn=vec3(0,sign(vSwn.y),0);suv=vSwp.xz;}
+else if(sAb.x>=sAb.z){sU=vec3(0,0,1);sV=vec3(0,1,0);sNn=vec3(sign(vSwn.x),0,0);suv=vSwp.zy;}
+else{sU=vec3(1,0,0);sV=vec3(0,1,0);sNn=vec3(0,0,sign(vSwn.z));suv=vSwp.xy;}
+vec2 sWorld=suv;suv/=sK2.x;vec2 sdx=dFdx(suv),sdy=dFdy(suv);
+#ifdef SCAN_DISP
+if(uPOM>.5){vec3 sVv=cameraPosition-vSwp;float sd=length(sVv);if(sd<9.){sVv/=sd;
+ vec2 dir=-vec2(dot(sVv,sU),dot(sVv,sV))/max(abs(dot(sVv,sNn)),.2)*sPom/sK2.x*(1.-sd/9.);
+ const int N=10;float ly=1./float(N),cd=0.,ph,pd=0.;vec2 uv=suv,st=dir*ly;float h=textureGrad(sDisp,uv,sdx,sdy).r;ph=h;
+ for(int i=0;i<N;i++){if(cd>=1.-h)break;pd=cd;ph=h;uv+=st;h=textureGrad(sDisp,uv,sdx,sdy).r;cd+=ly;}
+ float a=(1.-h)-cd,b=(1.-ph)-pd;suv=uv-st*clamp(a/(a-b-1e-5),0.,1.);}}
+#endif
+float sMac=sN(sWorld/6.5)*.65+sN(sWorld/2.3+7.)*.35;`;
+const SCAN_FS_ALBEDO = `diffuseColor.rgb*=max(vec3(.2),vec3(1.)+(clamp(texture2D(sMap,suv).rgb/sMean,.25,2.6)-1.)*sK.x)*(1.+(sMac-.5)*sK2.w);`;
+const SCAN_FS_ROUGH = `float sRg=texture2D(sRgh,suv).g;roughnessFactor=clamp(mix(roughnessFactor,sRg,sK.w)+(sRg-sK2.y)*sK.z+(sMac-.5)*.12,.06,1.);`;
+const SCAN_FS_NORMAL = `{vec3 sNm=texture2D(sNor,suv).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(sU*sNm.x+sV*sNm.y,0.)).xyz*sK.y);}`;
+const SCAN_FS_AO = `{float sAoV=1.;
+#ifdef SCAN_AO
+sAoV=mix(1.,texture2D(sAo,suv).r,sK2.z);
+#endif
+float oc=texture2D(uOcc,(vSwp.xz+sNn.xz*.5)*uOccXf).r,con=1.;
+#if SCAN_KIND==0
+con=(1.-.5*oc)*(1.-.5*exp(-vSwp.y*2.4))*(1.-.4*exp(-(4.-vSwp.y)*2.6));
+#elif SCAN_KIND==1
+con=1.-.6*oc;
+#else
+con=(1.-.3*oc)*(1.-.4*exp(-vSwp.y*3.));
+#endif
+con=mix(1.,con,sCon);float ao=sAoV*con;
+reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=mix(1.,ao,.8);reflectedLight.directDiffuse*=mix(1.,con,.35);}`;
+// average colour (linear) / roughness of a loaded texture, from a 24x24 downscale; falls back to mid grey
+function texMean(tex, srgb) {
+  try { const c = cv(24, 24), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(tex.image, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data, m = [0, 0, 0], lin = v => srgb ? Math.pow(v / 255, 2.2) : v / 255;
+    for (let i = 0; i < 576; i++) for (let k = 0; k < 3; k++) m[k] += lin(d[i * 4 + k]); return m.map(v => Math.max(.02, v / 576)); } catch (e) { return [.5, .5, .5]; }
+}
+// blurred "how much solid is nearby" map (4 texels per cell, bilinear): contact darkening at wall/floor/ceiling junctions, inside corners and crate bases
+function occTexture(L) {
+  const S = 4, w = L.w * S, h = L.h * S; let a = new Float32Array(w * h), b = new Float32Array(w * h);
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const t = L.get(x, y), v = t === WALL ? 1 : t === CRATE ? .7 : t === WINDOW ? .35 : 0; if (v) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) a[x * S + i + (y * S + j) * w] = v; }
+  const R = 3; for (let pass = 0; pass < 2; pass++) { // two separable box blurs ~ gaussian, radius 3 texels = .75 m
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let k = -R; k <= R; k++) s += a[Math.min(w - 1, Math.max(0, x + k)) + y * w]; b[x + y * w] = s / (2 * R + 1); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let k = -R; k <= R; k++) s += b[x + Math.min(h - 1, Math.max(0, y + k)) * w]; a[x + y * w] = s / (2 * R + 1); } }
+  const u8 = new Uint8Array(w * h); for (let i = 0; i < u8.length; i++) u8[i] = Math.min(255, a[i] * 255 * 1.8 | 0);
+  const t = new THREE.DataTexture(u8, w, h, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t;
+}
+// patch a standard material with the scan layer. kind: 0 wall, 1 floor/ceiling, 2 crate. sh = uniforms shared by every scanned material of the level.
+function scanify(mat, S, kind, sh, cfg, high) {
+  const m = mat.userData.scan = { S, hasDisp: !!S.displacementMap, uni: { sMap: { value: S.map }, sNor: { value: S.normalMap }, sRgh: { value: S.roughnessMap }, sAo: { value: S.aoMap }, sDisp: { value: S.displacementMap }, sPom: { value: cfg.pom },
+    sMean: { value: new THREE.Vector3(...texMean(S.map, true)) }, sK: { value: new THREE.Vector4(cfg.k, cfg.nk, cfg.rk, cfg.rm) }, sK2: { value: new THREE.Vector4(S.tile || 2, texMean(S.roughnessMap)[1], S.aoMap ? cfg.ao : 0, cfg.macro) }, sCon: { value: cfg.con }, uOcc: sh.uOcc, uOccXf: sh.uOccXf, uPOM: sh.uPOM } };
+  mat.defines = { ...mat.defines, SCAN_KIND: kind }; if (S.aoMap) mat.defines.SCAN_AO = ''; if (S.displacementMap && high) mat.defines.SCAN_DISP = '';
+  mat.onBeforeCompile = sh2 => {
+    Object.assign(sh2.uniforms, m.uni);
+    sh2.vertexShader = SCAN_VS + '\n' + sh2.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SCAN_VS_MAIN);
+    sh2.fragmentShader = SCAN_FS_HEAD + '\n' + sh2.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + SCAN_FS_SETUP)
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + SCAN_FS_ALBEDO).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + SCAN_FS_ROUGH)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + SCAN_FS_NORMAL).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + SCAN_FS_AO);
+  };
+  mat.addEventListener('dispose', () => { sh.uOcc.value && sh.uOcc.value.dispose(); for (const t of [S.map, S.normalMap, S.roughnessMap, S.aoMap, S.displacementMap, S.metalnessMap]) t && t.dispose(); });
+  return mat;
+}
+
 // ---------------------------------------------------------------- level
+// opt: { aniso, mats, quality }. world.ready resolves (true = scan layer applied) once materials are in; world.setQuality('low'|'medium'|'high') toggles parallax (high only).
 export function buildWorld(L, opt = {}) {
   ANISO = opt.aniso || 4;
   const th = THEMES[L.theme] || (console.warn('[fps-world] unknown theme "' + L.theme + '", falling back to concord'), THEMES.concord), g = new THREE.Group(), W = L.w, H = L.h, d = new THREE.Object3D(), col = new THREE.Color();
@@ -558,6 +643,12 @@ export function buildWorld(L, opt = {}) {
     P.r(0, .415, 1, .05, '#111', 120, .6, .3); P.em(.08, .43, .84, .014, acc); P.panel(.3, .1, .4, .1, -.8, 90, .1, .3); P.em(.33, .115, .34, .07, 'rgba(120,200,255,.25)');
     const gg = P.g; for (let i = 0; i < 5; i++) { gg.fillStyle = 'rgba(0,0,0,.5)'; gg.beginPath(); const y = 600 + i * 66; gg.moveTo(120, y); gg.lineTo(256, y + 50); gg.lineTo(392, y); gg.lineTo(392, y + 24); gg.lineTo(256, y + 74); gg.lineTo(120, y + 24); gg.fill(); }
     for (const x of [.035, .965]) for (let i = 0; i < 9; i++) P.bolt(x, .05 + i * .11, 5); P.scuffs(160); P.chips(30, 0, .8, 1, .2); P.streaks(8, 'rgba(20,14,10,.3)'); }, { grime: .4 }));
+  // photo-scan layer: opt.mats = loadThemeMaterials() result (fps.js may preload it); undefined = load it here and apply when it arrives; null = procedural only
+  const scanMats = [], hiQ = opt.quality === 'high', shU = { uOcc: { value: null }, uOccXf: { value: new THREE.Vector2(1 / (W * CELL), 1 / (H * CELL)) }, uPOM: { value: hiQ ? 1 : 0 } };
+  const applyScan = mats => { if (!mats || scanMats.length) return false; shU.uOcc.value = occTexture(L);
+    const go = (ms, slot, kind) => { const S = mats[slot]; if (!S) return; const cfg = { ...SCAN_CFG, ...th.scan?.all, ...th.scan?.[slot] }; for (const m of ms) { scanify(m, S, kind, shU, cfg, hiQ); m.needsUpdate = true; scanMats.push(m); } };
+    go(wallM, 'wall', 0); go(floorM.slice(0, 2), 'floor', 1); go([ceilM], 'ceil', 1); go([crateM], 'crate', 2); return scanMats.length > 0; };
+  const setQuality = q => { const hi = q === 'high'; shU.uPOM.value = hi ? 1 : 0; for (const m of scanMats) if (hi && m.userData.scan.hasDisp && m.defines.SCAN_DISP === undefined) { m.defines.SCAN_DISP = ''; m.needsUpdate = true; } };
   const kitM = pbrMat({ envMapIntensity: 1 }), metalM = new THREE.MeshStandardMaterial({ color: 0x8a9098, roughness: .32, metalness: 1 });
 
   const cells = { wall: [[], []], win: [], floor: [[], [], []], ceil: [], crate: [] }, faces = [];
@@ -636,7 +727,10 @@ export function buildWorld(L, opt = {}) {
   const sky = makeSky(th); g.add(sky.mesh);
   // steam vents: a few floor-level emitters next to walls (fps.js feeds them to the smoke pool)
   const vents = faces.filter(f => !f.out && !f.win && hash(f.x * 3 + f.i, f.y * 5 + f.j) % 23 === 0).slice(0, 40).map(f => ({ x: f.px - f.i * .2, z: f.pz - f.j * .2, nx: -f.i, nz: -f.j }));
-  return { group: g, doors, consoles, pads, sky, th, fixtures, cones, vents };
+  const dbg = typeof location !== 'undefined' ? /[?&]mats=([^&]*)/.exec(location.search) : null; // test hook: ?mats=0 procedural only, ?mats=<themeKey> load that theme's set (e.g. a missing one = fallback test)
+  if (dbg) opt = { ...opt, mats: dbg[1] === '0' ? null : undefined, matKey: dbg[1] };
+  const ready = opt.mats !== undefined ? Promise.resolve(applyScan(opt.mats)) : import('./fps-materials.js').then(M => M.loadThemeMaterials(opt.matKey && opt.matKey !== '1' ? opt.matKey : L.theme, { maxAniso: ANISO })).then(applyScan).catch(e => { console.warn('[fps] WARN materials:', e.message); return false; });
+  return { group: g, doors, consoles, pads, sky, th, fixtures, cones, vents, ready, setQuality, get scanned() { return scanMats.length > 0; } };
 }
 
 export const disposeAll = (...roots) => { disposeTrees(roots); };
