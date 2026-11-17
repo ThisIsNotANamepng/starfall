@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "for f in src/*.js story/*.js; do node --check \"$f\" || exit 1; done && node test/unit.mjs"
+    "test": "for f in src/*.js story/*.js; do node --check \"$f\" || exit 1; done && node test/unit.mjs",
+    "site": "node tools/site.mjs"
   },
   "keywords": [],
   "author": "",
