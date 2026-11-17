@@ -1,8 +1,8 @@
 // Co-op glue for src/fps.js over a src/net.js Peer: two halves, both built from a context object `c` that fps.js assembles (see `nc` there).
 //
-//   hostNet(c)   the host keeps simulating everything. One friend can `join` (team 0 = UEN squadmate, 1 = Vharek enemy): they get an ordinary actor
-//                (c.mkRemote) driven by the position/aim/fire state they report instead of by AI. ~18x/s the host sends one `snap` (fast channel) with
-//                every actor, projectile, pickup, used console, objective text, score and the fx/sound/radio/kill-feed events since the last one.
+//   hostNet(c)   the host keeps simulating everything. Up to 7 friends (c.peers, one Peer each) can `join` independently (team 0 = UEN squadmate, 1 = Vharek
+//                enemy): each gets an ordinary actor (c.mkRemote) driven by the position/aim/fire state they report instead of by AI. ~18x/s the host
+//                builds ONE `snap` (fast channel), sends it to every joined friend; it holds every actor (other friends included), projectile, pickup, used console, objective text, score and the fx/sound/radio/kill-feed events since the last one.
 //   clientNet(c) the joiner builds the same level (levels are deterministic), runs NO bots or stages, shows interpolated mirror actors, predicts and
 //                owns its own movement (reports it at 30 Hz), and plays muzzle/sound feedback itself. Hits and damage are decided by the host.
 //
@@ -20,26 +20,25 @@ const SNAP_HZ = 18, IN_HZ = 30, LERP_DELAY = .1;
 export const missionMsg = (o, def) => ({ t: 'mission', name: def.name, o: { mode: o.mode, level: o.level, variant: o.variant, map: o.map, allies: o.allies, enemies: o.enemies, difficulty: o.difficulty, scoreLimit: o.scoreLimit === Infinity ? -1 : o.scoreLimit } });
 
 export function hostNet(c) {
-  const { peer, actors, fx } = c; let rem = null, acc = 0, uiT = 0, n = 0; const evs = [], prevClose = peer.onclose;
+  const { peers, actors, fx } = c; let acc = 0, uiT = 0, n = 0; const evs = [], rem = new Map(), prevClose = new Map(); // rem: peer -> that friend's actor, once they `join`
   const V = v => v && v.isVector3 ? { x: R2(v.x), y: R2(v.y), z: R2(v.z) } : Array.isArray(v) ? v.map(V) : v;
-  for (const k of ['tracer', 'burst', 'explode', 'decal', 'smokeCloud', 'arcChain']) { const f = fx[k]; if (f) fx[k] = (...a) => { if (rem && evs.length < 60) evs.push([k, ...a.map(V)]); return f(...a); }; }
-  const ev = (...e) => { if (rem && evs.length < 60) evs.push(e); };
+  for (const k of ['tracer', 'burst', 'explode', 'decal', 'smokeCloud', 'arcChain']) { const f = fx[k]; if (f) fx[k] = (...a) => { if (rem.size && evs.length < 60) evs.push([k, ...a.map(V)]); return f(...a); }; }
+  const ev = (...e) => { if (rem.size && evs.length < 60) evs.push(e); };
   const pose = a => ({ x: R2(a.pos.x), y: R2(a.pos.y), z: R2(a.pos.z), yaw: R2(a.yaw), rs: a.net.rs });
-  function teleport(a) { const q = a.net; q.rs++; q.x = a.pos.x; q.y = a.pos.y; q.z = a.pos.z; if (a === rem) peer.send({ t: 'tp', ...pose(a) }); } // client re-seeds and echoes rs; older `in` are ignored
-  const drop = () => { if (rem) c.dropRemote(rem); rem = null; evs.length = 0; };
-  const onHello = () => peer.send(missionMsg(c.opts, c.def));
-  const onJoin = m => { if (rem) return; rem = c.mkRemote(m?.team === 1 ? 1 : 0, String(m?.name || '').replace(/[^\w .'-]/g, '').slice(0, 16)); peer.send({ t: 'welcome', id: rem.id, team: rem.team, ...pose(rem) }); };
-  const onIn = m => {
-    const a = rem, q = a?.net; if (!a || !a.alive || m.rs !== q.rs || !(m.n > q.n)) return; // stale (unordered channel) or from before a teleport
+  function teleport(a) { const q = a.net; q.rs++; q.x = a.pos.x; q.y = a.pos.y; q.z = a.pos.z; a.peer?.send({ t: 'tp', ...pose(a) }); } // client re-seeds and echoes rs; older `in` are ignored
+  const drop = p => { const a = rem.get(p); if (a) c.dropRemote(a); rem.delete(p); if (!rem.size) evs.length = 0; };
+  const onHello = (m, p) => p.send(missionMsg(c.opts, c.def));
+  const onJoin = (m, p) => { if (rem.has(p)) return; const a = c.mkRemote(m?.team === 1 ? 1 : 0, String(m?.name || '').replace(/[^\w .'-]/g, '').slice(0, 16) || p.name); a.peer = p; rem.set(p, a); p.send({ t: 'welcome', id: a.id, team: a.team, ...pose(a) }); };
+  const onIn = (m, p) => {
+    const a = rem.get(p), q = a?.net; if (!a || !a.alive || m.rs !== q.rs || !(m.n > q.n)) return; // stale (unordered channel) or from before a teleport
     const x = num(m.x, a.pos.x), z = num(m.z, a.pos.z);
     if (Math.hypot(x - a.pos.x, z - a.pos.z) > 8) return teleport(a); // implausible jump: pull them back
     q.n = m.n; q.x = x; q.z = z; q.y = clamp(num(m.y), 0, 6); q.vx = clamp(num(m.vx), -12, 12); q.vz = clamp(num(m.vz), -12, 12); q.yaw = num(m.yaw); q.pitch = clamp(num(m.pitch), -1.5, 1.5);
     q.crouch = !!m.crouch; q.aim = !!m.aim; q.fire = !!m.fire; q.slot = num(m.slot, -1) | 0; q.gi = num(m.gi) | 0;
     if (m.pc > q.pc) q.pressT = .15; q.pc = num(m.pc, q.pc); q.rc = Math.max(q.rc, num(m.rc)); q.gc = Math.max(q.gc, num(m.gc)); q.uc = Math.max(q.uc, num(m.uc));
   };
-  peer.on('hello', onHello); peer.on('join', onJoin); peer.on('in', onIn); peer.on('leave', drop);
-  peer.onclose = () => { drop(); prevClose?.(); };
-  onHello(); // announce the mission; a joiner already waiting in the lobby sees it at once
+  const hs = [['hello', onHello], ['join', onJoin], ['in', onIn], ['leave', (m, p) => drop(p)]];
+  for (const p of peers) { for (const [k, f] of hs) p.on(k, f); prevClose.set(p, p.onclose); p.onclose = () => { drop(p); prevClose.get(p)?.(); }; onHello(null, p); } // announce the mission; a joiner already waiting in the lobby sees it at once
   function snapshot() {
     const as = actors.map(a => [a.id, a.kind === 'player' ? 'officer' : a.kind, a.team, a.name, R2(a.pos.x), R2(a.pos.y), R2(a.pos.z), R2(a.yaw), R2(a.pitch), Math.max(0, a.hp | 0), a.maxHp | 0, a.shield | 0,
       (a.alive ? 1 : 0) | (a.crouch ? 2 : 0) | (a.stunT > 0 ? 4 : 0), R2(a.vel.x), R2(a.vel.z), a.shotN, a.kills, a.deaths]);
@@ -54,11 +53,12 @@ export function hostNet(c) {
   return {
     ev, teleport,
     tick(dt) {
-      if ((uiT -= dt) <= 0) { uiT = .5; c.el.coop.textContent = rem ? `CO-OP · ${rem.team ? 'DOMINION' : 'UEN'} · PING ${peer.rtt ?? '—'} MS` : 'CO-OP · WAITING FOR A FRIEND TO JOIN'; }
-      if (rem && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; peer.send(snapshot(), true); }
+      if ((uiT -= dt) <= 0) { uiT = .5; const r = [...rem.keys()].map(p => p.rtt).filter(v => v != null), lo = Math.min(...r), hi = Math.max(...r);
+        c.el.coop.textContent = rem.size ? `CO-OP · ${rem.size + 1} PLAYERS · PING ${r.length ? (lo === hi ? lo : lo + '–' + hi) : '—'} MS` : 'CO-OP · WAITING FOR A FRIEND TO JOIN'; }
+      if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(); for (const p of rem.keys()) p.send(m, true); } // built once, sent to every friend
     },
-    end(won, why) { peer.send({ t: 'end', won: !!won, why: why || '' }); },
-    close() { peer.send({ t: 'bye' }); for (const [k, f] of [['hello', onHello], ['join', onJoin], ['in', onIn], ['leave', drop]]) peer.off(k, f); peer.onclose = prevClose; drop(); },
+    end(won, why) { for (const p of peers) p.send({ t: 'end', won: !!won, why: why || '' }); },
+    close() { for (const p of peers) { p.send({ t: 'bye' }); for (const [k, f] of hs) p.off(k, f); p.onclose = prevClose.get(p); drop(p); } },
   };
 }
 
@@ -116,7 +116,7 @@ export function clientNet(c) {
     if (k === 's') { const [name, x, y, z, vol] = a; if (c.WEAPONS[name] && Math.hypot(x - P.pos.x, z - P.pos.z) < 1.5) return; c.sfx(name, { x, y, z }, vol); } // own shots already sounded locally
     else if (k === 'say') c.say([a[0]]);
     else if (k === 'k') c.feedKill(a[0], String(a[1]), a[2], a[3], String(a[4]));
-    else if (k === 'hm') c.hitMark(a[0], a[1]);
+    else if (k === 'hm') { if (a[2] === myId) c.hitMark(a[0], a[1]); } // hit marker only for the shooter
     else if (fx[k]) fx[k](...a.map(unV));
   }
   const bye = text => { if (ended) return; ended = true; c.leave(text); };

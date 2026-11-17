@@ -94,7 +94,7 @@ async function run(root, opts, resolve) {
   const def = vr ? { ...base, ...vr, stages: base.stages.map((s, j) => ({ ...s, ...(vr.stages && vr.stages[j]) })) } : base;
   const auto = !!opts.autoplay || /[?&]bot\b/.test(location.search), tscale = Math.max(1, opts.timeScale | 0);
   // co-op (src/fps-net.js): the host runs the whole sim and streams snapshots; a client only renders them and reports its own player. Offline = both null.
-  const peer = opts.peer ?? net.peer, isClient = !!opts.client, fast = (auto && tscale > 1) || !!opts.timerLoop;
+  const peer = opts.peer ?? net.peer, peers = (opts.peers ?? (opts.peer ? [opts.peer] : net.peers)).filter(p => p.role !== 'join'), isClient = !!opts.client, fast = (auto && tscale > 1) || !!opts.timerLoop;
   if (isClient && !peer) throw new Error('Not connected to a host.');
   let hostN = null, clientN = null;
   const L = opts.testLevel || buildLevel(def, skirmish), W = L.w, H = L.h;
@@ -337,14 +337,18 @@ async function run(root, opts, resolve) {
   }
   function resetModel(a) { a.deadT = 0; if (a.model) { const m = a.model; m.group.visible = true; m.group.rotation.set(0, a.yaw, 0); if (m.tag) m.tag.visible = true; if (m.blob) m.blob.visible = true; if (m.legL) for (const o of [m.legL, m.legR, m.shinL, m.shinR, m.upper, m.head]) o.rotation.set(0, 0, 0); } }
   // co-op: the friend's body. Same actor/weapon code as everyone else; remoteUpdate (below) feeds it the input they report. UEN weapons for both teams, infinite reserve.
+  let uenFriends = 0; // UEN friends in the party: campaign foes hit harder per extra one (dmgScale)
   function mkRemote(team, name) {
     const a = mkActor(team ? 'trooper' : 'officer', team, 0, 0, name || (team ? 'Dominion Friend' : 'Ens. Friend'), 'remote');
     Object.assign(a, { K: KINDS.player, remote: true, inf: true, hp: 100, maxHp: 100, shield: 100, maxShield: 100, eye: 1.62, yaw: P.yaw,
       weapons: ARSENAL.filter(k => issued.includes(k)).map(k => ({ key: k, def: WEAPONS[k], mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve })) }); a.cur = Math.min(1, a.weapons.length - 1);
     a.net = { n: 0, rs: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: P.yaw, pitch: 0, crouch: false, aim: false, fire: false, pc: 0, rc: 0, gc: 0, gi: 0, uc: 0, slot: a.cur, pressT: 0, gren: 3, rc0: 0, gc0: 0, uc0: 0 };
-    respawn(a); a.net.x = a.pos.x; a.net.y = a.pos.y; a.net.z = a.pos.z; return a;
+    respawn(a); a.net.x = a.pos.x; a.net.y = a.pos.y; a.net.z = a.pos.z;
+    if (!team) uenFriends++; if (skirmish) { const b = actors.findLast(o => o.team === team && !o.isPlayer && !o.remote); a.tookBot = !!b; if (b) dropRemote(b); } // skirmish: a friend takes a CPU slot of their side
+    return a;
   }
-  function dropRemote(a) { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); } }
+  function dropRemote(a) { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); a.alive = false; if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); }
+    if (a.remote) { if (!a.team) uenFriends--; if (skirmish && a.tookBot) { const s = L.spawns[a.team][nid % L.spawns[a.team].length]; mkActor(a.team ? SK_FOES[nid % SK_FOES.length] : 'officer', a.team, cx(s.x), cx(s.y), SKIRMISH_NAMES[a.team][nid % SKIRMISH_NAMES[a.team].length], 'hunt'); } } } // ...and the CPU slot comes back when they leave
   function remoteUpdate(a, dt) {
     const n = a.net, k = Math.min(1, 20 * dt); a.pos.x += (n.x - a.pos.x) * k; a.pos.y += (n.y - a.pos.y) * k; a.pos.z += (n.z - a.pos.z) * k; a.vel.set(n.vx, 0, n.vz); a.yaw = n.yaw; a.pitch = n.pitch; a.crouch = n.crouch; a.aim = n.aim;
     const eT = a.crouch ? 1.05 : 1.62; a.eye += (eT - a.eye) * Math.min(1, 12 * dt); a.headY = a.eye + .08; a.bodyHi = a.eye - .1; a.aimY = a.eye - .45;
@@ -353,7 +357,7 @@ async function run(root, opts, resolve) {
     if (n.gc > n.gc0) { n.gc0 = n.gc; const k = GRENADES[n.gi]; if (k && n.gren > 0 && issued.includes(k)) { n.gren--; const g = WEAPONS[k], p = a.pitch;
       launch(a, { ...g }, vO.set(a.pos.x, a.pos.y + a.eye, a.pos.z), vD.set(-Math.sin(a.yaw) * Math.cos(p), Math.sin(p) + .18, -Math.cos(a.yaw) * Math.cos(p)).normalize()); } }
     if (n.uc > n.uc0) { n.uc0 = n.uc; if (stage?.t === 'use' && a.team === 0) for (const c of world.consoles) if (!c.used && c.tag === stage.tag && Math.hypot(c.wx - a.pos.x, c.wz - a.pos.z) < 3.4) { useConsole(c); break; } }
-    const w = a.weapons[a.cur], mag0 = w?.mag; if (w) updateWeapon(a, dt, n.fire, n.pressT > 0); if (w && w.mag < mag0) n.pressT = 0; n.pressT -= dt;
+    if (a.alive) collect(a); const w = a.weapons[a.cur], mag0 = w?.mag; if (w) updateWeapon(a, dt, n.fire, n.pressT > 0); if (w && w.mag < mag0) n.pressT = 0; n.pressT -= dt;
   }
   function addPickup(type, x, z, temp) { const m = models.pickup(type); m.position.set(x, .9, z); scene.add(m); const p = { type, x, z, mesh: m, on: true, t: 0, temp }; pickups.push(p); return p; }
 
@@ -364,7 +368,7 @@ async function run(root, opts, resolve) {
     const s = Math.sin(a); return d.multiplyScalar(Math.cos(a)).addScaledVector(v2, Math.cos(ph) * s).addScaledVector(v3, Math.sin(ph) * s).normalize();
   }
   const human = a => (a.isPlayer && !auto) || a.remote;
-  function dmgScale(src, t) { if (src.isPlayer || src.remote) return 1; if (src.team === 1) return t.isPlayer || t.remote ? foeDmg : skirmish ? .9 + .5 * dlev : foeDmg * 1.1; return skirmish ? .65 : .55; }
+  function dmgScale(src, t) { if (src.isPlayer || src.remote) return 1; if (src.team === 1) return (t.isPlayer || t.remote ? foeDmg : skirmish ? .9 + .5 * dlev : foeDmg * 1.1) * (skirmish ? 1 : 1 + .15 * uenFriends); return skirmish ? .65 : .55; }
   function shoot(a, w) {
     const def = w.def; if (!def.melee) w.mag--;
     if ((a === P || a.remote) && stage && stage.alarm && !def.melee && actors.some(b => b.team === 1 && b.alive && dist(a,b) < 30)) triggerAlarm('weapon fire');
@@ -484,7 +488,7 @@ async function run(root, opts, resolve) {
       if (src && src !== t) { const dx = src.pos.x - t.pos.x, dz = src.pos.z - t.pos.z, ang = Math.atan2(dx * Math.cos(t.yaw) - dz * Math.sin(t.yaw), -dx * Math.sin(t.yaw) - dz * Math.cos(t.yaw));
         const e = el.di.shift(); el.di.push(e); e.style.transform = `rotate(${ang}rad)`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } }
     if (src === P && t !== P) { hits++; const k = t.hp <= 0; el.hm.className = 'hm'; void el.hm.offsetWidth; el.hm.className = 'hm on' + (k ? ' kl' : head ? ' hd' : ''); sfx(k ? 'kill' : head ? 'head' : 'hit', null, .7); }
-    if (src?.remote && t !== src) hostN?.ev('hm', t.hp <= 0 ? 1 : 0, head ? 1 : 0);
+    if (src?.remote && t !== src) hostN?.ev('hm', t.hp <= 0 ? 1 : 0, head ? 1 : 0, src.id);
     if (t.hp <= 0) kill(t, src, head);
   }
   function kill(t, src, head) {
@@ -784,10 +788,13 @@ async function run(root, opts, resolve) {
     }
     const eT = a.crouch ? 1.05 : 1.62; a.eye += (eT - a.eye) * Math.min(1, 12 * dt); a.headY = a.eye + .08; a.bodyHi = a.eye - .1; a.aimY = a.eye - .45;
     if (lowerT > 0) { lowerT -= dt; if (lowerT <= 0 && pendingW >= 0) { a.cur = pendingW; pendingW = -1; } }
-    if (!isClient) for (const p of pickups) { if (!p.on || Math.hypot(p.x - a.pos.x, p.z - a.pos.z) > 1.3) continue;
+    if (!isClient) collect(a);
+  }
+  function collect(a) { // pickups within reach of a human actor (the host player, or a co-op friend's body)
+    for (const p of pickups) { if (!p.on || Math.hypot(p.x - a.pos.x, p.z - a.pos.z) > 1.3 || (a.inf && p.type !== 'health')) continue; // a friend (inf ammo) only takes health
       if (p.type === 'health') { if (a.hp >= a.maxHp) continue; a.hp = Math.min(a.maxHp, a.hp + 45); }
       else { let any = false; for (const w of a.weapons) { const cap = w.def.reserve * 1.5; if (!w.def.melee && w.key !== 'sidearm' && (w.def.pool === 'vharek') === (p.type === 'vharek') && w.reserve < cap) { w.reserve = Math.min(cap, w.reserve + Math.ceil(w.def.mag * 1.5)); any = true; } } if(p.type!=='vharek')for(const k of GRENADES)if(issued.includes(k)&&grenades[k]<WEAPONS[k].reserve){grenades[k]++;any=true;}if (!any) continue; }
-      p.on = false; p.mesh.visible = false; p.t = skirmish ? 20 : 1e9; sfx('pickup'); }
+      p.on = false; p.mesh.visible = false; p.t = skirmish ? 20 : 1e9; sfx('pickup', a.isPlayer ? null : a.pos); }
   }
   function animate(a, dt) {
     const m = a.model; if (!m) return;
@@ -894,6 +901,7 @@ async function run(root, opts, resolve) {
     if (bigMap) { g.translate(P.pos.x * k, P.pos.z * k); g.rotate(-P.yaw); g.scale(1.6 / z, 1.6 / z); } else g.setTransform(1, 0, 0, 1, S / 2, S / 2);
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.fill();
   }
+  let drawN = 0;
   function render(dt) {
     const sh = shake * .035, w = P.weapons[P.cur], bobK = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5) * (P.onGround ? 1 : 0);
     camera.position.set(P.pos.x + (Math.random() - .5) * sh, P.pos.y + P.eye + Math.sin(bob * 2) * .035 * bobK + (Math.random() - .5) * sh, P.pos.z + (Math.random() - .5) * sh);
@@ -911,7 +919,7 @@ async function run(root, opts, resolve) {
     if (P.flashT > 0) P.flashT -= dt; else vm.flash.visible = false;
     vm.glowMat.color.setHex(w.key==='rivet'?0xff6a20:w.key==='arc'?0xb580ff:0xe0b43a).multiplyScalar(w.key === 'lance' ? 1.5 + P.charge / w.def.charge * 7 : w.mag ? 2 : .25);
     updateLights();
-    if (post && q.post) post.render(dt, time); else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+    if (opts.drawEvery !== undefined && (!opts.drawEvery || drawN++ % opts.drawEvery)) { /* test: skip the GPU draw */ } else if (post && q.post) post.render(dt, time); else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
     // crosshair / overlays
     const spread = w.def.spread + P.heat + Math.hypot(P.vel.x, P.vel.z) * .22 + (P.onGround ? 0 : 2);
     el.x.style.setProperty('--g', (4 + spread * (aiming ? 2 : 4.5)) + 'px'); el.x.style.opacity = P.alive ? 1 : 0; el.x.classList.toggle('ads', aiming && w.key !== 'lance');
@@ -1016,11 +1024,11 @@ async function run(root, opts, resolve) {
   const dbg = { mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
-  const nc = { peer, opts, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
+  const nc = { peer, peers, opts, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
     get objText() { return objText; }, set objText(v) { objText = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
     hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark: (k, hd) => { el.hm.className = 'hm'; void el.hm.offsetWidth; el.hm.className = 'hm on' + (k ? ' kl' : hd ? ' hd' : ''); sfx(k ? 'kill' : hd ? 'head' : 'hit', null, .7); },
     input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };
-  if (isClient) clientN = clientNet(nc); else if (peer && peer.role !== 'join') hostN = hostNet(nc);
+  if (isClient) clientN = clientNet(nc); else if (peers.length) hostN = hostNet(nc);
   applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   if (clientN) showOv(`<div class="card"><h5>CO-OP · JOINING YOUR FRIEND'S MISSION</h5><h1>${esc(def.name)}</h1><h2>${P.team ? 'DOMINION ENEMY' : 'UEN SQUADMATE'}</h2><p>${skirmish ? 'You join a skirmish already under way.' : esc(def.brief)}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · E interact · TAB roster · ESC leave</p><div class="go">CLICK TO JOIN</div></div>`);
   else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · H type · V melee · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);

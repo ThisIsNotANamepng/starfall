@@ -9,22 +9,21 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 4. **`journal/` is history only.** Per-stream logs of past work (who did what, review notes). Don't load it unless you need the reasoning behind a past decision; grep it instead.
 
 ## Current state (2026-11-17, Claude Opus coordinating Sonnet subagents)
-- `main` has: Earth rewrite + realism pass (photo-scanned CC0 surfaces, `assets/materials/`), loading screen, campaign **star map → 3D planet view** (Fleet ship models + procedural stations in orbit), **UI size** setting (75–250 %), **multiplayer** (opt-in via Settings: WebRTC copy-paste codes, CO-OP lobby, 2-player FPS co-op in a running mission, friend picks UEN or Vharek), static-site build (`npm run site`), mission look fixes (Ashfall, Skyhook, Ringhold, Maw). All merged with `npm test` + targeted headless checks; per-branch verification details are in `journal/features-2026-11-17.md`.
+- `main` has: Earth rewrite + realism pass (photo-scanned CC0 surfaces, `assets/materials/`), loading screen, campaign **star map → 3D planet view** (Fleet ship models + procedural stations in orbit), **UI size** setting (75–250 %), **multiplayer** (opt-in via Settings: WebRTC copy-paste codes, CO-OP lobby, FPS co-op for up to 8 players (host + 7) in a running mission, friend picks UEN or Vharek), static-site build (`npm run site`), mission look fixes (Ashfall, Skyhook, Ringhold, Maw). All merged with `npm test` + targeted headless checks; per-branch verification details are in `journal/features-2026-11-17.md`.
 - Last full campaign regression was before the realism pass (all green); sample regression after it green; co-op merge re-checked M1 single-player and a co-op skirmish.
 - Never verified (needs the human on the real laptop: Iris Xe + RTX 3050 Ti, 4K panel): real-GPU fps (sky shaders, scan layer, glTF allies, planet view), audio, mouse feel, difficulty/mission length, **co-op between two real machines over the internet**.
 - Still dark by design: Dark Decks (M2), Ghost Ship (M8). Luna ceiling slightly hot near fixtures.
 
 ## Todo queue (user's priorities, in order)
 1. **Multiplayer**, one step at a time (each on its own branch, verified, merged before the next). Decisions (user, 2026-11-17): WebRTC peer-to-peer, **copy-paste codes, no server** (public STUN `stun:stun.l.google.com:19302`), friend drops into the host's **current running mission** as **UEN squadmate or Vharek enemy**, game hosted on a **free static host**, multiplayer **off by default** (Settings → Multiplayer, `sfcMultiplayer`).
-   - 4a transport + lobby (`src/net.js`) — DONE. 4b 2-player FPS co-op (`src/fps-net.js`) — DONE (friend has infinite reserve ammo, no health pickups; client-authoritative movement).
-   - **4b+ up to 8 players — committed on branch `coop8` (`fa598ac`), awaiting coordinator verification + merge** (Sonnet subagent, worktree `.claude/worktrees/agent-a23226a3d2b46c196`; **to resume or verify/merge it read `journal/coop8.md`**) (user asked for "a big limit"; 8 = host + 7, bots fill the rest; ~16 is the practical ceiling without a server). Host keeps one RTCPeerConnection per joiner (`net.peer` → a list), one code pair per friend in the lobby.
-   - 4c: follow the host across missions/interludes (join before the host starts too); also give the friend real ammo/pickups.
+   - 4a transport + lobby (`src/net.js`) — DONE. 4b 2-player FPS co-op (`src/fps-net.js`) — DONE. **4b+ up to 8 players — DONE** (`net.peers` set, one actor per friend, one shared snapshot, host lobby list + "Invite another friend" cap 7, joiner callsign; campaign foes +15 % damage per extra UEN friend, skirmish friends take CPU slots; branch `coop8`, verification in `journal/features-2026-11-17.md`).
+   - 4c: follow the host across missions/interludes (join before the host starts too, and friends connecting while a mission runs); give the friend real ammo (per-client mag/reserve in the snapshot or a client->host ack) and ammo pickups; maybe per-friend interest filtering if 7-friend upload (~120 KB/s for the host) is too much on real links.
    - 4d: Fleet multiplayer (each player commands a side or shares one).
    - 4e: static hosting — build ready (`npm run site` → `site/`, Deploy recipe in CLAUDE.md). **There is no git remote: ask the user before creating a repo or pushing.**
 2. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles); optional: style the native checkboxes (Settings → Multiplayer, Skirmish → Infinite) to the mission-control look.
 
 ## Recent
-- In flight at the end of the 2026-11-17 session: `coop8` (see todo 1 / `journal/coop8.md`). Nothing else is running; `main` was clean at `507c699`.
+- 2026-11-17 (later): `coop8` merged (8-player co-op, skirmish bot-slot fix, `opts.drawEvery` test render skip: co-op tests with `draw=20` run in ~1 min instead of 15-25). Nothing in flight.
 - 2026-11-17: loading screen, campaign star map + 3D planet view + detailed orbiting ships, UI size, multiplayer 4a/4b + opt-in setting, static-site build, look fixes. Details: `journal/features-2026-11-17.md`.
 
 ## Rules that matter (single source: `CLAUDE.md` imports this file)

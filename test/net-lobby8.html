@@ -1,0 +1,26 @@
+<meta charset=utf-8><!doctype html><title>net-lobby8</title><div id=menu></div><div id=game></div>
+<script type="module">
+// Host lobby with several friends: net.pair() host-side peers are put into net.peers (a real WebRTC link per friend is covered by net-lobby.html / net.html).
+// Checks the friend list (name + ping), the 8-player cap on INVITE ANOTHER FRIEND, removal of one friend, and DISCONNECT ALL. Prints LOBBY8 PASS / LOBBY8 FAIL. ?n=3 friends first (default 3).
+import { net, pair } from '../src/net.js';
+const $ = s => document.querySelector(s), btnOf = t => [...document.querySelectorAll('#menu button')].find(b => b.textContent.includes(t)), sleep = ms => new Promise(r => setTimeout(r, ms));
+const wait = (f, ms = 5000) => new Promise((res, rej) => { const t0 = Date.now(), i = setInterval(() => { const v = f(); if (v) { clearInterval(i); res(v) } else if (Date.now() - t0 > ms) { clearInterval(i); rej(new Error('timeout: ' + f)) } }, 50) });
+const rows = () => [...document.querySelectorAll('#menu .pl')].map(r => r.textContent);
+const add = (name, rtt) => { const [a] = pair(rtt / 2), c = a.close; a.close = () => { c(); const i = net.peers.indexOf(a); if (i >= 0) net.peers.splice(i, 1); if (net.peer === a) net.peer = net.peers.at(-1) ?? null }; a.name = name; a.rtt = rtt; net.peers.push(a); net.peer = a; return a };
+try {
+  const st = document.createElement('style'); st.textContent = (await (await fetch('../index.html')).text()).match(/<style>([\s\S]*?)<\/style>/)[1]; document.head.append(st); // the real menu CSS, for the screenshot
+  localStorage.sfcMultiplayer = '1'; await import('../src/main.js');
+  const names = ['Pat', 'Rook', 'Dee', 'Vesper', 'Ash', 'Moth', 'Quill'], n = +(new URLSearchParams(location.search).get('n') ?? 3), ps = names.slice(0, n).map((x, i) => add(x, 40 + 35 * i));
+  btnOf('CO-OP').click(); await wait(() => btnOf('INVITE ANOTHER FRIEND'));
+  await wait(() => rows().length === n); console.log('list:', rows().join(' | '), '| status:', $('.st').textContent, '| invite disabled:', btnOf('INVITE').disabled);
+  if (btnOf('INVITE').disabled) throw new Error('invite disabled below the cap');
+  if (location.search.includes('hold')) await new Promise(() => {}); // &hold: stop here for a screenshot of the list
+  for (const [i, x] of names.slice(n).entries()) ps.push(add(x, 150 + i)); // fill up to 7 friends
+  await wait(() => rows().length === 7); console.log('full:', $('.st').textContent, '| invite disabled:', btnOf('INVITE').disabled);
+  if (!btnOf('INVITE').disabled) throw new Error('invite not disabled at 8 players'); if (!/8 PLAYERS/.test($('.st').textContent)) throw new Error('status lacks 8 players');
+  ps[1].close(); await wait(() => rows().length === 6); if (btnOf('INVITE').disabled) throw new Error('invite stays disabled after a friend left');
+  if (rows().some(r => r.startsWith('Rook'))) throw new Error('left friend still listed');
+  btnOf('DISCONNECT ALL').click(); await wait(() => btnOf('HOST A GAME')); if (net.peers.length) throw new Error('peers left after DISCONNECT ALL');
+  console.log('LOBBY8 PASS');
+} catch (e) { console.log('LOBBY8 FAIL ' + e.message, 'status=' + $('.st')?.textContent, $('#err')?.textContent || '') }
+</script>
