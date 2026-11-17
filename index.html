@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Starfall Concord</title>
+<title>Starfall</title>
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 <style>
   :root{--fg:#f2f2f2;--dim:#8a8a8a;--line:rgba(255,255,255,.16);--accent:#ff5a1f}
@@ -57,14 +57,16 @@
   .scene .say i{display:block;color:var(--dim);font-size:13px}
   .scene .say small{display:block;margin-top:12px;color:var(--accent);font:11px ui-monospace,monospace;letter-spacing:.2em}
   #err{color:#ff3b30;white-space:pre-wrap;max-width:900px;font:12px ui-monospace,monospace}
-  #tele{position:fixed;left:8vw;right:8vw;bottom:3vh;display:flex;justify-content:space-between;color:var(--dim);font:11px ui-monospace,monospace;letter-spacing:.2em;pointer-events:none}
+  /* footer sits in the flow under the last menu row, so large text sizes scroll it instead of overlapping it */
+  #menu:has(#tele){padding-bottom:3vh} #menu:has(#tele)>:first-child{margin-top:auto}
+  #tele{margin-top:auto;flex-shrink:0;display:flex;justify-content:space-between;color:var(--dim);font:11px ui-monospace,monospace;letter-spacing:.2em;pointer-events:none}
 </style>
 <div id="game"></div>
 <div id="menu"><h1>STARFALL<small>LOADING…</small></h1></div>
 <script>
   // Modules cannot load from file:// — tell the player instead of showing a dead menu.
   if (location.protocol === 'file:') document.getElementById('menu').innerHTML =
-    '<h1>STARFALL<small><b>CONCORD</b></small></h1><p>This game must be started through its launcher, not by opening index.html directly.<br>In a terminal run: <code>' +
+    '<h1>STARFALL<small><b>UNITED EARTH NAVY</b></small></h1><p>This game must be started through its launcher, not by opening index.html directly.<br>In a terminal run: <code>' +
     decodeURIComponent(location.pathname).replace(/index\.html$/, '') + 'run.sh</code></p>';
 </script>
 <script type="module" src="./src/main.js"></script>

@@ -14,18 +14,21 @@ import { CELL, WALL_H, CRATE_H, FLOOR, WALL, WINDOW, CRATE, DOOR, CONSOLE } from
 
 // style: clean | iron | lattice | sand. amb = baked fill, hemi = sky fill, key = shadow-casting key light, env = reflection strength
 export const THEMES = {
-  concord: { style: 'clean', wall: '#b9c3cc', floor: '#59646e', ceil: '#8d98a2', crate: '#56758c', accent: 0x39d0ff, light: [1, 1.04, 1.12], amb: .3, hemi: .5, key: 1.5, env: .75, expo: 1.05, fog: 0x0a1622, fogD: .012, neb1: [.1, .25, .6], neb2: [.5, .15, .5], planet: [.25, .5, .8] },
-  dark: { style: 'clean', wall: '#a3adb7', floor: '#4a545e', ceil: '#757f89', crate: '#56758c', accent: 0xffa030, light: [1.1, .5, .22], amb: .07, hemi: .16, key: .35, env: .22, expo: 1.15, fog: 0x050608, fogD: .03, torch: 1, neb1: [.1, .25, .6], neb2: [.5, .15, .5], planet: [.25, .5, .8] },
-  tessa: { style: 'clean', wall: '#cfc7b6', floor: '#515d5e', ceil: '#a4a89c', crate: '#3d8a81', accent: 0x35ffc0, light: [1.08, 1.02, .88], amb: .3, hemi: .5, key: 1.45, env: .75, expo: 1.05, fog: 0x0b1614, fogD: .012, neb1: [.05, .4, .35], neb2: [.6, .35, .1], planet: [.8, .6, .4] },
+  concord: { style: 'clean', navy: 1, glow: .3, wall: '#bfc3c8', floor: '#575b62', ceil: '#8e9296', crate: '#2f4678', accent: 0xc9a227, light: [1.08, 1.04, .98], amb: .3, hemi: .5, key: 1.5, env: .75, expo: 1.05, fog: 0x090d16, fogD: .012, neb1: [.1, .25, .6], neb2: [.5, .15, .5], planet: [.25, .5, .8] },
+  dark: { style: 'clean', navy: 1, glow: .5, wall: '#a5a9ae', floor: '#47494f', ceil: '#76797e', crate: '#2a406c', accent: 0xc9a227, light: [1.1, .5, .22], amb: .07, hemi: .16, key: .35, env: .22, expo: 1.15, fog: 0x050608, fogD: .03, torch: 1, neb1: [.1, .25, .6], neb2: [.5, .15, .5], planet: [.25, .5, .8] },
+  tessa: { style: 'clean', navy: 1, glow: .3, wall: '#d2cbbc', floor: '#4f5359', ceil: '#a8aaa4', crate: '#2f4678', accent: 0xc9a227, light: [1.08, 1.02, .88], amb: .3, hemi: .5, key: 1.45, env: .75, expo: 1.05, fog: 0x0e1016, fogD: .012, neb1: [.05, .4, .35], neb2: [.6, .35, .1], planet: [.8, .6, .4] },
   kessar: { style: 'sand', wall: '#a88d6c', floor: '#a47c54', ceil: '#6d5a48', crate: '#6f6248', accent: 0xffb060, light: [1.2, .9, .6], amb: .3, hemi: .4, key: 3.4, env: .6, expo: .9, fog: 0xc79a78, fogD: .0042, sky: 1 },
   foundry: { style: 'iron', wall: '#5c4c44', floor: '#352b2b', ceil: '#2f2626', crate: '#6a3a22', accent: 0xff7a18, light: [1.3, .62, .28], amb: .22, hemi: .3, key: 1.25, env: .5, expo: 1.15, fog: 0x1a0a04, fogD: .022, neb1: [.6, .2, .05], neb2: [.3, .05, .05], planet: [.6, .3, .2] },
-  derelict: { style: 'clean', wall: '#8a96a2', floor: '#3d4650', ceil: '#59626c', crate: '#4a5a66', accent: 0x4a7fa8, light: [.5, .7, 1], amb: .035, hemi: .1, key: .16, env: .14, expo: 1.2, fog: 0x020305, fogD: .042, torch: 1, neb1: [.05, .1, .3], neb2: [.2, .1, .3], planet: [.9, .85, .7] },
+  derelict: { style: 'clean', navy: 1, glow: .5, wall: '#8c9096', floor: '#3c4046', ceil: '#5a5d63', crate: '#263a63', accent: 0xc9a227, light: [.5, .7, 1], amb: .035, hemi: .1, key: .16, env: .14, expo: 1.2, fog: 0x020305, fogD: .042, torch: 1, neb1: [.05, .1, .3], neb2: [.2, .1, .3], planet: [.9, .85, .7] },
   brig: { style: 'iron', wall: '#514849', floor: '#2d2728', ceil: '#2a2426', crate: '#4a2a2a', accent: 0xff3b20, light: [1.2, .52, .42], amb: .22, hemi: .32, key: 1.25, env: .5, expo: 1.15, fog: 0x140606, fogD: .02, neb1: [.5, .08, .08], neb2: [.2, .1, .4], planet: [.5, .25, .2] },
   maw: { style: 'iron', wall: '#463e46', floor: '#28232a', ceil: '#231f25', crate: '#3a2a3e', accent: 0xd040ff, light: [1.1, .5, .85], amb: .22, hemi: .3, key: 1.25, env: .5, expo: 1.15, fog: 0x10060f, fogD: .02, trim2: 0xff3b20, neb1: [.5, .08, .08], neb2: [.3, .05, .5], planet: [.95, .9, .75] },
   ice: { style: 'ice', wall: '#cbd7e1', floor: '#68747f', ceil: '#a9b6c2', crate: '#4d7d99', accent: 0x7fd8ff, trim2: 0xff9a40, light: [.9, 1, 1.14], amb: .34, hemi: .52, key: 1.25, env: .85, expo: 1.0, fog: 0xa9bccd, fogD: .012, skyMode: 4, outCol: [.78, .88, 1], hemiSky: 0xd6e6ff, hemiGnd: 0x8ea4bc, keyCol: 0xe4f0ff, neb1: [0, 0, 0], neb2: [0, 0, 0], planet: [.8, .85, .95] },
   hull: { style: 'hull', wall: '#8b939c', floor: '#a2a9b1', ceil: '#555d66', crate: '#7a6a4a', accent: 0xffb040, trim2: 0xff3b30, light: [1.1, 1.1, 1.2], amb: .18, hemi: .1, key: 4.2, env: .6, expo: .95, fog: 0x000000, fogD: .0004, sky: 2, sunY: .42, noCeil: 1, outCol: [.62, .62, .68], hemiSky: 0x8fa8ff, hemiGnd: 0x30343c, keyCol: 0xfff1de, neb1: [0, 0, 0], neb2: [0, 0, 0], planet: [.3, .52, .92] },
   ringhold: { style: 'ring', wall: '#8c7561', floor: '#3d352e', ceil: '#4a3d33', crate: '#6b5a3a', accent: 0xffb347, trim2: 0x74d86a, light: [1.3, 1, .62], amb: .27, hemi: .36, key: 1.2, env: .5, expo: 1.12, fog: 0x1b130b, fogD: .016, neb1: [.45, .22, .08], neb2: [.1, .3, .2], planet: [.55, .65, .45] },
   ashfall: { style: 'ash', wall: '#6a5d56', floor: '#a29d9a', ceil: '#3a3230', crate: '#5a4a3a', accent: 0xff6a2a, light: [1.2, .7, .5], amb: .4, hemi: .55, key: 1.9, env: .32, expo: 1.05, fog: 0x7e6058, fogD: .008, sky: 3, sunY: .2, noCeil: 1, noTrim: 1, outCol: [.95, .9, .88], hemiSky: 0xb07a6c, hemiGnd: 0x5a4a44, keyCol: 0xffb08a, planet: [.8, .5, .4] },
+  earth: { style: 'earth', glow: .3, noTrim: 1, frame: 0x3a2c1e, wall: '#d9d3c5', floor: '#0f1b33', ceil: '#e7e4dc', crate: '#2f4678', accent: 0xc9a227, light: [1.06, 1.02, .93], amb: .42, hemi: .72, key: 1.25, env: .8, expo: 1.0, fog: 0x9ea6b0, fogD: .007, skyMode: 5, outCol: [.8, .84, .9], hemiSky: 0xe0e6f0, hemiGnd: 0x8c8678, keyCol: 0xf4f0e8, neb1: [0, 0, 0], neb2: [0, 0, 0] },
+  skyhook: { style: 'skyhook', outFloor: 1, noTrim: 1, wall: '#a9a59b', floor: '#74716a', ceil: '#6f6d69', crate: '#4d6556', accent: 0xffc01a, trim2: 0xff5a1f, light: [1.05, 1.02, .95], amb: .28, hemi: .42, key: 2.2, env: .5, expo: .9, fog: 0xbccadb, fogD: .0012, sky: 1, skyMode: 6, sunY: .55, outCol: [1, .98, .94], hemiSky: 0x9ec4ff, hemiGnd: 0x8a8070, keyCol: 0xfff3e0, planet: [.5, .7, 1] },
+  luna: { style: 'luna', glow: .5, wall: '#9b9fa5', floor: '#5c5d60', ceil: '#686c72', crate: '#7c8793', accent: 0xff9a1a, trim2: 0xc9a227, light: [1, 1, 1.04], amb: .3, hemi: .45, key: 1.7, env: .55, expo: 1.0, fog: 0x05060a, fogD: .004, skyMode: 7, sunY: .42, outCol: [.9, .9, .92], keyCol: 0xfff4e6, planet: [.4, .75, 1.4] }, // indoor dry-dock lighting (no th.sky): ceilings do not cast shadows, a sun key would shine through them
   lattice: { style: 'lattice', wall: '#655684', floor: '#3a3050', ceil: '#3c3156', crate: '#8a6a2a', accent: 0xffc840, light: [1.2, .95, .6], amb: .27, hemi: .38, key: 1.1, env: .65, expo: 1.1, fog: 0x150c26, fogD: .014, trim2: 0xa060ff, neb1: [.45, .2, .8], neb2: [.8, .55, .1], planet: [1, .95, .8] },
 };
 
@@ -215,7 +218,7 @@ function wallTexNew(th, variant) {
   if (th.style === 'hull') return pbrTex(W2, H2, th.wall, .48, .85, P => { // armour plating: bolted plates, stencils, micro-meteor pits
     for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) { const sh = ((i + j) % 2) * .07 - .04; P.panel(i / 2, j / 3, .5, 1 / 3, sh, 156 + (i + j) % 2 * 16, .4 + R() * .18, .85); for (const [bx, by] of [[.03, .025], [.47, .025], [.03, .3], [.47, .3]]) P.bolt(i / 2 + bx, j / 3 + by, 4); }
     P.r(0, .46, 1, .05, '#16161a', 140, .6, .5); const g = P.g; g.save(); g.beginPath(); g.rect(0, .465 * P.h, P.w, .04 * P.h); g.clip(); g.fillStyle = variant ? 'rgba(220,60,40,.9)' : acc; for (let i = -2; i < 14; i++) { g.beginPath(); g.moveTo(i * 44, .505 * P.h); g.lineTo(i * 44 + 22, .505 * P.h); g.lineTo(i * 44 + 52, .465 * P.h); g.lineTo(i * 44 + 30, .465 * P.h); g.fill(); } g.restore();
-    P.text('CSV-' + (100 + R() * 899 | 0), .08, .12, 52, 'rgba(235,235,235,.7)'); P.text('HULL ' + String.fromCharCode(65 + R() * 6 | 0) + '-' + (10 + R() * 89 | 0), .08, .8, 34, 'rgba(235,235,235,.55)');
+    P.text('VHK-' + (100 + R() * 899 | 0), .08, .12, 52, 'rgba(235,235,235,.7)'); P.text('HULL ' + String.fromCharCode(65 + R() * 6 | 0) + '-' + (10 + R() * 89 | 0), .08, .8, 34, 'rgba(235,235,235,.55)');
     if (variant) { P.panel(.15, .62, .7, .15, -.6, 110, .3, .6); P.em(.19, .65, .62, .008, acc); P.em(.19, .72, .3, .008, acc); }
     for (let i = 0; i < 46; i++) { const x = R() * P.w, y = R() * P.h, r = 1.5 + R() * 4; for (const [q, f] of [[g, 'rgba(10,10,12,.7)'], [P.hg, '#303030']]) { q.fillStyle = f; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); } }
     for (let i = 0; i < 6; i++) { const x = R(), y = R(); const gr = g.createRadialGradient(x * P.w, y * P.h, 2, x * P.w, y * P.h, 50 + R() * 60); gr.addColorStop(0, 'rgba(14,12,12,.55)'); gr.addColorStop(1, 'rgba(14,12,12,0)'); g.fillStyle = gr; g.fillRect(0, 0, P.w, P.h); }
@@ -236,10 +239,88 @@ function wallTexNew(th, variant) {
     const gr = g.createLinearGradient(0, 0, 0, P.h); gr.addColorStop(0, 'rgba(160,154,148,.55)'); gr.addColorStop(.25, 'rgba(150,144,138,.12)'); gr.addColorStop(1, 'rgba(120,114,108,.28)'); g.fillStyle = gr; g.fillRect(0, 0, P.w, P.h);
     if (variant) { P.text('VHK ' + (10 + R() * 89 | 0), .12, .22, 60, 'rgba(200,170,140,.35)'); P.r(.1, .32, .8, .012, 'rgba(200,170,140,.3)'); }
   }, { grime: .55, rough: .5, bump: 4 });
+  const grain = (P, x, y, w, h, n, dark) => { for (let i = 0; i < n; i++) { const a = R(); P.r(x + R() * w, y, .0015 + R() * .004, h, `rgba(${dark ? '30,14,4' : '255,214,160'},${.04 + a * .14})`, 120 + a * 40, .55, 0); } };
+  if (th.style === 'earth') return pbrTex(W2, H2, th.wall, .8, 0, P => { // Admiralty annex: plastered upper wall, walnut wainscot, brass rail, stone skirting
+    P.r(0, 0, 1, .07, 'rgba(0,0,0,.14)', 120, .85, 0); P.r(0, .07, 1, .004, 'rgba(0,0,0,.35)', 60, .85, 0);
+    for (let i = 0; i < 2; i++) { P.panel(i / 2, .08, .5, .46, (i % 2) * .02 - .01, 160, .78, 0); P.panel(i / 2 + .035, .12, .43, .38, -.025, 150, .8, 0); }
+    for (let i = 0; i < 9; i++) P.r(.04, .16 + i * .036, .92, .0015, 'rgba(120,110,95,.12)', 140, .9, 0);
+    P.r(0, .54, 1, .018, '#c9a227', 170, .32, 1); P.r(0, .54, 1, .018, 'rgba(0,0,0,.18)'); P.r(0, .558, 1, .008, 'rgba(0,0,0,.5)', 60, .8, 0); // brass chair rail
+    for (let i = 0; i < 4; i++) { const x = i / 4; P.panel(x, .57, .25, .31, -.1 + (i % 2) * .04, 150, .55, 0); P.r(x + .01, .58, .23, .29, '#5a3a22'); grain(P, x + .01, .58, .23, .29, 34, true); grain(P, x + .01, .58, .23, .29, 22, false); P.panel(x + .04, .61, .17, .23, .03, 160, .45, 0); }
+    P.r(0, .88, 1, .12, '#7b756b', 150, .5, 0); P.r(0, .88, 1, .012, 'rgba(0,0,0,.5)', 60, .7, 0); for (let i = 0; i < 4; i++) P.r(i / 4, .88, .003, .12, 'rgba(0,0,0,.45)', 60, .8, 0);
+    P.r(0, .87, 1, .014, 'rgba(0,0,0,.4)'); P.streaks(6, 'rgba(70,60,45,.12)', 0, .08, 1, .4);
+    if (variant) { P.panel(.3, .17, .4, .27, -.55, 110, .4, .3); P.r(.325, .2, .35, .21, '#14233f'); P.r(.325, .2, .35, .21, 'rgba(255,255,255,.04)', 150, .3, 0); const g = P.g; g.fillStyle = '#c9a227'; g.beginPath(); g.arc(.5 * P.w, .305 * P.h, 38, 0, 7); g.fill(); g.fillStyle = '#14233f'; g.beginPath(); g.arc(.5 * P.w, .305 * P.h, 29, 0, 7); g.fill(); g.fillStyle = '#c9a227'; for (let k = 0; k < 5; k++) { g.beginPath(); const a = k * 1.2566 - 1.5708; g.moveTo(.5 * P.w + Math.cos(a) * 24, .305 * P.h + Math.sin(a) * 24); g.lineTo(.5 * P.w + Math.cos(a + .6) * 9, .305 * P.h + Math.sin(a + .6) * 9); g.lineTo(.5 * P.w + Math.cos(a + 1.2566) * 24, .305 * P.h + Math.sin(a + 1.2566) * 24); g.fill(); }
+      P.text('UNITED EARTH NAVY', .35, .385, 16, 'rgba(201,162,39,.9)'); P.panel(.4, .46, .2, .05, -.2, 150, .3, 1); P.r(.405, .47, .19, .03, '#c9a227'); P.text('ADMIRALTY', .43, .474, 13, 'rgba(20,30,50,.8)'); }
+    else { P.panel(.62, .17, .28, .13, -.2, 150, .5, 0); P.text('ROOM ' + (100 + R() * 299 | 0), .66, .2, 20, 'rgba(60,55,45,.6)'); }
+    P.scuffs(40, 0, .56, 1, .44); P.chips(5, 0, .88, 1, .12);
+  }, { grime: .18, rough: .35, bump: 2.5 });
+  if (th.style === 'skyhook') return pbrTex(W2, H2, th.wall, .93, .05, P => { // cast concrete: shuttered panel joints, tie-holes, steel base band, hazard stripe, stencils
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j * .21, .5, .21, (R() - .5) * .08, 150, .93, .05); for (const [bx, by] of [[.07, .05], [.43, .05], [.07, .16], [.43, .16]]) { P.bolt(i / 2 + bx, j * .21 + by, 4); } }
+    for (let i = 0; i < 70; i++) { const x = R(), y = R() * .84; P.r(x, y, .002 + R() * .02, .003, `rgba(${R() < .5 ? '40,38,34' : '230,226,216'},.16)`, 100 + R() * 80, .95, 0); }
+    P.r(0, .84, 1, .16, '#40454b', 150, .5, .85); for (let i = 0; i < 6; i++) { P.r(i / 6, .84, .004, .16, 'rgba(0,0,0,.6)', 40, .9, 0); P.bolt(i / 6 + .04, .87, 5); P.bolt(i / 6 + .04, .97, 5); }
+    const g = P.g; g.save(); g.beginPath(); g.rect(0, .78 * P.h, P.w, .045 * P.h); g.clip(); g.fillStyle = '#16140f'; g.fillRect(0, .78 * P.h, P.w, .05 * P.h); g.fillStyle = '#e8b81a'; for (let i = -2; i < 14; i++) { g.beginPath(); g.moveTo(i * 44, .825 * P.h); g.lineTo(i * 44 + 22, .825 * P.h); g.lineTo(i * 44 + 52, .78 * P.h); g.lineTo(i * 44 + 30, .78 * P.h); g.fill(); } g.restore();
+    P.text('QTO-' + String.fromCharCode(65 + R() * 6 | 0) + (10 + R() * 89 | 0), .08, .1, 56, 'rgba(235,232,222,.7)'); P.r(.08, .21, .3, .012, 'rgba(235,232,222,.55)', 140, .8, 0);
+    if (variant) { P.panel(.14, .3, .72, .24, -.5, 110, .5, .7); P.r(.17, .33, .66, .18, '#e8b81a'); P.text('ANCHOR', .22, .34, 54, '#16140f'); P.text('HARD HAT AREA', .2, .44, 28, '#16140f'); P.r(.17, .33, .66, .008, '#16140f'); P.r(.17, .502, .66, .008, '#16140f'); }
+    else { P.panel(.55, .3, .35, .22, -.4, 110, .5, .6); for (let i = 0; i < 7; i++) P.r(.58, .32 + i * .028, .29, .012, 'rgba(0,0,0,.8)', 30, .9, 0); } // louvre vent
+    P.streaks(34, 'rgba(60,54,46,.35)', 0, 0, 1, .8); P.streaks(10, 'rgba(120,70,30,.3)', 0, .1, 1, .7); P.scuffs(90, 0, .6, 1, .4); P.chips(18, 0, .8, 1, .2);
+    const gr = g.createLinearGradient(0, .55 * P.h, 0, P.h); gr.addColorStop(0, 'rgba(190,170,140,0)'); gr.addColorStop(1, 'rgba(190,170,140,.28)'); g.fillStyle = gr; g.fillRect(0, .55 * P.h, P.w, .45 * P.h); // wind-blown dust at the base
+  }, { grime: .5, rough: .6, bump: 4 });
+  if (th.style === 'luna') return pbrTex(W2, H2, th.wall, .5, .3, P => { // pressurised dry-dock: composite panels with orange safety band, regolith dust creeping up from the deck
+    P.panel(0, 0, 1, .1, -.3, 140, .4, .8); for (let i = 0; i < 12; i++) P.r(.07 + i * .07, .03, .04, .045, 'rgba(0,0,0,.7)', 30, .9, 0);
+    for (let i = 0; i < 3; i++) { P.panel(i / 3, .1, 1 / 3, .36, .03 - (i % 2) * .05, 170, .45, .2); P.panel(i / 3 + .03, .14, 1 / 3 - .06, .28, -.03, 158, .5, .2); for (const [bx, by] of [[.02, .12], [.31, .12], [.02, .44], [.31, .44]]) P.bolt(i / 3 + bx, by, 3.5); }
+    P.r(0, .47, 1, .05, th.wall, 150, .4, .3); P.r(0, .47, 1, .05, 'rgba(255,154,26,.9)'); P.r(0, .47, 1, .05, 'rgba(0,0,0,.15)'); P.r(0, .52, 1, .006, 'rgba(0,0,0,.5)', 60, .8, 0);
+    for (let i = 0; i < 2; i++) P.panel(i / 2, .53, .5, .3, .02, 166, .5, .25);
+    P.text('CY-' + (10 + R() * 89 | 0) + String.fromCharCode(65 + R() * 6 | 0), .06, .13, 44, 'rgba(25,30,40,.6)'); P.r(.06, .21, .22, .008, 'rgba(25,30,40,.5)');
+    if (variant) { P.panel(.52, .56, .4, .22, -.5, 110, .3, .5); for (let i = 0; i < 6; i++) P.r(.55, .58 + i * .03, .34, .012, 'rgba(0,0,0,.7)', 40, .9, 0); P.em(.06, .6, .3, .1, 'rgba(255,154,26,.35)'); P.text('LOCK 3', .08, .62, 30, 'rgba(30,18,6,.8)'); }
+    P.panel(0, .83, 1, .17, -.35, 150, .45, .9); for (let i = 0; i < 8; i++) P.bolt(.07 + i * .123, .9, 4);
+    const g = P.g, gr = g.createLinearGradient(0, .45 * P.h, 0, P.h); gr.addColorStop(0, 'rgba(120,114,106,0)'); gr.addColorStop(.6, 'rgba(120,114,106,.5)'); gr.addColorStop(1, 'rgba(98,94,88,.88)'); g.fillStyle = gr; g.fillRect(0, .45 * P.h, P.w, .55 * P.h);
+    for (let i = 0; i < 400; i++) { const y = 1 - Math.pow(R(), 2.4) * .55; P.r(R(), y, .002 + R() * .012, .002 + R() * .008, `rgba(${R() < .5 ? '90,86,82' : '170,164,156'},${.3 + R() * .4})`, 140 + R() * 60, .98, 0); }
+    P.streaks(8, 'rgba(30,30,34,.25)', 0, 0, 1, .5); P.scuffs(110, 0, .53, 1, .47);
+  }, { grime: .35, rough: .35, bump: 3.2 });
+  if (th.navy) return pbrTex(W2, H2, th.wall, .5, .25, P => { // UEN ship interior: grey upper bulkhead, gold band, navy kick panels with stencilled deck marks
+    const NV = '#17274a', GD = '#c9a227', g = P.g, deck = 10 + R() * 89 | 0;
+    P.panel(0, 0, 1, .1, -.3, 140, .45, .8); for (let i = 0; i < 14; i++) P.r(.08 + i * .062, .03, .04, .045, 'rgba(0,0,0,.8)', 25, .9, 0);
+    P.panel(0, .1, 1, .31, .05, 172, .48, .15); P.panel(.07, .14, .86, .23, -.03, 158, .52, .15); for (let i = 0; i < 3; i++) P.r(.1, .17 + i * .07, .8, .004, 'rgba(0,0,0,.35)', 110);
+    P.r(0, .41, 1, .032, GD, 150, .32, .8); P.r(0, .41, 1, .032, 'rgba(0,0,0,.16)'); P.r(0, .443, 1, .006, 'rgba(0,0,0,.55)', 60, .8, 0); // gold rail
+    P.r(0, .449, 1, .551, NV, 150, .45, .25);
+    P.panel(0, .455, .5, .335, .02, 168, .5, .2); P.panel(.5, .455, .5, .335, .02, 168, .5, .2);
+    P.text('UES ' + (variant ? 'MERIDIAN' : 'D' + deck), .07, .49, 34, 'rgba(201,162,39,.8)'); P.r(.07, .54, .14, .006, 'rgba(201,162,39,.7)');
+    g.fillStyle = 'rgba(201,162,39,.85)'; for (let k = 0; k < 3; k++) { g.beginPath(); const x = (.62 + k * .07) * P.w, y = .5 * P.h; g.moveTo(x, y + 30); g.lineTo(x + 14, y); g.lineTo(x + 28, y + 30); g.lineTo(x + 20, y + 30); g.lineTo(x + 14, y + 14); g.lineTo(x + 8, y + 30); g.fill(); }
+    P.panel(0, .79, 1, .21, -.42, 150, .38, 1); for (let i = 0; i < 8; i++) P.bolt(.07 + i * .123, .815, 4.5);
+    if (variant) { P.panel(.14, .15, .5, .2, -.75, 95, .15, .2); P.em(.165, .17, .45, .008, GD); for (let i = 0; i < 6; i++) P.em(.165 + (i % 2) * .23, .19 + (i >> 1) * .045, .08 + R() * .12, .012, GD); P.em(.52, .2, .08, .1, GD);
+      P.panel(.6, .56, .3, .2, -.5, 120, .5, .9); for (let i = 0; i < 9; i++) P.r(.62, .575 + i * .02, .26, .009, 'rgba(0,0,0,.85)', 30, .9, 0); }
+    P.scuffs(110, 0, .46, 1, .54); P.chips(36, 0, .78, 1, .22); P.chips(8, 0, .1, 1, .3); P.streaks(8, 'rgba(30,24,18,.25)');
+  }, { grime: th.torch ? .6 : .32, bump: 3 });
   return null;
 }
 function floorTexNew(th, edge) {
   const acc = hexCss(th.accent), R = Math.random;
+  if (th.style === 'earth') return pbrTex(512, 512, th.floor, .96, 0, P => { // navy wool carpet: woven grain, subtle diamond pattern, wear lanes
+    const g = P.g; for (let i = 0; i < 2600; i++) { const x = R(), y = R(), l = R() < .5; P.r(x, y, l ? .01 + R() * .02 : .002, l ? .002 : .01 + R() * .02, `rgba(${R() < .5 ? '8,14,30' : '70,88,130'},${.06 + R() * .1})`, 110 + R() * 60, .98, 0); }
+    g.strokeStyle = 'rgba(201,162,39,.16)'; g.lineWidth = 2; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = (i + .5) * 128, y = (j + .5) * 128; g.beginPath(); g.moveTo(x, y - 28); g.lineTo(x + 28, y); g.lineTo(x, y + 28); g.lineTo(x - 28, y); g.closePath(); g.stroke(); }
+    for (let i = 0; i < 8; i++) { g.strokeStyle = 'rgba(201,162,39,.1)'; g.lineWidth = 1; g.beginPath(); g.arc(256, 256, 40 + i * 28, 0, 7); g.stroke(); } // faint rosette keeps tiling seams out of sight
+    if (edge) P.r(0, 0, 1, 1, 'rgba(0,0,0,.14)'); P.streaks(4, 'rgba(0,0,0,.18)');
+  }, { grime: .25, rough: 1, bump: 3 });
+  if (th.style === 'skyhook' && edge === 2) return pbrTex(512, 512, '#9d998f', .95, 0, P => { // weathered open-air apron: dust drifts, grit, expansion joint
+    for (let i = 0; i < 24; i++) P.r(0, R(), 1, .01 + R() * .03, R() < .5 ? 'rgba(210,190,150,.14)' : 'rgba(40,38,34,.1)', 110 + R() * 70, .96, 0);
+    for (let i = 0; i < 500; i++) P.r(R(), R(), .002 + R() * .006, .002 + R() * .005, `rgba(${R() < .5 ? '60,56,50' : '225,215,195'},.4)`, 100 + R() * 100, .95, 0);
+    P.r(.495, 0, .01, 1, 'rgba(0,0,0,.6)', 40, .9, 0); P.r(0, .495, 1, .01, 'rgba(0,0,0,.6)', 40, .9, 0); P.streaks(6, 'rgba(30,26,22,.3)'); P.scuffs(60);
+  }, { grime: .5, rough: 1, bump: 4 });
+  if (th.style === 'skyhook') return pbrTex(512, 512, th.floor, .9, .05, P => { // power-floated slab: joints, tyre marks, oil, painted walkway lines
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .06, 150, .9, .05);
+    for (let i = 0; i < 6; i++) P.r(0, .1 + R() * .8, 1, .012, 'rgba(10,10,10,.22)', 100, .6, 0);
+    for (let i = 0; i < 5; i++) { const x = R(), y = R(), r = 18 + R() * 40, gr = P.g.createRadialGradient(x * 512, y * 512, 2, x * 512, y * 512, r); gr.addColorStop(0, 'rgba(14,12,10,.55)'); gr.addColorStop(1, 'rgba(14,12,10,0)'); P.g.fillStyle = gr; P.g.fillRect(x * 512 - r, y * 512 - r, r * 2, r * 2); }
+    if (edge) for (const [x, y, w, h] of [[0, 0, 1, .04], [0, .96, 1, .04], [0, 0, .04, 1], [.96, 0, .04, 1]]) P.r(x, y, w, h, 'rgba(20,18,14,.4)');
+    P.scuffs(110); P.chips(8); P.streaks(8, 'rgba(20,16,12,.3)'); for (let i = 0; i < 120; i++) P.r(R(), R(), .003 + R() * .01, .003, 'rgba(220,205,170,.25)', 150, .98, 0);
+  }, { grime: .45, rough: .7, bump: 3.5 });
+  if (th.style === 'luna') return pbrTex(512, 512, th.floor, .75, .5, P => { // dry-dock deck plate under a skin of regolith: boot tracks, drifts, painted lane
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .08, 150, .55, .8); for (const [bx, by] of [[.035, .035], [.465, .035], [.035, .465], [.465, .465]]) P.bolt(i / 2 + bx, j / 2 + by, 4.5); }
+    P.r(.485, .1, .03, .8, 'rgba(255,154,26,.55)', 150, .7, .2);
+    const g = P.g; g.globalAlpha = .6; g.globalCompositeOperation = 'screen'; g.drawImage(NOISE, 0, 0, 512, 512); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 18; i++) { const x = R(), y = R(), r = .04 + R() * .12; g.fillStyle = `rgba(120,116,110,${.18 + R() * .2})`; g.beginPath(); g.ellipse(x * 512, y * 512, r * 512, r * 300, R() * 3, 0, 7); g.fill(); }
+    for (let i = 0; i < 14; i++) { const x = .1 + R() * .8, y = .1 + R() * .8; P.r(x, y, .018, .04, 'rgba(40,38,36,.5)', 90, .95, 0); P.r(x + .03, y + .03, .018, .04, 'rgba(40,38,36,.5)', 90, .95, 0); }
+    if (edge) P.r(0, 0, 1, .07, 'rgba(110,106,100,.55)', 170, .95, 0);
+    P.scuffs(120); P.chips(12); P.streaks(6, 'rgba(14,14,16,.3)');
+  }, { grime: .35, rough: .85, bump: 3.5 });
   if (th.style === 'ice' && edge === 2) return pbrTex(512, 512, '#dbe6f0', .93, 0, P => { // open snow: soft drifts, blue shadows, glints
     for (let i = 0; i < 26; i++) { const y = R(), a = R() < .5; P.r(0, y, 1, .01 + R() * .03, a ? 'rgba(255,255,255,.35)' : 'rgba(120,150,190,.2)', a ? 175 : 100, .95, 0); }
     for (let i = 0; i < 40; i++) { const x = R(), y = R(), w = .03 + R() * .1; P.r(x, y, w, w * .6, 'rgba(130,160,200,.16)', 105, .95, 0); }
@@ -277,6 +358,26 @@ function floorTexNew(th, edge) {
   return null;
 }
 
+// ceiling per style: coffered plaster (earth), board-marked concrete soffit (skyhook), composite tiles with a safety stripe (luna), metal tiles with a navy inlay (UEN ships)
+function ceilTex(th) {
+  const R = Math.random;
+  if (th.style === 'earth') return pbrTex(512, 512, th.ceil, .92, 0, P => {
+    P.panel(0, 0, 1, 1, .02, 150, .9, 0); P.panel(.08, .08, .84, .84, -.14, 100, .9, 0); P.panel(.14, .14, .72, .72, .05, 150, .9, 0); P.panel(.3, .3, .4, .4, -.08, 125, .9, 0);
+    P.r(.08, .08, .84, .008, '#c9a227', 150, .35, 1); P.r(.08, .912, .84, .008, '#c9a227', 150, .35, 1); P.r(.08, .08, .008, .84, '#c9a227', 150, .35, 1); P.r(.912, .08, .008, .84, '#c9a227', 150, .35, 1);
+    P.streaks(5, 'rgba(90,80,60,.08)'); for (let i = 0; i < 160; i++) P.r(R(), R(), .003 + R() * .01, .003, 'rgba(120,110,90,.12)', 120, .95, 0);
+  }, { grime: .12, rough: .3, bump: 2 });
+  if (th.style === 'skyhook') return pbrTex(512, 512, th.ceil, .93, .05, P => {
+    for (let i = 0; i < 8; i++) { P.r(0, i / 8, 1, 1 / 8, null, 140 + (i % 2) * 18, .93, .05); P.r(0, i / 8, 1, .004, 'rgba(0,0,0,.4)', 60, .9, 0); }
+    P.r(.495, 0, .01, 1, 'rgba(0,0,0,.5)', 40, .9, 0); for (const y of [.06, .94]) for (const x of [.1, .5, .9]) P.bolt(x, y, 4);
+    P.streaks(14, 'rgba(40,36,30,.35)'); P.streaks(5, 'rgba(120,70,30,.3)'); P.scuffs(40);
+  }, { grime: .5, rough: .6, bump: 3.5 });
+  const base = P => { P.panel(0, 0, 1, 1, -.12, 150, .7, .3); P.panel(.06, .06, .88, .88, .04, 170, .65, .3); P.panel(.2, .2, .6, .6, -.2, 120, .7, .5); for (let i = 0; i < 7; i++) P.r(.24, .25 + i * .075, .52, .035, 'rgba(0,0,0,.6)', 50, .9, 0); for (const x of [.03, .97]) for (const y of [.03, .97]) P.bolt(x, y, 4); };
+  return pbrTex(512, 512, th.ceil, .7, .3, P => { base(P);
+    if (th.navy) { P.r(.1, .1, .8, .8, 'rgba(20,38,72,.42)'); P.r(.1, .1, .8, .006, '#c9a227', 150, .4, .9); P.r(.1, .894, .8, .006, '#c9a227', 150, .4, .9); }
+    if (th.style === 'luna') P.r(.46, 0, .08, 1, 'rgba(255,154,26,.85)', 150, .5, .2);
+  }, { grime: .4 });
+}
+
 // ---------------------------------------------------------------- sky
 const SKY_FS = `
 uniform float uMode; uniform vec3 uN1,uN2,uPD,uPC,uSun; varying vec3 vD;
@@ -311,7 +412,33 @@ void main(){vec3 d=normalize(vD);vec3 col;
   float az=atan(d.z,d.x);float hh=hash(vec3(floor(az*9.),3.,1.));float fx=abs(fract(az*9.)-.5);
   float top=.012+.03*fbm(vec3(az*3.,1.,7.))+step(.78,hh)*step(fx,.04+.04*hh)*(.04+.17*hh);
   col=mix(col,mix(vec3(.2,.1,.08),hor*.5,smoothstep(.0,.06,h)),smoothstep(top+.003,top-.003,h));}
- else if(uMode>3.5){float h=d.y;float s=max(dot(d,uSun),0.);
+ else if(uMode>4.5&&uMode<5.5){float h=d.y;float s=max(dot(d,uSun),0.); // Geneva daylight: blue sky with broken cumulus, Jura and Alps (snow caps) beyond Lake Geneva
+  vec3 hor=vec3(.72,.84,.98),zen=vec3(.1,.34,.85);col=mix(hor,zen,pow(smoothstep(0.,.8,h),.55));
+  col+=vec3(1.,.96,.88)*(pow(s,12.)*.2+pow(s,500.)*1.5);
+  float cl=fbm(vec3(d.xz/(abs(h)+.3)*1.3,4.)+fbm(d*2.)*.6);float cm=smoothstep(.54,.76,cl)*smoothstep(-.05,.2,h);col=mix(col,vec3(1.1,1.1,1.12)*(.8+.3*cl),cm*.9);
+  float az=atan(d.z,d.x);float m=.03+.14*fbm(vec3(az*2.4,2.,3.))+.05*fbm(vec3(az*11.,5.,1.));
+  vec3 rock=mix(vec3(.2,.3,.24),vec3(.42,.44,.4),fbm(vec3(az*30.,h*60.,2.)));rock=mix(rock,vec3(.96,.97,1.),smoothstep(m*.5,m*.85,h)*step(.06,m));rock=mix(rock,hor*.9,.3*(1.-smoothstep(0.,m,h)));
+  col=mix(col,rock,smoothstep(m+.005,m-.005,h)*step(0.,h));
+  if(h<=0.){float rip=fbm(vec3(az*80.,h*500.,1.));vec3 wat=mix(vec3(.12,.3,.5),vec3(.6,.75,.92),smoothstep(-.35,0.,h))*(.85+.3*rip);
+   float shore=smoothstep(-.03,-.006,h);vec3 land=mix(vec3(.28,.38,.22),vec3(.5,.5,.44),fbm(vec3(az*30.,2.,2.)));col=mix(wat,land,shore*smoothstep(.45,.65,fbm(vec3(az*3.,7.,1.))));}}
+ else if(uMode>5.5&&uMode<6.5){float h=d.y;float s=max(dot(d,uSun),0.); // thin high-altitude sky, Andes, cloud sea, glowing tether
+  vec3 hor=vec3(.42,.6,.92),zen=vec3(.02,.09,.38);col=mix(hor,zen,pow(smoothstep(0.,.4,h),.7));
+  col+=vec3(1.,.97,.9)*(pow(s,6.)*.15+pow(s,150.)*.5+pow(s,3000.)*30.);
+  float ci=fbm(vec3(d.xz/(abs(h)+.2)*.8,8.));col=mix(col,vec3(.95,.97,1.),smoothstep(.5,.8,ci)*.35*smoothstep(0.,.4,h));
+  float az=atan(d.z,d.x);float m=.02+.15*pow(1.-abs(2.*fbm(vec3(az*2.6,4.,2.))-1.),2.5)+.03*fbm(vec3(az*14.,2.,6.));
+  vec3 rock=mix(vec3(.2,.15,.13),vec3(.5,.43,.38),fbm(vec3(az*18.,h*40.,3.)));rock=mix(rock,vec3(.97,.98,1.),smoothstep(m*.38,m*.5,h+.01*fbm(vec3(az*70.,h*200.,4.))));rock=mix(rock,hor*.9,.03+.12*(1.-smoothstep(0.,m,h)));
+  col=mix(col,rock,smoothstep(m+.0012,m-.0012,h)*step(0.,h));
+  if(h<=0.){float cs=fbm(vec3(d.xz/(abs(h)+.08)*.5,5.));col=mix(vec3(.34,.46,.68),vec3(.96,.97,1.),smoothstep(.3,.65,cs));col=mix(col,hor*1.1,smoothstep(-.03,0.,h));}
+  float da=abs(az-1.15);da=min(da,6.2832-da);float lat=da*sqrt(max(1.-h*h,0.)),w=.0035*(1.5-h*.8);
+  float tl=(smoothstep(w,w*.3,lat)+smoothstep(w*8.,0.,lat)*.12)*smoothstep(-.02,.05,h);col+=vec3(1.4,1.25,.9)*tl*1.1;}
+ else if(uMode>6.5){float h=d.y;float s=max(dot(d,uSun),0.); // lunar sky: black, huge lit Earth, harsh sun, grey regolith horizon
+  col=stars(d,150.,.985)*2.2+stars(d.zxy,80.,.99)*1.6+stars(d.yzx,300.,.975)*.9;
+  col=body(d,uPD,.955,uPC,col,0.,0.);
+  col+=vec3(1.,.96,.88)*(pow(s,3500.)*80.+pow(s,50.)*.3);
+  float az=atan(d.z,d.x);float m=.01+.03*fbm(vec3(az*5.,1.,9.))+.012*fbm(vec3(az*30.,4.,2.));
+  float sl=.55+.45*smoothstep(-.3,.8,dot(vec3(cos(az),0.,sin(az)),uSun));vec3 reg=vec3(.22,.21,.2)*sl*(.7+.5*fbm(vec3(az*60.,h*80.,3.)));
+  col=mix(col,reg,smoothstep(m+.003,m-.003,h));}
+ else if(uMode>3.5&&uMode<4.5){float h=d.y;float s=max(dot(d,uSun),0.);
   vec3 hor=vec3(.58,.7,.86),zen=vec3(.24,.42,.74);col=mix(hor,zen,pow(smoothstep(0.,.9,h),.5));
   float cl=fbm(vec3(d.xz/(abs(h)+.3)*1.2,5.));col=mix(col,vec3(.92,.95,1.),smoothstep(.35,.8,cl)*.55*smoothstep(-.1,.3,h));
   col+=vec3(1.,.97,.9)*(pow(s,6.)*.2+pow(s,90.)*.3);
@@ -338,7 +465,7 @@ function makeSky(th) {
       uPD: { value: new THREE.Vector3(-.75, .32, -.55).normalize() }, uPC: { value: new THREE.Vector3(...(th.planet || [1, 1, 1])) }, uSun: { value: sun } },
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: SKY_FS,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), m); mesh.frustumCulled = false; mesh.renderOrder = -10; mesh.layers.set(1);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), m); mesh.frustumCulled = false; mesh.renderOrder = 1; // after the opaque level: walls hide most of the expensive sky shader (depth test) mesh.layers.set(1);
   return { mesh, sun };
 }
 // Image-based lighting: prefilter a tiny stand-in room (or the outdoor sky) lit in the theme's colours.
@@ -421,13 +548,13 @@ export function buildWorld(L, opt = {}) {
   const cellLight = (x, y) => { const k = (x + y * W) * 3; return col.setRGB(lc[k], lc[k + 1], lc[k + 2]); };
 
   const wallM = [0, 1].map(v => stdMat(wallTex(th, v))), sand = th.style === 'sand', flat = sand || th.style === 'ash';
-  const floorM = [0, 1].concat(th.style === 'ice' ? [2] : []).map(v => stdMat(floorTex(th, v)));
-  const ceilM = stdMat(pbrTex(512, 512, th.ceil, .7, .3, P => { P.panel(0, 0, 1, 1, -.12, 150, .7, .3); P.panel(.06, .06, .88, .88, .04, 170, .65, .3); P.panel(.2, .2, .6, .6, -.2, 120, .7, .5); for (let i = 0; i < 7; i++) P.r(.24, .25 + i * .075, .52, .035, 'rgba(0,0,0,.6)', 50, .9, 0); for (const x of [.03, .97]) for (const y of [.03, .97]) P.bolt(x, y, 4); }, { grime: .4 }));
+  const floorM = [0, 1].concat(th.style === 'ice' || th.outFloor ? [2] : []).map(v => stdMat(floorTex(th, v)));
+  const ceilM = stdMat(ceilTex(th));
   const crateM = stdMat(pbrTex(512, 512, th.crate, .55, .35, P => { P.panel(0, 0, 1, 1, -.3, 150, .5, .8); P.panel(.07, .07, .86, .86, .05, 172, .55, .3); P.panel(.13, .36, .74, .28, -.25, 150, .5, .5);
-    P.r(.17, .42, .26, .16, acc, 160, .45, .1); P.r(.17, .42, .26, .16, 'rgba(0,0,0,.2)'); P.text(['CSV', 'ORE', 'MED', 'PWR', 'H2O'][Math.random() * 5 | 0] + '-' + (100 + Math.random() * 899 | 0), .47, .41, 40, 'rgba(240,240,240,.75)'); P.r(.47, .54, .3, .012, 'rgba(240,240,240,.6)'); P.r(.47, .57, .2, .012, 'rgba(240,240,240,.6)');
+    P.r(.17, .42, .26, .16, acc, 160, .45, .1); P.r(.17, .42, .26, .16, 'rgba(0,0,0,.2)'); P.text((th.navy ? ['UES', 'ORD', 'MED', 'PWR', 'H2O'] : th.style === 'earth' ? ['UEN', 'ADM', 'REC', 'ARC', 'MED'] : th.style === 'skyhook' ? ['QTO', 'CBL', 'FRT', 'PWR', 'H2O'] : th.style === 'luna' ? ['CYD', 'HE3', 'FRT', 'PWR', 'H2O'] : [['iron', 'hull', 'ash'].includes(th.style) ? 'VHK' : 'UEC', 'ORE', 'MED', 'PWR', 'H2O'])[Math.random() * 5 | 0] + '-' + (100 + Math.random() * 899 | 0), .47, .41, 40, 'rgba(240,240,240,.75)'); P.r(.47, .54, .3, .012, 'rgba(240,240,240,.6)'); P.r(.47, .57, .2, .012, 'rgba(240,240,240,.6)');
     const gg = P.g; gg.save(); gg.beginPath(); gg.rect(.1 * 512, .82 * 512, .8 * 512, .05 * 512); gg.clip(); gg.fillStyle = 'rgba(230,180,40,.85)'; for (let i = 0; i < 16; i++) { gg.beginPath(); gg.moveTo(40 + i * 32, .87 * 512); gg.lineTo(56 + i * 32, .87 * 512); gg.lineTo(76 + i * 32, .82 * 512); gg.lineTo(60 + i * 32, .82 * 512); gg.fill(); } gg.restore();
     for (const x of [.035, .965]) for (const y of [.035, .965]) P.bolt(x, y, 6); P.scuffs(180); P.chips(40); P.streaks(6, 'rgba(20,14,10,.3)'); }, { grime: .45 }), { vertexColors: true });
-  const doorM = stdMat(pbrTex(512, 1024, ['iron', 'lattice', 'ring', 'ash'].includes(th.style) ? th.wall : '#8d949b', .42, .8, P => { P.panel(0, 0, 1, 1, -.35, 150, .42, .85); P.panel(.07, .03, .86, .38, .05, 175, .4, .8); P.panel(.07, .47, .86, .5, .05, 175, .4, .8);
+  const doorM = stdMat(pbrTex(512, 1024, ['iron', 'lattice', 'ring', 'ash'].includes(th.style) ? th.wall : th.navy ? '#2b3d63' : th.style === 'earth' ? '#6b4426' : '#8d949b', .42, .8, P => { P.panel(0, 0, 1, 1, -.35, 150, .42, .85); P.panel(.07, .03, .86, .38, .05, 175, .4, .8); P.panel(.07, .47, .86, .5, .05, 175, .4, .8);
     P.r(0, .415, 1, .05, '#111', 120, .6, .3); P.em(.08, .43, .84, .014, acc); P.panel(.3, .1, .4, .1, -.8, 90, .1, .3); P.em(.33, .115, .34, .07, 'rgba(120,200,255,.25)');
     const gg = P.g; for (let i = 0; i < 5; i++) { gg.fillStyle = 'rgba(0,0,0,.5)'; gg.beginPath(); const y = 600 + i * 66; gg.moveTo(120, y); gg.lineTo(256, y + 50); gg.lineTo(392, y); gg.lineTo(392, y + 24); gg.lineTo(256, y + 74); gg.lineTo(120, y + 24); gg.fill(); }
     for (const x of [.035, .965]) for (let i = 0; i < 9; i++) P.bolt(x, .05 + i * .11, 5); P.scuffs(160); P.chips(30, 0, .8, 1, .2); P.streaks(8, 'rgba(20,14,10,.3)'); }, { grime: .4 }));
@@ -437,7 +564,7 @@ export function buildWorld(L, opt = {}) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = L.t[x + y * W];
     if (t === WALL) cells.wall[hash(x, y) % 4 === 0 ? 1 : 0].push([x, y]); else if (t === WINDOW) cells.win.push([x, y]);
     else if (t) { let edge = false; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidish(x + i, y + j)) { edge = true; faces.push({ x, y, i, j, px: cx(x) + i * CELL / 2, pz: cx(y) + j * CELL / 2, ry: Math.atan2(-i, -j), out: L.out[x + y * W], win: L.get(x + i, y + j) === WINDOW }); }
-      cells.floor[th.style === 'ice' && L.out[x + y * W] ? 2 : edge && !flat ? 1 : 0].push([x, y]); if (!L.out[x + y * W] && !th.noCeil) cells.ceil.push([x, y]); if (t === CRATE) cells.crate.push([x, y]); } }
+      cells.floor[(th.style === 'ice' || th.outFloor) && L.out[x + y * W] ? 2 : edge && !flat ? 1 : 0].push([x, y]); if (!L.out[x + y * W] && !th.noCeil) cells.ceil.push([x, y]); if (t === CRATE) cells.crate.push([x, y]); } }
   function cx(x) { return (x + .5) * CELL; }
   const inst = (geo, mat, n, cast, recv = true) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = 0; m.frustumCulled = false; m.castShadow = !!cast; m.receiveShadow = recv; g.add(m); return m; };
   const put = (m, x, y, z, c, sx = 1, sy = 1, sz = 1, ry = 0) => { d.position.set(x, y, z); d.scale.set(sx, sy, sz); d.rotation.set(0, ry, 0); d.updateMatrix(); m.setMatrixAt(m.count, d.matrix); if (c) m.setColorAt(m.count, c); m.count++; };
@@ -456,8 +583,8 @@ export function buildWorld(L, opt = {}) {
   const cr = inst(crG, crateM, cells.crate.length, true); all.push(cr);
   for (const [x, y] of cells.crate) { const s = .92 + (hash(x, y) % 9) / 100; put(cr, cx(x), 0, cx(y), cellLight(x, y).multiplyScalar(1.05), 1, s, 1, (hash(y, x) % 4) * Math.PI / 2 + ((hash(x, y) % 7) - 3) * .012); }
   // wall kit per exposed face: baseboard + cornice + pilaster (one merged geometry, one draw call)
-  const TR = 0x2c3036, kitG = merge([[prof([[0, 0], [.075, 0], [.075, .2], [.035, .26], [0, .26]], CELL), null, TR, .42, .9], [prof([[0, WALL_H], [0, WALL_H - .3], [.05, WALL_H - .3], [.15, WALL_H - .1], [.15, WALL_H]], CELL), null, TR, .42, .9],
-    [profV([[-.1, 0], [.1, 0], [.1, .045], [.055, .09], [-.055, .09], [-.1, .045]], WALL_H - .56), T(-CELL / 2, .26, 0), sand ? 0x5a4a3a : th.style === 'ash' ? 0x3a2f2a : 0x3a4048, .4, .9],
+  const earth = th.style === 'earth', TR = th.navy ? 0x16233f : earth ? 0x7b756b : 0x2c3036, CR = earth ? 0xd9d3c5 : TR, kitG = merge([[prof([[0, 0], [.075, 0], [.075, .2], [.035, .26], [0, .26]], CELL), null, TR, .42, .9], [prof([[0, WALL_H], [0, WALL_H - .3], [.05, WALL_H - .3], [.15, WALL_H - .1], [.15, WALL_H]], CELL), null, CR, earth ? .85 : .42, earth ? 0 : .9],
+    [profV([[-.1, 0], [.1, 0], [.1, .045], [.055, .09], [-.055, .09], [-.1, .045]], WALL_H - .56), T(-CELL / 2, .26, 0), sand ? 0x5a4a3a : th.style === 'ash' ? 0x3a2f2a : th.navy ? 0x1d2f52 : earth ? 0xcfc9bb : 0x3a4048, earth ? .8 : .4, earth ? 0 : .9],
     [B(.24, .1, .12), T(-CELL / 2, 1.3, .05), TR, .4, .9], [B(.24, .1, .12), T(-CELL / 2, 2.7, .05), TR, .4, .9]]);
   const kit = inst(kitG, kitM, faces.length, false); all.push(kit);
   // conduits on some wall runs: two pipes on brackets, with a junction box
@@ -467,13 +594,13 @@ export function buildWorld(L, opt = {}) {
   for (const f of pipeFaces) put(pipes, f.px, 0, f.pz, cellLight(f.x, f.y), 1, 1, 1, f.ry);
   // emissive strips sit in the recess above the baseboard and under the cornice
   const unit = B(1, 1, 1), trims = inst(unit, new THREE.MeshBasicMaterial({ color: 0xffffff }), faces.length * 2, false, false); all.push(trims);
-  const tA = new THREE.Color(th.accent).multiplyScalar(2.6), tB = new THREE.Color(th.trim2 || th.accent).multiplyScalar(1.3), dim = L.theme === 'derelict' ? .2 : L.theme === 'dark' ? .6 : 1;
+  const tA = new THREE.Color(th.accent).multiplyScalar(2.6 * (th.glow ?? 1)), tB = new THREE.Color(th.trim2 || th.accent).multiplyScalar(1.3 * (th.glow ?? 1)), dim = L.theme === 'derelict' ? .2 : L.theme === 'dark' ? .6 : 1;
   for (const f of faces) { const c = cellLight(f.x, f.y).clone(); put(kit, f.px, 0, f.pz, c, 1, 1, 1, f.ry);
     const ox = -f.i * .045, oz = -f.j * .045, sx = f.i ? .03 : CELL, sz = f.j ? .03 : CELL;
     if (!th.noTrim) { put(trims, f.px + ox, .285, f.pz + oz, col.copy(tB).multiplyScalar(dim), sx, .035, sz); if (!f.out) put(trims, f.px + ox * 1.4, WALL_H - .325, f.pz + oz * 1.4, col.copy(tA).multiplyScalar(dim), sx, .04, sz); } }
   // windows: sill, lintel and reflective glass
-  const frames = inst(merge([[RB(CELL, 1, CELL, .05), null, 0x30343a, .4, .9]]), kitM, cells.win.length * 2, true); all.push(frames);
-  const glass = inst(unit, new THREE.MeshStandardMaterial({ color: 0x6f9fc0, transparent: true, opacity: .16, roughness: .03, metalness: 1, envMapIntensity: 2.2, depthWrite: false }), cells.win.length, false, false); glass.layers.set(1); all.push(glass);
+  const frames = inst(merge([[RB(CELL, 1, CELL, .05), null, th.frame ?? 0x30343a, .4, th.frame ? .5 : .9]]), kitM, cells.win.length * 2, true); all.push(frames);
+  const glass = inst(unit, new THREE.MeshStandardMaterial({ color: 0x6f9fc0, transparent: true, opacity: .16, roughness: .03, metalness: 1, envMapIntensity: th.sky ? .5 : 2.2, depthWrite: false }), cells.win.length, false, false); glass.layers.set(1); all.push(glass);
   for (const [x, y] of cells.win) { const c = wallLight(x, y); put(frames, cx(x), .5, cx(y), c, 1, 1, 1); put(frames, cx(x), WALL_H - .45, cx(y), c, 1, .9, 1);
     const alongX = L.open(x, y - 1) || L.open(x, y + 1); put(glass, cx(x), 2.05, cx(y), null, alongX ? CELL : .06, 2.1, alongX ? .06 : CELL); }
   // ceiling fixtures: recessed housing, rectangular diffuser, faint light cone

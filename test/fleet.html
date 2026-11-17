@@ -34,6 +34,6 @@ const ALL = SHIP_TYPES.map(t => t.id), pick = q.get('fleet');
 const sides = pick === 'all' ? { player: ALL, allies: [], enemy: ALL } : pick ? { player: pick.split(','), allies: [], enemy: pick.split(',') }
   : { player: fleet, allies: ['cruiser', 'frigate', 'destroyer'], enemy: [...fleet, 'cruiser', 'frigate', 'destroyer'] };
 const res = await start(root, { ...sides, reveal: q.has('reveal'),
-  difficulty: +(q.get('d') ?? 1), autoplay: q.has('auto'), timeScale: +(q.get('ts') || 1), debug: true, quality: q.get('q') || undefined, yaw: +(q.get('yaw') || 0), pitch: +(q.get('pitch') || 0), noAutoQuality: true, camTeam: q.has('team') ? +q.get('team') : undefined, zoom: +(q.get('zoom') || 0), warmup: +(q.get('warm') || 0) });
+  difficulty: +(q.get('d') ?? 1), autoplay: q.has('auto'), timeScale: +(q.get('ts') || 1), debug: true, planet: q.has('planet') ? +q.get('planet') : undefined, quality: q.get('q') || undefined, yaw: +(q.get('yaw') || 0), pitch: +(q.get('pitch') || 0), noAutoQuality: true, camTeam: q.has('team') ? +q.get('team') : undefined, zoom: +(q.get('zoom') || 0), warmup: +(q.get('warm') || 0) });
 console.log('RESOLVED', JSON.stringify(res), 'rootChildren=' + root.childElementCount);
 </script></body></html>

@@ -2,6 +2,10 @@
 
 Read this together with `CLAUDE.md` (the codebase guide). This file is the running "where are we, what's next" log for whoever (human, Claude, Codex) picks the work up. Newest entry first; keep it short.
 
+## 2026-11-17 evening — EARTH REWRITE IN PROGRESS (branch `earth`) — START HERE
+
+The current work is tracked in **`journal/README.md`** (plan, file ownership, interfaces, per-agent logs in `journal/*.md`) and designed in **`story/EARTH.md`**. Read those before touching anything. `main` is the last verified state.
+
 ## 2026-11-17 afternoon — coordinator: story delivery (branch `story-delivery`)
 
 - User asked to write the story into the game more (scenes with portraits, real finale choice, readability). Opus writer agent wrote `story/interludes.js` (19-speaker CAST, 23 scenes, CHOICE, two ENDINGS) + `variants.take` for mission 24; Sonnet auditor listed 40 continuity/readability issues; Sonnet fixer applied them to campaign.js/codex.js/STORY.md (mechanics unchanged, verified by diffing stage signatures).

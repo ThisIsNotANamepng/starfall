@@ -45,7 +45,7 @@ function hullTextures(team, S, aniso) {
   const cA = mkCanvas(S), cH = mkCanvas(S), cR = mkCanvas(S), cE = mkCanvas(S);
   const a = cA.getContext('2d'), h = cH.getContext('2d'), r = cR.getContext('2d'), e = cE.getContext('2d');
   const rgb = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`, gray = v => rgb([v, v, v]);
-  const base = team ? [104, 96, 96] : [198, 201, 205];
+  const base = team ? [104, 96, 96] : [34, 56, 100]; // UEN: matte deep navy (#14233f under the weathering lift)
   a.fillStyle = rgb(base.map(v => v * 0.45)); a.fillRect(0, 0, S, S); // seams
   h.fillStyle = gray(70); h.fillRect(0, 0, S, S);
   r.fillStyle = rgb([0, 190, team ? 150 : 90]); r.fillRect(0, 0, S, S);
@@ -59,9 +59,9 @@ function hullTextures(team, S, aniso) {
   const g = Math.max(1, u * 0.9);
   for (const [x, y, w, hh] of panels) {
     const t = R(), lev = 128 + ((R() * 40 - 20) | 0), tint = 0.88 + R() * 0.2;
-    let col = base.map(v => v * tint), rough = team ? 0.42 + R() * 0.25 : 0.34 + R() * 0.22, metal = team ? 0.5 + R() * 0.25 : 0.18 + R() * 0.2;
-    if (t < 0.06) { col = team ? [128, 36, 24] : [46, 78, 138]; metal = 0.1; rough = 0.5; } // paint block
-    else if (t < 0.11) { col = team ? [30, 28, 29] : [96, 100, 108]; rough = 0.7; }          // service panel
+    let col = base.map(v => v * tint), rough = team ? 0.42 + R() * 0.25 : 0.5 + R() * 0.2, metal = team ? 0.5 + R() * 0.25 : 0.12 + R() * 0.15;
+    if (t < 0.06) { col = team ? [128, 36, 24] : [150, 120, 36]; metal = 0.1; rough = 0.5; } // paint block
+    else if (t < 0.11) { col = team ? [30, 28, 29] : [18, 28, 50]; rough = 0.7; }          // service panel
     const X = x + g, Y = y + g, Wd = w - 2 * g, Hd = hh - 2 * g;
     a.fillStyle = rgb(col); a.fillRect(X, Y, Wd, Hd);
     h.fillStyle = gray(lev); h.fillRect(X, Y, Wd, Hd);
@@ -87,14 +87,17 @@ function hullTextures(team, S, aniso) {
     a.fillStyle = 'rgb(120,30,20)'; a.fillRect(0, S * 0.31, S, 5 * u); a.fillRect(0, S * 0.83, S, 3 * u);
     a.fillStyle = 'rgb(150,120,40)'; for (let i = 0; i < 9; i++) { a.save(); a.translate(S * 0.55 + i * 9 * u, S * 0.6); a.transform(1, 0, -0.8, 1, 0, 0); a.fillRect(0, 0, 4 * u, 12 * u); a.restore(); }
   } else {
-    a.fillStyle = 'rgb(40,74,140)'; a.fillRect(0, S * 0.22, S, 7 * u); a.fillRect(0, S * 0.72, S, 3 * u);
-    a.fillStyle = 'rgb(215,95,30)'; a.fillRect(0, S * 0.22 + 9 * u, S, 1.5 * u);
+    a.fillStyle = 'rgb(201,162,39)'; a.fillRect(0, S * 0.22, S, 7 * u); a.fillRect(0, S * 0.72, S, 3 * u); // royal gold trim stripes
+    a.fillStyle = 'rgb(214,214,206)'; a.fillRect(0, S * 0.22 + 9 * u, S, 1.5 * u);
+    a.fillStyle = 'rgb(201,162,39)'; a.font = `bold ${Math.round(15 * u)}px monospace`; a.textBaseline = 'top'; // registry stencils
+    a.fillText('UES 4107', S * 0.08, S * 0.48); a.fillText('UES 2216', S * 0.55, S * 0.93);
+    h.fillStyle = gray(150); h.fillRect(S * 0.08, S * 0.48, 80 * u, 2 * u);
   }
   // weathering: grime, streaks, roughness breakup
   const ia = a.getImageData(0, 0, S, S), da = ia.data, ir = r.getImageData(0, 0, S, S), dr = ir.data;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const U = x / S, V = y / S, n = N.fbm(U * 8, V * 8, 0.5, 4, 8), st = N.n3(U * 64, V * 4, 7.3, 64);
-    const m = (team ? 0.7 : 0.8) + n * (team ? 0.55 : 0.34) - st * st * 0.14, i = (y * S + x) * 4;
+    const m = (team ? 0.7 : 0.85) + n * (team ? 0.55 : 0.4) - st * st * 0.14, i = (y * S + x) * 4;
     da[i] *= m; da[i + 1] *= m; da[i + 2] *= m * (team ? 0.97 : 1);
     dr[i + 1] = Math.min(255, dr[i + 1] + (n - 0.45) * 90); dr[i + 2] = Math.max(0, dr[i + 2] - Math.max(0, n - 0.55) * 160);
   }
@@ -164,8 +167,8 @@ function triplanar(g) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
-// ---------- Concord: white ceramic spindles, crescent wings, teal drive pods ----------
-const C_AC = [0.3, 0.46, 0.8], C_DK = [0.3, 0.31, 0.34], C_GL = [0.25, 1.55, 1.4], C_WIN = [2.2, 2.0, 1.5];
+// ---------- UEN (team 0): navy hulls with gold trim, gold-white drive pods ----------
+const C_AC = [1.5, 1.45, 1.3], C_DK = [0.3, 0.31, 0.34], C_GL = [1.7, 1.4, 0.7], C_WIN = [2.2, 2.0, 1.5];
 function concord(id, b) {
   const g = kit();
   const H = (p, s, c) => b.add(g.hull, p, s, c);
@@ -186,7 +189,7 @@ function concord(id, b) {
     b.lit(g.box, [x + len * 0.2, y + hh * 0.85, 0], [len * 0.05, hh * 0.16, w * 0.6], C_WIN);
     b.add(g.cylY, [x - len * 0.3, y + hh * 1.6, 0], [0.09, hh * 1.4, 0.09], C_DK);
   };
-  const nav = (x, y, z) => { b.lit(g.sph, [x, y, -z], [0.22, 0.22, 0.22], [3, 0.3, 0.2]); b.lit(g.sph, [x, y, z], [0.22, 0.22, 0.22], [0.3, 3, 0.5]); };
+  const nav = (x, y, z) => { b.lit(g.sph, [x, y, -z], [0.22, 0.22, 0.22], [3, 0.3, 0.2]); b.lit(g.sph, [x, y, z], [0.22, 0.22, 0.22], [0.3, 3, 0.5]); b.lit(g.sph, [x - 0.8, y, 0], [0.18, 0.18, 0.18], [2.6, 2.2, 1.2]); };
   const collar = (x, hh, w) => { b.add(g.ringX, [x, 0, 0], [5, hh, w], C_DK); };
   if (id === 'frigate') {
     H([0, 0, 0], [10, 3.4, 5.4]); H([-3, -0.1, 0], [5, 0.8, 16]); H([-3.5, 0.5, 0], [4, 0.9, 9], C_AC);
@@ -407,7 +410,7 @@ export function makeShipMats(hi, aniso) {
   });
   return {
     f,
-    ring: [0xff5a1f, 0xff3b30].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false })),
+    ring: [0xe0b43a, 0xff3b30].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false })),
     line: { beam: 0xffffff, pulse: 0x9a9a9a, torp: 0xff5a1f, repair: 0x9a9a9a, rail: 0xffffff, missile: 0xff5a1f, boarding: 0xff5a1f, ew: 0x9a9a9a },
     turret: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.75, roughness: 0.42 }),
   };

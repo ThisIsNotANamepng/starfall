@@ -35,6 +35,8 @@ export const KINDS = {
 for (const k of ENEMY_KINDS) { const id = IDS[k.id] || k.id;
   KINDS[id] = { hp: k.hp, shield: k.shield || 0, armor: k.armor || 0, speed: k.speed, scale: k.scale || 1, fly: !!k.fly, machine: !!k.machine, slab: k.slab || 0, accuracy: k.accuracy || 1,
     behavior: k.behavior || 'hunt', w: [k.weaponId, k.secondaryWeaponId].filter(x => x && x !== 'limpet' && x !== 'hookaxe' && x !== 'mite_charge'), label: k.name.replace('Vharek Spotter', 'Vharek Sniper').replace('Vharek Sapper', 'Vharek Saboteur').replace('Vharek Siege Strider', 'Siege Walker'), ...(EXTRA[id] || {}) }; }
+// Atlas combat frame (UEN robot ally): heavy plating, no shield, slow, squad pulse gun.
+KINDS.frame = { hp: 300, shield: 0, armor: 6, speed: 4.4, scale: 1.15, r: .5, machine: true, accuracy: 1, behavior: 'hunt', w: ['lmg'], label: 'Atlas Frame' };
 KINDS.warden.w = ['lance', 'rifle']; KINDS.archon.w = ['ravager', 'rifle']; KINDS.walker.w = ['strider_gun', 'ravager'];
 
 // Shield points consume their fraction of the incoming hit before hull modifiers and flat armour.
@@ -44,3 +46,12 @@ export function damageParts(amount, target, weapon = {}, rear = false) {
   const shield = Math.min(target.shield || 0, raw * sm), hull = Math.max(0, raw - shield / sm) * (weapon.hullMult ?? 1);
   return { shield, hp: weapon.ignoresArmor || rear ? hull : Math.max(hull * .25, hull - armor) };
 }
+
+// ---- Robot rules (EARTH.md section 5). Robot = any `machine` kind. Living = humans and Vharek.
+// No regenerating shield and heavy armour come from KINDS data; vacuum never matters because only the player has an oxygen meter.
+export const isRobot = t => !!(t.K?.machine || t.machine);
+export const headMult = (weapon, t) => isRobot(t) ? 1 : weapon.head || 1;          // no headshot bonus on robots
+export const stunFor = (weapon, t) => isRobot(t) ? weapon.stunSec || (weapon.chain ? .5 : 0) : 0; // arc weapons keep robots stunned
+export const ROBOT = { reactMult: 1.25, repair: { frame: { delay: 6, rate: 5 } }, explodes: ['frame', 'walker'],
+  blast: { key: 'robot_blast', dmg: 30, proj: { radius: 3.5 } } };               // death splash; boom() spares the dead robot's own team
+export const repairRate = (t, sinceHit) => isRobot(t) && ROBOT.repair[t.kind] && sinceHit >= ROBOT.repair[t.kind].delay ? ROBOT.repair[t.kind].rate : 0;

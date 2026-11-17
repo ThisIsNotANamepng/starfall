@@ -1,4 +1,4 @@
-// Starfall Concord — game-ready hardware numbers. Design rationale lives in story/arsenal.md.
+// Starfall (United Earth Navy) — game-ready hardware numbers. Design rationale lives in story/arsenal.md.
 // Scale matches src/fps.js WEAPONS/KINDS and src/fleet-data.js CLASSES. Pure data, no imports.
 //
 // INFANTRY_WEAPONS field map to src/fps.js WEAPONS:
@@ -29,7 +29,7 @@ export const INFANTRY_WEAPONS = [
     spreadDeg: .3, spreadBloom: 0, spreadMax: .3, rangeM: 120, falloffStartM: 0, falloffEndM: 0, falloffMinMult: 1, headshotMult: 1, pellets: 1, hitscan: false,
     projectileSpeed: 30, projectileGrav: 5, splashRadius: 5.5, chargeSec: 0, recoil: 3.2, aiPrefM: 15, machineMult: 1.2, ammoPool: 'concord',
     notes: 'Splash falls off linearly to 15% at edge; self-damage 50%.' },
-  // ---- new Concord issue ----
+  // ---- new UEN issue ----
   { id: 'carbine', name: 'PC-7 Kestrel Pulse Carbine', faction: 'concord', slot: 'primary', auto: true, damage: 13, rpm: 900, mag: 40, reserve: 200, reloadSec: 1.6,
     spreadDeg: .7, spreadBloom: .22, spreadMax: 3.8, rangeM: 50, falloffStartM: 12, falloffEndM: 40, falloffMinMult: .45, headshotMult: 1.4, pellets: 1, hitscan: true,
     projectileSpeed: 0, splashRadius: 0, chargeSec: 0, recoil: .4, aiPrefM: 8, moveMult: 1.06, ammoPool: 'concord',

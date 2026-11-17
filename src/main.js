@@ -49,15 +49,15 @@ async function play(file, opts, after) {
 
 function home() {
   keyFn = null;
-  menu.replaceChildren(h('<h1>STARFALL<small><b>CONCORD</b> · SURVEY FLEET · CSV MERIDIAN</small></h1>'));
+  menu.replaceChildren(h('<h1>STARFALL<small><b>UNITED EARTH NAVY</b> · SURVEY COMMAND · UES MERIDIAN</small></h1>'));
   const p = h('<div class=panel></div>'); menu.append(p);
-  btn(p, 'CAMPAIGN', 'First-person story missions against the Vharek Dominion', campaign);
+  btn(p, 'CAMPAIGN', 'First-person story missions: the United Earth Navy against the Vharek invasion', campaign);
   btn(p, 'SKIRMISH', 'First-person team battle with CPU squadmates and enemies', skirmish);
   btn(p, 'FLEET COMMAND', 'Command starships in tactical fleet battles', fleet);
   btn(p, 'SETTINGS', 'Text size', settings);
-  btn(p, 'CODEX', 'The Starfall, the Concord, the Dominion — the world so far', codex);
+  btn(p, 'CODEX', 'Earth, the colonies, the Vharek Dominion — the world so far', codex);
   p.querySelector('button').focus();
-  menu.append(h('<div id=tele><span>KESSAR DRIFT · T+300Y STARFALL</span><span>ALL SYSTEMS NOMINAL</span></div>'));
+  menu.append(h('<div id=tele><span>KESSAR DRIFT · 2190 CE</span><span>ALL SYSTEMS NOMINAL</span></div>'));
 }
 
 async function campaign() {

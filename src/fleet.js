@@ -1,4 +1,4 @@
-// Starfall Concord — fleet-command mode: real-time-with-pause tactical fleet combat.
+// Starfall — fleet-command mode: real-time-with-pause tactical fleet combat.
 // Sim lives on the XZ plane; heading a => forward (cos a, sin a); meshes use rotation.y = -a.
 import * as THREE from 'three';
 import { CLASSES, SHIP_TYPES, DMG } from './fleet-data.js';
@@ -13,13 +13,13 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
 const pick = arr => arr[(Math.random() * arr.length) | 0];
 const NAMES = [
-  ['Meridian', "Halcyon's Hope", 'Tessa Dawn', 'Solace', 'Long Vigil', 'Amity', 'Lumen', 'Wayward Star', 'Verity', 'Kessar Light', 'Celestine', 'Daybreak', 'Quiet Accord', 'Zephyr', 'Lantern', 'Open Hand', 'Far Harbor', 'Candle'],
+  ['Meridian', 'Halcyon', 'Quito Dawn', 'Geneva', 'Long Vigil', 'Copernicus', 'Lumen', 'Wayward Star', 'Verity', 'Tessaly Light', 'Celestine', 'Daybreak', 'Charter', 'Zephyr', 'Lantern', 'Open Hand', 'Far Harbor', 'Pathfinder'],
   ['Penance', 'Iron Tithe', 'Ash Vow', 'Skarn', 'Contrition', 'Vorath', 'Anvil Psalm', 'Cinder Oath', 'Gorvak', 'Last Barge', 'Rust Litany', 'Scourge', 'Black Reckoning', 'Ulkor', 'Furnace Creed', 'Atonement', 'Debt of Varkhul', 'Flense'],
 ];
 const BARK = {
-  contact: ['MERIDIAN: New contact — Dominion {v} bearing in.', 'MERIDIAN: Sensor return. {v}, weapons hot.', 'Marrow: There they are. Steady, all ships.'],
+  contact: ['MERIDIAN: New contact — Vharek {v} bearing in.', 'MERIDIAN: Sensor return. {v}, weapons hot.', 'Marrow: There they are. Steady, all ships.'],
   kill: ['Marrow: Good shooting. {n} is gone.', 'MERIDIAN: {n} has lost containment. Scratch one {v}.', 'Marrow: {n} is breaking up — next target.', 'Vrax: The {n} has paid its tithe. Close ranks.'],
-  loss: ['MERIDIAN: We have lost the {n}. All hands.', 'Marrow: {n} is down. Hold the line!', 'Vrax: Another Concord hull for the furnace.', 'MERIDIAN: {n} — transponder silent.'],
+  loss: ['MERIDIAN: We have lost the {n}. All hands.', 'Marrow: {n} is down. Hold the line!', 'Vrax: Another Earth hull for the furnace.', 'MERIDIAN: {n} — transponder silent.'],
   shield: ['MERIDIAN: {n} reports shield envelope collapsed.', '{n}: Shields are gone, taking hull damage!'],
   ability: ['{n}: {a} engaged.', '{n}: {a} — aye, Captain.'],
   start: ['Marrow: All ships, this is Marrow. Hold formation and pick your shots.', 'Vrax: Iron Tithe — the debt comes due. Burn them.'],
@@ -111,7 +111,7 @@ function runBattle(root, opts, done) {
     if (asteroids.some(b => Math.hypot(a.x - b.x, a.z - b.z) < a.r + b.r + 30) || Math.hypot(a.x, a.z) < a.r + 40) continue;
     asteroids.push(a, { x: -a.x, z: -a.z, r: a.r });
   }
-  const world = buildWorld(renderer, scene, mats, asteroids, nebulae, hiRes);
+  const world = buildWorld(renderer, scene, mats, asteroids, nebulae, hiRes, opts.planet ?? (Math.random() * 3) | 0);
   const fx = new FX(scene, mats, hiRes);
 
   // ---------- state ----------
@@ -136,7 +136,7 @@ function runBattle(root, opts, done) {
     const hm = (team ? 1.05 : 1) * 1.7, sm = (team ? 0.85 : 1) * 1.7; // Dominion: +5% hull, -15% shield, +1 armor, +8% torpedo; x1.7 = battle pacing
     const s = {
       id: nextId++, c, typeId, team, owner, ai: owner !== 'player' || autoplay, lvl: team ? diff : 1,
-      name: (team ? 'VDS ' : 'CSV ') + NAMES[team][nameIdx[team]++ % 18], cname: team ? c.vname : c.name,
+      name: (team ? 'VDS ' : 'UES ') + NAMES[team][nameIdx[team]++ % 18], cname: team ? c.vname : c.name,
       x, z, vx: 0, vz: 0, a, bank: 0, thr: 0, hull: c.hull * hm, maxHull: c.hull * hm, shield: c.shield * sm, maxShield: c.shield * sm, sDelay: 0,
       weapons: c.weapons.map(d => ({ d: team && d.type === 'torp' ? { ...d, dmg: d.dmg * 1.08 } : d, cd: rnd(d.cd), tgt: null })),
       orders: [], focus: null, auto: null, stance: 'aggressive', abCd: rnd(4, 10), abT: 0, alive: true,
@@ -322,7 +322,7 @@ function runBattle(root, opts, done) {
     } else if (ab.id === 'blackout') { // blind every enemy in 380 and scramble their guided weapons
       for (const e of ships) if (e.alive && e.team !== s.team && dist(e, s) < 380) e.blackT = ab.dur;
       for (const p of projs) if (p.tgt && p.team !== s.team && p.kind !== 'pod' && Math.hypot(p.x - s.x, p.z - s.z) < 380) p.tgt = null;
-      fx.ring(s.x, s.z, 380, 1.2, ...(s.team ? [1.4, 0.5, 0.15] : [0.4, 1.1, 1.3])); sfx.play('jam', Math.max(0.4, vol(s.x, s.z))); visT = 0;
+      fx.ring(s.x, s.z, 380, 1.2, ...(s.team ? [1.4, 0.5, 0.15] : [1.3, 1.0, 0.35])); sfx.play('jam', Math.max(0.4, vol(s.x, s.z))); visT = 0;
     } else if (ab.id === 'driver') { if (!s.weapons.some(w => w.d.type === 'rail')) return false; s.charged = true; for (const w of s.weapons) if (w.d.type === 'rail') w.cd = Math.min(w.cd, 1.2); }
     else if (ab.id === 'board') {
       const t = boardTarget(s); if (!t) return false;
@@ -347,8 +347,8 @@ function runBattle(root, opts, done) {
     t.disabled = false; t.orders = []; t.focus = t.auto = null; t.seen = [true, true]; t.blackT = 0; t.board = 0; t.abCd = 10; t.retreat = 0; t.gfx.group.visible = true;
     for (const w of t.weapons) w.tgt = null;
     stats.captures++; if (was) stats.kills++; else stats.losses++;
-    log(`${t.name} has been ${was ? 'taken by Concord marines' : 'seized by Dominion boarders'}.`, was ? 'good' : 'bad');
-    fx.flash(t.x, t.z, t.c.radius * 4, 0.8, ...(s.team ? [1.5, 0.5, 0.15] : [0.4, 1.4, 1.5])); sfx.play('ability', vol(t.x, t.z));
+    log(`${t.name} has been ${was ? 'taken by UEN marines' : 'seized by Dominion boarders'}.`, was ? 'good' : 'bad');
+    fx.flash(t.x, t.z, t.c.radius * 4, 0.8, ...(s.team ? [1.5, 0.5, 0.15] : [1.5, 1.2, 0.4])); sfx.play('ability', vol(t.x, t.z));
     sel = sel.filter(o => o !== t); if (inspect === t) inspect = null;
     const chip = chips.get(t); if (chip) { chip.className = 'chip ' + (t.team ? 'en' : t.owner === 'ally' ? 'al' : ''); (t.team ? rosE : rosF).appendChild(chip); }
     dbg(`t=${time.toFixed(1)} captured ${t.name} (${t.cname}) by team=${s.team}`); hudT = 0;
@@ -794,7 +794,7 @@ function runBattle(root, opts, done) {
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x, y, w, 5.5);
       ctx.fillStyle = '#f2f2f2'; ctx.fillRect(x, y, w * s.shield / s.maxShield, 2);
       const hf = s.hull / s.maxHull; ctx.fillStyle = s.team ? '#ff3b30' : hf > 0.5 ? '#8a8a8a' : hf > 0.25 ? '#ff5a1f' : '#ff3b30'; ctx.fillRect(x, y + 3.5, w * hf, 2);
-      if (s.owner === 'player') { ctx.fillStyle = '#ff5a1f'; ctx.fillRect(x - 4, y, 1.5, 5.5); }
+      if (s.owner === 'player') { ctx.fillStyle = '#e0b43a'; ctx.fillRect(x - 4, y, 1.5, 5.5); }
       if (s.abT > 0) { ctx.fillStyle = '#ff5a1f'; ctx.fillRect(x, y + 7, w * s.abT / (s.c.ability.dur || 1), 1.5); }
       const tag = s.disabled ? 'GRAPPLED' : s.board > 0 ? 'BOARDED' : s.blackT > 0 ? 'BLACKOUT' : s.jammed ? 'JAMMED' : '';
       if (tag) { ctx.font = '9px ui-monospace,monospace'; ctx.fillStyle = s.disabled || s.board > 0 ? '#ff5a1f' : '#8a8a8a'; ctx.fillText(tag, x, y - 4); }
@@ -819,7 +819,7 @@ function runBattle(root, opts, done) {
     for (const s of ships) {
       if (!s.alive || !s.seen[0]) continue;
       const [x, y] = mm(s.x, s.z), r = 1.5 + s.c.radius * 0.09;
-      mctx.fillStyle = s.team ? '#ff3b30' : s.owner === 'player' ? '#ffffff' : '#8a8a8a';
+      mctx.fillStyle = s.team ? '#ff3b30' : s.owner === 'player' ? '#e0b43a' : '#9a7d2a';
       mctx.fillRect(x - r, y - r, r * 2, r * 2);
       if (sel.includes(s)) { mctx.strokeStyle = '#ff5a1f'; mctx.strokeRect(x - r - 1.5, y - r - 1.5, r * 2 + 3, r * 2 + 3); }
     }
@@ -831,7 +831,7 @@ function runBattle(root, opts, done) {
   // ---------- HUD ----------
   const chips = new Map();
   function buildRoster() {
-    rosF.innerHTML = '<h4>Concord Fleet</h4>'; rosE.innerHTML = '<h4>Vharek Dominion</h4>';
+    rosF.innerHTML = '<h4>United Earth Navy</h4>'; rosE.innerHTML = '<h4>Vharek Dominion</h4>';
     for (const s of ships) {
       const d = document.createElement('div'); d.className = 'chip ' + (s.team ? 'en' : s.owner === 'ally' ? 'al' : '');
       d.dataset.id = s.id; d.title = `${s.name} — ${s.cname}`;
@@ -847,7 +847,7 @@ function runBattle(root, opts, done) {
       d.children[1].firstChild.style.width = pct(s.shield, s.maxShield) + '%'; d.children[2].firstChild.style.width = pct(s.hull, s.maxHull) + '%'; d.children[2].className = 'h ' + (s.hull < s.maxHull * 0.25 ? 'low' : s.hull < s.maxHull * 0.5 ? 'mid' : '');
     }
     const m = Math.floor(time / 60), sc = Math.floor(time % 60);
-    topEl.textContent = `${alive(0).length} Concord  ·  ${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}  ·  ${alive(1).length} Dominion`;
+    topEl.textContent = `${alive(0).length} UEN  ·  ${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}  ·  ${alive(1).length} Dominion`;
     pauseEl.style.display = paused && !menuOpen && state !== 'done' ? 'block' : 'none';
     const stanceBtns = cur => ['aggressive', 'hold', 'evasive'].map(k => `<button data-act="st-${k}" class="${cur === k ? 'on' : ''}">${k === 'hold' ? 'Hold fire' : k}</button>`).join('');
     const s = sel.length === 1 ? sel[0] : !sel.length ? inspect : null;
@@ -860,10 +860,10 @@ function runBattle(root, opts, done) {
 <div class="bar s"><u style="width:${pct(s.shield, s.maxShield)}%"></u><em>SHIELDS ${Math.ceil(s.shield)} / ${Math.round(s.maxShield)}</em></div>
 <div class="bar h ${s.hull < s.maxHull * 0.25 ? 'low' : s.hull < s.maxHull * 0.5 ? 'mid' : ''}"><u style="width:${pct(s.hull, s.maxHull)}%"></u><em>HULL ${Math.ceil(s.hull)} / ${Math.round(s.maxHull)}</em></div>
 <div class="wl">${Object.entries(ws).map(([n, k]) => `<div><span>${k.n}× ${n}${k.off ? ' — OFFLINE' : ''}</span><i><u style="width:${Math.round(k.r / k.n * 100)}%"></u></i></div>`).join('')}</div>
-<div class="btns">${mine ? `<button data-act="ab" class="ab ${s.abCd > 0 ? 'cd' : ''}" title="${ab.desc}">[Q] ${ab.name}<small>${s.abT > 0 ? 'ACTIVE' : s.abCd > 0 ? Math.ceil(s.abCd) + 's' : 'READY'}</small></button>${stanceBtns(s.stance)}` : `<span class="cl">${s.team ? 'HOSTILE CONTACT' : 'ALLIED SHIP — under Concord fleet AI'} · ${ab.name}</span>`}</div>`;
+<div class="btns">${mine ? `<button data-act="ab" class="ab ${s.abCd > 0 ? 'cd' : ''}" title="${ab.desc}">[Q] ${ab.name}<small>${s.abT > 0 ? 'ACTIVE' : s.abCd > 0 ? Math.ceil(s.abCd) + 's' : 'READY'}</small></button>${stanceBtns(s.stance)}` : `<span class="cl">${s.team ? 'HOSTILE CONTACT' : 'ALLIED SHIP — under UEN fleet AI'} · ${ab.name}</span>`}</div>`;
     } else if (sel.length) {
       const ready = sel.filter(o => o.abCd <= 0).length, st = sel.every(o => o.stance === sel[0].stance) ? sel[0].stance : '';
-      h = `<div class="hd"><span class="nm">${sel.length} ships selected</span><span class="cl">Concord task group</span></div>
+      h = `<div class="hd"><span class="nm">${sel.length} ships selected</span><span class="cl">UEN task group</span></div>
 <div class="mc">${sel.map(o => `<div class="chip" data-id="${o.id}" title="${o.name}"><b>${o.c.code}</b><i class="s"><u style="width:${pct(o.shield, o.maxShield)}%"></u></i><i class="h"><u style="width:${pct(o.hull, o.maxHull)}%"></u></i></div>`).join('')}</div>
 <div class="btns"><button data-act="ab" class="ab ${ready ? '' : 'cd'}">[Q] Abilities<small>${ready} READY</small></button>${stanceBtns(st)}</div>`;
     } else h = `<div class="hd"><span class="nm">No selection</span><span class="cl">Fleet command</span></div><p class="cl" style="line-height:1.7">Click or drag-box your ships (solid chips, top-left). Right-click to move or attack. Space pauses time — orders still go through.</p>`;
@@ -1002,7 +1002,7 @@ function runBattle(root, opts, done) {
     const won = alive(1).length === 0 && alive(0).length > 0;
     endEl._res = { won };
     endEl.classList.toggle('lost', !won); endEl.querySelector('h1').textContent = won ? 'VICTORY' : 'DEFEAT';
-    endEl.querySelector('.st').textContent = `${won ? BARK.win : BARK.lose}  —  Dominion ships destroyed ${stats.kills} · Concord ships lost ${stats.losses} · ${Math.floor(time / 60)}m ${Math.floor(time % 60)}s`;
+    endEl.querySelector('.st').textContent = `${won ? BARK.win : BARK.lose}  —  Dominion ships destroyed ${stats.kills} · UES ships lost ${stats.losses} · ${Math.floor(time / 60)}m ${Math.floor(time % 60)}s`;
     endEl.style.display = 'flex'; menuEl.style.display = 'none'; sfx.play(won ? 'win' : 'lose');
     dbg(`battle over won=${won} t=${time.toFixed(1)} left=${alive(0).length}v${alive(1).length} ${JSON.stringify(stats)}`);
     if (autoplay) endTimer = setTimeout(() => cleanup(endEl._res), 1200);

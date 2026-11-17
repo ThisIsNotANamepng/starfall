@@ -2,7 +2,7 @@
 const SKIN = ['#f1d3bd', '#dcb093', '#c08b65', '#9a6744', '#6e4a31', '#4a3122'];
 const VHAREK = ['#a7aca9', '#959b98', '#858a88', '#747a78', '#646a68', '#555a59'];
 const HAIR = ['#1d1712', '#3a2a1c', '#5b4027', '#2a2220', '#7a5a34', '#151515'];
-const CLOTH = { concord: ['#2b2d2f', '#ff5a1f'], fleet: ['#1f2224', '#d8d8d8'], assembly: ['#26241f', '#f2f2f2'], vharek: ['#2a2422', '#ff3b30'] };
+const CLOTH = { concord: ['#14233f', '#c9a227'], fleet: ['#101c33', '#e0b43a'], assembly: ['#26241f', '#f2f2f2'], vharek: ['#2a2422', '#ff3b30'] };
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
 export function portrait(key, cast) {

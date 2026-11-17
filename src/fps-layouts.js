@@ -123,12 +123,12 @@ export const CAMPAIGN_LAYOUT_DEFS = STORY.map((m, i) => {
       ...(stage.t === 'defend' ? { tag: `defend-${j}` } : {}) };
   });
   return { ...m, index: i, gen: `campaign-${i}`, size: spec.size, stages,
-    allies: m.allies.map(name => [name, name.includes('Torv') ? 'torv' : name.includes('Vrax') ? 'warden' : 'officer']),
+    allies: m.allies.map(name => [name, name.includes('Torv') ? 'torv' : name.includes('Vrax') ? 'warden' : /HOB|Frame/.test(name) ? 'frame' : 'officer']),
     weapons: i < 2 ? 2 : i < 4 ? 3 : i < 6 ? 4 : 5 };
 });
 
 // Layouts whose outer hull has viewports (the rest are blind iron, rock or vacuum).
-const WINDOWED = new Set([0, 1, 2, 3, 9, 10, 11, 14, 19]);
+const WINDOWED = new Set([0, 1, 2, 3, 9, 10, 11, 14, 15, 19]);
 // Pools of enemy kinds for ambient (stage-bound) garrisons. Sniper/bulwark appear from mission 6, saboteurs from mission 11.
 const FOES = { 7: ['drone', 'drone', 'drone', 'trooper'], 8: ['trooper', 'drone', 'trooper', 'drone', 'bulwark'], 9: ['trooper', 'warden', 'trooper', 'drone', 'bulwark'],
   10: ['saboteur', 'trooper', 'saboteur', 'drone'], 11: ['trooper', 'warden', 'sniper', 'trooper', 'drone'], 14: ['saboteur', 'trooper', 'saboteur', 'drone', 'trooper'],
