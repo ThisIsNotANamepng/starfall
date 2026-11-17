@@ -5,6 +5,7 @@
 <script type="module">
 // Fleet Command co-op in ONE page: host (left, CPU autoplay) + one joiner (right) joined by net.pair(). Prints FLEETCOOP lines and FLEETCOOP PASS / FAIL <why>.
 // ?team=0 (friend shares the UEN side: gets the Allied CPU ships) | 1 (friend commands the Vharek fleet) &lat=40 &ts=4 (host time scale) &draw=N (GPU-draw every Nth frame, 0 = never) &hold (no end: screenshot)
+// &raf = rAF loop instead of timerLoop (only for the &hold screenshot: timer-loop frames come out black in headless shots, rAF starves after the opening)
 import { pair } from '../src/net.js';
 const q = new URLSearchParams(location.search), team = +(q.get('team') ?? 0), sleep = ms => new Promise(r => setTimeout(r, ms));
 addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno)); addEventListener('unhandledrejection', e => console.log('REJECT', e.reason?.stack || e.reason));
@@ -15,9 +16,9 @@ try {
   var H, J, maxB = 0, snaps = 0; B.on('snap', m => { snaps++; maxB = Math.max(maxB, JSON.stringify(m).length); });
   const mission = new Promise(r => B.on('mission', r));
   const F = ['battleship', 'cruiser', 'cruiser', 'destroyer', 'destroyer', 'frigate', 'frigate', 'carrier', 'support'], big = q.has('big'); // big: snapshot size of a large battle, then the host quits
-  const hp = start(hr, { ...(big ? { player: F, allies: F, enemy: [...F, ...F] } : { player: ['destroyer', 'frigate'], allies: ['frigate', 'frigate'], enemy: ['destroyer', 'frigate', 'frigate'] }), difficulty: 0, autoplay: true, timeScale: +(q.get('ts') ?? 4), quality: 'low', noAutoQuality: true, drawEvery: draw, timerLoop: true, peers: [A], onReady: d => { H = d } });
+  const hp = start(hr, { ...(big ? { player: F, allies: F, enemy: [...F, ...F] } : { player: ['destroyer', 'frigate'], allies: ['frigate', 'frigate'], enemy: ['destroyer', 'frigate', 'frigate'] }), difficulty: 0, autoplay: true, timeScale: +(q.get('ts') ?? 4), quality: 'low', noAutoQuality: true, drawEvery: draw, timerLoop: !q.has("raf"), peers: [A], onReady: d => { H = d } });
   const m = await mission; out('mission', m.name, 'fleet', m.fleet, 'rocks', m.o.rocks.length, 'names', m.o.names.join());
-  const jp = start(jr, { ...m.o, client: true, team, peer: B, quality: 'low', noAutoQuality: true, drawEvery: draw, timerLoop: true, onReady: d => { J = d } });
+  const jp = start(jr, { ...m.o, client: true, team, peer: B, quality: 'low', noAutoQuality: true, drawEvery: draw, timerLoop: !q.has("raf"), onReady: d => { J = d } });
   await wait(() => J && H && H.hostN?.rem.size === 1 && J.who.own && J.ships.some(s => s.owner === J.who.own), 'join + ownership');
   const own = H.ships.filter(s => s.owner === J.who.own);
   if (big) {
