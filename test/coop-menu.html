@@ -12,7 +12,7 @@ const out = (...a) => console.log('MENUCOOP', ...a), btnOf = t => [...document.q
 const wait = async (f, what, ms = 20000) => { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) throw new Error('timeout: ' + what); await sleep(50) } };
 try {
   const { start } = await import('../src/fps.js'), [A, B] = pair(40); let H;
-  net.peer = B; await import('../src/main.js');
+  net.peer = B; localStorage.sfcMultiplayer = '1'; await import('../src/main.js');
   btnOf('CO-OP').click(); await wait(() => /Waiting for the host/.test(document.querySelector('#menu').innerText), 'waiting label'); out('joiner lobby:', document.querySelector('.st')?.textContent);
   const hp = start(document.getElementById('h'), { mode: 'campaign', level: 0, autoplay: true, god: true, quality: 'low', timerLoop: true, peer: A, onReady: d => { H = d } });
   await wait(() => btnOf('JOIN AS VHAREK'), 'side picker'); out('picker:', document.querySelector('#menu').innerText.replace(/\s+/g, ' ').slice(0, 140));

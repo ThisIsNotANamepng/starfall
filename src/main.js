@@ -12,6 +12,8 @@ const save = {
   set unlocked(v) { try { localStorage.sfcUnlocked2 = v } catch {} },
   get ending() { try { return localStorage.sfcEnding || '' } catch { return '' } },
   set ending(v) { try { localStorage.sfcEnding = v } catch {} },
+  get mp() { try { return localStorage.sfcMultiplayer === '1' } catch { return false } }, // multiplayer is opt-in (Settings)
+  set mp(v) { try { localStorage.sfcMultiplayer = v ? '1' : '0' } catch {} },
 };
 let keyFn = null; // the interlude's key handler; cleared whenever another screen is drawn
 addEventListener('keydown', e => keyFn?.(e));
@@ -53,8 +55,8 @@ function home() {
   btn(p, 'CAMPAIGN', 'First-person story missions: the United Earth Navy against the Vharek invasion', campaign);
   btn(p, 'SKIRMISH', 'First-person team battle with CPU squadmates and enemies', skirmish);
   btn(p, 'FLEET COMMAND', 'Command starships in tactical fleet battles', fleet);
-  btn(p, 'CO-OP', 'Connect to a friend (peer to peer, copy-paste codes)', coop);
-  btn(p, 'SETTINGS', 'UI size', settings);
+  if (save.mp) btn(p, 'CO-OP', 'Connect to a friend (peer to peer, copy-paste codes)', coop);
+  btn(p, 'SETTINGS', 'UI size, multiplayer', settings);
   btn(p, 'CODEX', 'Earth, the colonies, the Vharek Dominion — the world so far', codex);
   p.querySelector('button').focus();
   menu.append(h('<div id=tele><span>KESSAR DRIFT · 2190 CE</span><span>ALL SYSTEMS NOMINAL</span></div>'));
@@ -174,6 +176,8 @@ async function coop() {
 function settings() {
   screen('SETTINGS', p => {
     p.append(h(`<label>UI size ${uiSlider('ts')}</label>`)); bindUiSlider(p.querySelector('#ts'));
+    p.append(h(`<label>Multiplayer (CO-OP on the main menu) <input id=mp type=checkbox ${save.mp ? 'checked' : ''} aria-label="Enable multiplayer"></label>`));
+    p.querySelector('#mp').onchange = e => { save.mp = e.target.checked; if (!save.mp) import('./net.js').then(m => m.net.peer?.close(), () => {}); }; // turning it off hangs up any open link
   });
 }
 

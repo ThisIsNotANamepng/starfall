@@ -6,7 +6,7 @@ net.iceServers = [];
 const $ = s => document.querySelector(s), btnOf = t => [...document.querySelectorAll('#menu button')].find(b => b.textContent.includes(t));
 const wait = (f, ms = 8000) => new Promise((res, rej) => { const t0 = Date.now(), i = setInterval(() => { const v = f(); if (v) { clearInterval(i); res(v) } else if (Date.now() - t0 > ms) { clearInterval(i); rej(new Error('timeout: ' + f)) } }, 50) });
 try {
-  await import('../src/main.js');
+  localStorage.sfcMultiplayer = '1'; await import('../src/main.js');
   btnOf('CO-OP').click(); await wait(() => btnOf('HOST A GAME')); btnOf('HOST A GAME').click();
   await wait(() => /^SF1O\./.test($('textarea[readonly]')?.value) && !btnOf('CONNECT').disabled);
   const j = await joinPeer($('textarea[readonly]').value);
