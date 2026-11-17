@@ -4,6 +4,7 @@
 // Only loaded on demand by campaign-map.js. Returns null from planetView() if the system has no view or WebGL is unavailable (caller falls back to the list).
 import * as THREE from 'three';
 import { makePlanet } from './planet-gfx.js';
+import { orbitals } from './planet-ships.js';
 import { disposeTrees } from './dispose.js';
 
 // ---- the data table: where each mission lives. k = PLANETS kind in planet-gfx.js, r = radius, at = body position, tilt = axial tilt (rad).
@@ -13,9 +14,9 @@ export const VIEWS = {
   Sol: { d: 5.7, focus: [-1.05, .1, 0], bodies: [{ k: 0, r: 1, at: [0, 0, 0], tilt: .41 }, { k: 7, r: .27, at: [-3.2, .55, -1.1], tilt: .1 }], sites: [
     { n: 'Geneva', m: [10], b: 0, ll: [40, 8] },
     { n: 'Quito Skyhook', m: [14], b: 0, ll: [-2, -52], up: .55, model: 'hook' },
-    { n: 'Copernicus Yards', m: [15], b: 1, ll: [12, -4] }] },
+    { n: 'Copernicus Yards', m: [15], b: 1, ll: [12, -4], up: .1, model: 'dock' }] },
   Kessar: { d: 4.8, bodies: [{ k: 1, r: 1, at: [0, 0, 0], tilt: .3 }], sites: [
-    { n: 'UES Meridian', m: [0, 1], b: 0, o: [1.55, .3, 2.5, .05], model: 'uen' },
+    { n: 'UES Meridian', m: [0, 1], b: 0, o: [1.55, .3, 2.5, .05], model: 'uen:cruiser' },
     { n: 'Kessar IV colony', m: [4], b: 0, ll: [8, 5] }] },
   Tessaly: { d: 4.8, bodies: [{ k: 3, r: 1, at: [0, 0, 0], tilt: .2 }], sites: [
     { n: 'Tessa Station', m: [2, 3], b: 0, o: [1.5, .25, 2.2, .045], model: 'station' }] },
@@ -23,19 +24,19 @@ export const VIEWS = {
     { n: 'Harrow colony', m: [5], b: 0, ll: [25, 0] }] },
   Orrin: { d: 5.4, bodies: [{ k: 8, r: .6, at: [0, 0, 0], tilt: .2 }], belt: 1, sites: [
     { n: 'Drone Foundry', m: [6], b: 0, ll: [18, 8] },
-    { n: 'Patient Grief', m: [8], b: 0, o: [1.7, .2, 2.0, .04], model: 'dom' },
-    { n: 'UES Meridian', m: [9], b: 0, o: [2.25, -.15, 3.9, .035], model: 'uen' }] },
+    { n: 'Patient Grief', m: [8], b: 0, o: [1.7, .2, 2.0, .04], model: 'dom:destroyer' },
+    { n: 'UES Meridian', m: [9], b: 0, o: [2.25, -.15, 3.9, .035], model: 'uen:cruiser' }] },
   Varkhul: { d: 4.8, bodies: [{ k: 4, r: 1, at: [0, 0, 0], tilt: .25 }], sites: [
     { n: 'Ringhold Teshavar', m: [11], b: 0, o: [1.6, .45, 2.3, .03], model: 'ring' },
-    { n: 'Brig-ship Penance', m: [12], b: 0, o: [1.45, -.35, 3.9, .05], model: 'dom' },
+    { n: 'Brig-ship Penance', m: [12], b: 0, o: [1.45, -.35, 3.9, .05], model: 'dom:cruiser' },
     { n: 'Kethra Crater', m: [13], b: 0, ll: [-12, 6] }] },
   "Varkhul's Maw": { d: 5.0, bodies: [{ k: 5, r: 1, at: [0, 0, 0], tilt: .15 }], ring: 1, sites: [
-    { n: 'Mother of Iron', m: [16], b: 0, o: [1.75, .3, 2.2, .035], model: 'carrier' },
+    { n: 'Mother of Iron', m: [16], b: 0, o: [1.75, .3, 2.2, .035], model: 'dom:carrier' },
     { n: 'Outer Hangar', m: [17], b: 0, ll: [22, 24], model: 'shard' },
     { n: 'Shard Reactors', m: [18], b: 0, ll: [-6, -12], model: 'shard' },
     { n: 'Command Spine', m: [19], b: 0, ll: [30, -34], up: .3, model: 'shard' }] },
   Ilum: { d: 4.8, bodies: [{ k: 6, r: 1, at: [0, 0, 0], tilt: .2 }], sites: [
-    { n: 'UES Halcyon (derelict)', m: [7], b: 0, o: [1.5, .4, 2.0, .03], model: 'wreck' },
+    { n: 'UES Halcyon (derelict)', m: [7], b: 0, o: [1.5, .4, 2.0, .03], model: 'wreck:destroyer' },
     { n: 'The Spindle', m: [20, 21, 22, 23], b: 0, ll: [10, -4], up: .4, model: 'spire' }] },
 };
 
@@ -44,31 +45,13 @@ const D2R = Math.PI / 180, ease = k => k * k * (3 - 2 * k);
 const dirOf = (lat, lon) => new THREE.Vector3(-Math.cos(lat * D2R) * Math.cos(lon * D2R), Math.sin(lat * D2R), Math.cos(lat * D2R) * Math.sin(lon * D2R));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// ---- small procedural props (ships and stations are exaggerated in size so they read next to a planet) ----
+// ---- small procedural props for the Lattice sites (ships, stations and the dry dock come from src/planet-ships.js) ----
 const M = (c, e = 0, ec = c) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, metalness: .2, emissive: ec, emissiveIntensity: e });
 const mesh = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
-const bx = (w, h, d, m, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z);
+const isOrb = m => m && m !== 'spire' && m !== 'shard';
 function prop(kind) {
-  const g = new THREE.Group(), navy = M(0x1b2f57), gold = M(0xc9a227, .15), dark = M(0x1a1a1e), red = M(0x300606, 2.2, 0xff2a10), amber = M(0x201000, 2.4, 0xffa040);
-  if (kind === 'uen' || kind === 'wreck') {
-    const lit = kind === 'uen'; // wreck: unpowered and tumbling
-    g.add(bx(.26, .045, .07, navy), bx(.2, .008, .074, gold, 0, .0), bx(.05, .05, .04, navy, -.03, .05), mesh(new THREE.ConeGeometry(.034, .1, 6), navy, .17, 0, 0, 0, 0, -Math.PI / 2));
-    g.add(bx(.03, .03, .02, lit ? amber : dark, -.14, .012, .025), bx(.03, .03, .02, lit ? amber : dark, -.14, .012, -.025));
-    g.scale.setScalar(.8); if (!lit) { g.rotation.set(.5, 0, .7); g.children.forEach(c => c.material = M(0x2a2c33)); }
-  } else if (kind === 'dom' || kind === 'carrier') {
-    g.add(mesh(new THREE.CylinderGeometry(.03, .055, .3, 6), dark, 0, 0, 0, 0, 0, Math.PI / 2), mesh(new THREE.ConeGeometry(.03, .1, 6), dark, .2, 0, 0, 0, 0, -Math.PI / 2), bx(.2, .006, .008, red, 0, .04));
-    for (let i = 0; i < 4; i++) g.add(bx(.07, .1, .006, dark, -.08 + (i % 2) * .1, 0, 0).rotateX((i * Math.PI) / 4 + .4));
-    g.scale.setScalar(kind === 'carrier' ? 1.6 : .9);
-    if (kind === 'carrier') for (let i = -2; i <= 2; i++) g.add(bx(.04, .02, .12, red, i * .05, 0, 0));
-  } else if (kind === 'station' || kind === 'ring') {
-    const dom = kind === 'ring', c = dom ? dark : M(0xb9bcc4), l = dom ? red : amber, s = dom ? 1.5 : 1;
-    g.add(mesh(new THREE.TorusGeometry(.13 * s, .012 * s, 8, 48), c, 0, 0, 0, Math.PI / 2), mesh(new THREE.CylinderGeometry(.03 * s, .03 * s, .1 * s, 10), c), mesh(new THREE.TorusGeometry(.13 * s, .004 * s, 6, 48), l, 0, 0, 0, Math.PI / 2));
-    for (let i = 0; i < 4; i++) g.add(bx(.26 * s, .004, .008, c).rotateY((i * Math.PI) / 4));
-    if (dom) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.add(mesh(new THREE.ConeGeometry(.01, .05, 4), dark, Math.cos(a) * .2, 0, Math.sin(a) * .2, 0, 0, -Math.PI / 2).rotateY(-a)); }
-    g.scale.setScalar(1.6);
-  } else if (kind === 'hook') { // station at the tether top: pod + counterweight
-    g.add(bx(.05, .03, .05, M(0xb9bcc4)), bx(.1, .006, .02, gold), mesh(new THREE.SphereGeometry(.012, 8, 6), amber, 0, .04));
-  } else if (kind === 'spire') { // built along +y, in the planet's local frame (caller orients it)
+  const g = new THREE.Group(), dark = M(0x1a1a1e);
+  if (kind === 'spire') { // built along +y, in the planet's local frame (caller orients it)
     const c = M(0x2a1f55, .6, 0x6a58d0);
     g.add(mesh(new THREE.CylinderGeometry(.012, .035, 1, 6), c, 0, .5), mesh(new THREE.OctahedronGeometry(.03), M(0x102030, 3, 0x70e8ff), 0, 1.02));
     for (let i = 1; i < 4; i++) g.add(mesh(new THREE.TorusGeometry(.04 - i * .006, .004, 5, 18), M(0x102030, 2.5, 0x70e8ff), 0, i * .25, 0, Math.PI / 2));
@@ -103,16 +86,25 @@ export function planetView(host, { sys, C, unlocked, go, onClose }) {
     return { ...B, pl, grp, spin, w: bi ? .03 : .07 };
   });
   const sites = V.sites.map(S => {
-    const B = bodies[S.b], o = { S, B, p: new THREE.Vector3(), obj: S.model ? prop(S.model) : null };
-    if (S.o) { o.pivot = new THREE.Group(); o.pivot.rotation.x = S.o[1]; B.grp.add(o.pivot); if (o.obj) o.pivot.add(o.obj); o.a = S.o[2]; }
+    const B = bodies[S.b], o = { S, B, p: new THREE.Vector3(), obj: null, lift: .1 + (S.m.length - 1) * .08 }; // lift: the marker floats above the model, clear of the stacked mission buttons
+    if (S.o) { o.pivot = new THREE.Group(); o.pivot.rotation.x = S.o[1]; B.grp.add(o.pivot); o.a = S.o[2]; }
     else {
-      const n = dirOf(...S.ll), up = S.up || .05, top = n.clone().multiplyScalar(B.r + up); o.n = n; o.top = top;
-      const pin = new THREE.Line(new THREE.BufferGeometry().setFromPoints([n.clone().multiplyScalar(B.r * .995), top]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5 }));
-      B.spin.add(pin);
-      if (o.obj) { o.obj.position.copy(S.model === 'hook' ? top : n.clone().multiplyScalar(B.r * .995)); if (S.model !== 'hook') o.obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); B.spin.add(o.obj); if (S.model === 'spire') o.obj.scale.setScalar(S.up); }
+      const n = dirOf(...S.ll), up = S.up || .05; o.n = n; o.top = n.clone().multiplyScalar(B.r + up);
+      B.spin.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([n.clone().multiplyScalar(B.r * .995), o.top]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5 })));
     }
+    if (S.model && !isOrb(S.model)) mount(o, prop(S.model));
     return o;
   });
+  function mount(o, obj) { // hang a model on its site: orbit pivot, or standing on the ground (the hook's model axis is X = up the tether, everything else Y)
+    const { S, B, n } = o; o.obj = obj;
+    if (o.pivot) { o.pivot.add(obj); o.lift = obj.userData.lift + (S.m.length - 1) * .08; return; }
+    obj.position.copy(S.model === 'hook' ? o.top : n.clone().multiplyScalar(B.r * .995));
+    obj.quaternion.setFromUnitVectors(S.model === 'hook' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), n); B.spin.add(obj);
+    if (S.model === 'spire') obj.scale.setScalar(S.up);
+  }
+  function addShips() { // after the first frame: generating hull textures/geometry is the slow part (cached across opens), so the planet appears first
+    if (dead) return; try { const orb = orbitals(); for (const o of sites) if (isOrb(o.S.model)) mount(o, orb.make(o.S.model)); } catch (e) { console.warn('[planet] ships:', e); }
+  }
   bodies.forEach(B => { const s = sites.find(s => s.n && s.B === B); if (s) B.spin.rotation.y = -Math.atan2(s.n.x, s.n.z) - .25; }); // first ground site faces the camera at the start
   if (V.belt) { // rock ring around Orrin
     const n = 220, im = new THREE.InstancedMesh(lumpyRock(), M(0x6b5b4c), n), o = new THREE.Object3D(), pivot = new THREE.Group();
@@ -159,7 +151,12 @@ export function planetView(host, { sys, C, unlocked, go, onClose }) {
     if (bodies.belt) bodies.belt.rotation.y += dt * .01;
     scene.updateMatrixWorld();
     sites.forEach(o => { // world position of each site's anchor
-      if (o.pivot) { o.pivot.rotation.y = -(o.a + time * o.S.o[3]); const r = o.S.o[0]; if (o.obj) { o.obj.position.set(r, 0, 0); o.obj.rotation.y = -Math.PI / 2 + (o.S.model === 'wreck' ? time * .2 : 0); } o.p.set(r, .1, 0).applyMatrix4(o.pivot.matrixWorld); }
+      if (o.pivot) {
+        o.pivot.rotation.y = -(o.a + time * o.S.o[3]); const r = o.S.o[0], m = o.S.model, u = o.obj?.userData;
+        if (o.obj) { o.obj.position.set(r, 0, 0);
+          if (u.spin) { o.obj.rotation.set(0, -o.pivot.rotation.y - 1.15, .35); o.obj.children[0].rotation.x = time * u.spin; } // stations hold a fixed attitude (ring face-on to the camera) and turn on their own axis
+          else o.obj.rotation.set(m.startsWith('wreck') ? time * .1 : 0, -Math.PI / 2 + (m.startsWith('wreck') ? time * .2 : 0), m.startsWith('wreck') ? .6 : 0); } // bow along the direction of travel; the derelict tumbles
+        o.p.set(r, o.lift, 0).applyMatrix4(o.pivot.matrixWorld); }
       else { o.p.copy(o.top).applyMatrix4(o.B.spin.matrixWorld); }
     });
     const az = cur.az + user.az, el = cur.el + user.el;
@@ -180,6 +177,7 @@ export function planetView(host, { sys, C, unlocked, go, onClose }) {
   frame();
   timer = setInterval(() => { if (!document.hidden && performance.now() - prev > 250) frame(); }, 100); // safety net where rAF is starved (headless virtual time)
   side.querySelector('button:not([disabled]):not(.pback)')?.focus({ preventScroll: true });
+  setTimeout(addShips, 50);
 
   function close(instant) { // animated swoop back out (Esc / Back); instant = a mission is launching
     if (dead) return; if (instant || calm) return dispose();
@@ -187,7 +185,7 @@ export function planetView(host, { sys, C, unlocked, go, onClose }) {
   }
   function dispose() {
     if (dead) return; dead = true; cancelAnimationFrame(raf); clearInterval(timer); removeEventListener('resize', size);
-    disposeTrees([scene]); bodies.forEach(B => B.pl.dispose());
+    disposeTrees([scene]); bodies.forEach(B => B.pl.dispose()); 
     renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); root.remove(); onClose?.();
   }
   return { close, dispose, get open() { return !dead; } };
