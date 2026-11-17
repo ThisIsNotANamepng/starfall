@@ -2,7 +2,7 @@
 // Sim lives on the XZ plane; heading a => forward (cos a, sin a); meshes use rotation.y = -a.
 import * as THREE from 'three';
 import { CLASSES, SHIP_TYPES, DMG } from './fleet-data.js';
-import { textSlider, bindTextSlider } from './text-scale.js';
+import { uiSlider, bindUiSlider } from './text-scale.js';
 import { showLoading, paint } from './loading.js';
 import { FACTION, makeMats, buildShip, buildArcs, buildWorld, FX, Post, Sfx, disposeAll } from './fleet-gfx.js';
 
@@ -81,7 +81,7 @@ function runBattle(root, opts, done) {
 <div class="pn mini"><canvas width="230" height="156"></canvas></div>
 <div class="pn sel"></div><div class="log"></div>
 <div class="hint">LMB select · RMB click move/attack · RMB drag orbit · Wheel zoom · MMB pan · Shift queue · A attack-move · S stop · Q ability · X stance · F focus · Space pause · 1-9 groups (Ctrl/Shift+N assign) · Esc menu</div>
-<div class="modal menu"><h1>PAUSED</h1><button data-act="resume">Resume</button><button data-act="gfx"></button><label class="text-scale">Text size ${textSlider()}</label><button data-act="quit">Quit battle</button></div>
+<div class="modal menu"><h1>PAUSED</h1><button data-act="resume">Resume</button><button data-act="gfx"></button><label class="ui-scale">UI size ${uiSlider()}</label><button data-act="quit">Quit battle</button></div>
 <div class="modal end"><h1></h1><p class="st"></p><p>Click to continue</p></div>`;
   const $ = q => el.querySelector(q);
   const glc = $('canvas.gl'), ov = $('canvas.ov'), ctx = ov.getContext('2d');
@@ -90,7 +90,7 @@ function runBattle(root, opts, done) {
 
   const listeners = [];
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); };
-  bindTextSlider($('.text-scale input'));
+  bindUiSlider($('.ui-scale input'));
 
   // ---------- renderer / scene ----------
   const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
