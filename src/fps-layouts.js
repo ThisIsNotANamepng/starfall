@@ -1,8 +1,8 @@
 // Campaign geometry uses cell coordinates. Stage scripts and all narrative text stay in story/.
 import { CAMPAIGN as STORY } from '../story/campaign.js';
+import { geometry, area, centre, corners, mulberry } from './fps-layouts-gen.js';
 
 const room = (name, x, y, w, h, outside = false) => ({ name, x, y, w, h, outside });
-const centre = r => [r.x + Math.floor(r.w / 2), r.y + Math.floor(r.h / 2)];
 const R = room;
 
 // Each stage names its own combat space; repeated names deliberately revisit a location.
@@ -48,10 +48,10 @@ export const LAYOUTS = [
     links: ['pod-trench', 'trench-blisterW', 'trench-blisterE', 'blisterW-hatch', 'blisterE-hatch', 'hatch-crew', 'crew-keel', 'keel-collar'],
     sites: ['trench', ['blisterW', 'blisterE'], 'hatch', 'crew', 'keel', 'keel', 'collar'],
     blocks: [[30, 48, 3, 3], [45, 54, 3, 3], [12, 27, 5, 5], [48, 27, 5, 5], [72, 16, 3, 12]], landmarks: [['antenna', 35, 12], ['turret', 18, 32], ['turret', 53, 32]] },
-  { size: [88, 84], rooms: [...meridian(), R('bridge', 53, 3, 26, 12), R('vault', 5, 46, 13, 15), R('engineering', 26, 68, 30, 12), R('lifeboat', 66, 65, 17, 15)],
-    links: ['security-corridor', 'security-armory', 'corridor-bay', 'corridor-cargo', 'corridor-quarters', 'quarters-lift', 'bay-bridge', 'security-vault', 'cargo-engineering', 'vault-engineering', 'lift-lifeboat'],
+  { size: [88, 84], rooms: [...meridian(), R('bridge', 53, 3, 26, 12), R('vault', 5, 46, 13, 15), R('engNorth', 24, 66, 34, 5), R('engSouth', 24, 77, 34, 5), R('engWest', 24, 66, 6, 16), R('engEast', 52, 66, 6, 16), R('lifeboat', 66, 65, 17, 15)],
+    links: ['security-corridor', 'security-armory', 'corridor-bay', 'corridor-cargo', 'corridor-quarters', 'quarters-lift', 'bay-bridge', 'security-vault', 'cargo-engNorth', 'vault-engWest', 'engNorth-engWest', 'engNorth-engEast', 'engWest-engSouth', 'engEast-engSouth', 'engEast-lifeboat', 'lift-lifeboat'],
     sites: ['corridor', 'vault', 'vault', 'lifeboat', 'lifeboat', 'lift'],
-    blocks: [[30, 11, 5, 8], [41, 11, 5, 8], [29, 48, 3, 10], [38, 46, 3, 10], [46, 51, 3, 8], [68, 27, 5, 8], [27, 31, 3, 3], [46, 33, 3, 3]], landmarks: [['wreck', 33, 15], ['wreck', 45, 15], ['corevault', 10, 53], ['lifeboat', 78, 75]] },
+    blocks: [[30, 11, 5, 8], [41, 11, 5, 8], [29, 48, 3, 10], [38, 46, 3, 10], [46, 51, 3, 8], [68, 27, 5, 8], [27, 31, 3, 3], [46, 33, 3, 3]], landmarks: [['wreck', 33, 15], ['wreck', 45, 15], ['corevault', 10, 53], ['shard', 41, 73], ['lifeboat', 78, 75]] },
   { size: [82, 82], rooms: [R('checkpoint', 4, 59, 16, 16), R('office1', 26, 51, 25, 24), R('office2', 57, 49, 20, 26), R('records', 27, 27, 23, 17), R('stairs', 59, 27, 14, 15), R('lab', 26, 3, 46, 18)],
     links: ['checkpoint-office1', 'office1-office2', 'office1-records', 'office2-stairs', 'records-stairs', 'stairs-lab'],
     sites: ['checkpoint', ['records', 'records', 'records'], 'lab', ['lab', 'lab'], 'lab', ['office1', 'office2']],
@@ -111,18 +111,12 @@ export const LAYOUTS = [
     blocks: [[21, 10, 3, 5], [68, 10, 3, 5], [21, 31, 3, 5], [68, 31, 3, 5], [29, 60, 3, 5], [56, 76, 3, 5], [34, 93, 3, 4]], landmarks: [['crown', 45, 24], ['pylonstump', 34, 18], ['pylonstump', 56, 18], ['barge', 8, 103]] },
 ];
 
-function area(spec, name) {
-  const r = spec.rooms.find(r => r.name === name);
-  if (!r) throw new Error('Unknown campaign area ' + name);
-  return r;
-}
-function corners(r) { return [[r.x + 1, r.y + 1], [r.x + r.w - 2, r.y + 1], [r.x + 1, r.y + r.h - 2], [r.x + r.w - 2, r.y + r.h - 2]]; }
-
 export const CAMPAIGN_LAYOUT_DEFS = STORY.map((m, i) => {
   const spec = LAYOUTS[i];
   const stages = m.stages.map((stage, j) => {
     const names = [spec.sites[j]].flat(), r = area(spec, names[0]);
-    return { ...stage, area: centre(r), spawnAt: names.flatMap(n => corners(area(spec, n))),
+    // each:[] guards an engine quirk: stageEach() spins forever on `stage.each?.[st.each++]` when a use stage has no barks
+    return { ...stage, ...(stage.t === 'use' && !stage.each ? { each: [] } : {}), area: centre(r), spawnAt: names.flatMap(n => corners(area(spec, n))),
       ...(stage.t === 'reach' ? { at: stage.at || `route-${j}` } : {}),
       ...(stage.t === 'boss' ? { bossAt: centre(r) } : {}),
       ...(stage.t === 'destroy' ? { tag: `destroy-${j}` } : {}),
@@ -133,28 +127,27 @@ export const CAMPAIGN_LAYOUT_DEFS = STORY.map((m, i) => {
     weapons: i < 2 ? 2 : i < 4 ? 3 : i < 6 ? 4 : 5 };
 });
 
-function geometry(L, spec) {
-  L.areas = spec.rooms;
-  for (const r of spec.rooms) L.r(r.x, r.y, r.w, r.h, r.outside);
-  for (const key of spec.links) {
-    const [a, b] = key.split('-').map(n => centre(area(spec, n)));
-    const bend = spec.bends?.[key];
-    const line = (x, y, xx, yy) => L.r(Math.min(x, xx) - 1, Math.min(y, yy) - 1, Math.abs(xx - x) + 3, Math.abs(yy - y) + 3, area(spec, key.split('-')[0]).outside);
-    if (bend !== undefined) { line(a[0], a[1], bend, a[1]); line(bend, a[1], bend, b[1]); line(bend, b[1], b[0], b[1]); }
-    else { line(a[0], a[1], b[0], a[1]); line(b[0], a[1], b[0], b[1]); }
-  }
-  for (const b of spec.blocks || []) L.blk(...b);
-  L.walls();
-  // Windows face space; interior glass also marks the inaccessible reactor wells.
-  L.win(0, 0, L.w - 1, L.h - 1);
-  for (const [x, y, xx, yy] of spec.glass || []) for (let j = y; j <= yy; j++) for (let k = x; k <= xx; k++) if (L.get(k, j) === 2) L.set(k, j, 3);
-  L.landmarks = (spec.landmarks || []).map(([kind, x, y]) => ({ kind, x, y }));
+// Layouts whose outer hull has viewports (the rest are blind iron, rock or vacuum).
+const WINDOWED = new Set([0, 1, 2, 3, 9, 10, 11, 14, 19]);
+// Pools of enemy kinds for ambient (stage-bound) garrisons. Sniper/bulwark appear from mission 6, saboteurs from mission 11.
+const FOES = { 7: ['drone', 'drone', 'drone', 'trooper'], 8: ['trooper', 'drone', 'trooper', 'drone', 'bulwark'], 9: ['trooper', 'warden', 'trooper', 'drone', 'bulwark'],
+  10: ['saboteur', 'trooper', 'saboteur', 'drone'], 11: ['trooper', 'warden', 'sniper', 'trooper', 'drone'], 14: ['saboteur', 'trooper', 'saboteur', 'drone', 'trooper'],
+  15: ['trooper', 'bulwark', 'saboteur', 'trooper', 'warden'], 16: ['drone', 'trooper', 'drone', 'bulwark', 'sniper'] };
+const foePool = i => FOES[i] || (i < 2 ? ['trooper', 'trooper', 'drone', 'trooper', 'brute'] : i < 5 ? ['trooper', 'trooper', 'drone', 'brute', 'warden', 'trooper']
+  : ['trooper', 'sniper', 'trooper', 'bulwark', 'drone', 'warden', 'trooper', 'brute']);
+
+function bfsPath(L, from, to) {
+  const { w, h } = L, prev = new Int32Array(w * h).fill(-2), s = from[0] + from[1] * w, e = to[0] + to[1] * w, q = [s]; prev[s] = -1;
+  for (let n = 0; n < q.length && prev[e] === -2; n++) { const c = q[n], x = c % w, y = (c / w) | 0;
+    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + i, ny = y + j; if (L.walk(nx, ny) && prev[nx + ny * w] === -2) { prev[nx + ny * w] = c; q.push(nx + ny * w); } } }
+  const out = []; for (let c = e; c >= 0 && prev[c] !== -2; c = prev[c]) out.push([c % w, (c / w) | 0]);
+  return out.reverse();
 }
 
 export function buildCampaignLayout(L, def) {
-  const spec = LAYOUTS[def.index];
-  geometry(L, spec);
+  const spec = LAYOUTS[def.index], rng = mulberry(def.index * 31 + 7), links = geometry(L, spec, def.index, WINDOWED.has(def.index));
   const reserved = new Set(spec.rooms.flatMap(r => corners(r).map(p => p.join(','))));
+  const near = (name) => [...new Set(links.filter(l => l.A.name === name || l.B.name === name).map(l => l.A.name === name ? l.B.name : l.A.name))];
   function spot(name, offset = 0) {
     const r = area(spec, name), [x, y] = centre(r);
     const options = [[x, y], [r.x + 2, r.y + 2], [r.x + r.w - 3, r.y + r.h - 3], [r.x + r.w - 3, r.y + 2], [r.x + 2, r.y + r.h - 3]];
@@ -174,10 +167,10 @@ export function buildCampaignLayout(L, def) {
   const endName = [spec.sites.at(-1)].flat()[0], [ex, ey] = spot(endName);
   L.exit = { x: ex, y: ey };
   const prop = (kind, name, xy, extra = {}) => { const [x, y] = xy; L.props.push({ kind, name, x, y, ...extra }); };
-  const isAir = def.stages.some(s => s.air);
-  if (isAir) {
+  if (def.stages.some(s => s.air)) {
     L.pressure = new Uint8Array(L.w * L.h);
     for (const r of spec.rooms) if (!r.outside) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (L.walk(x, y)) L.pressure[x + y * L.w] = 1;
+    for (const lk of links) if (!lk.A.outside && !lk.B.outside) for (const [x, y] of lk.cl) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.walk(x + i, y + j)) L.pressure[x + i + (y + j) * L.w] = 1;
     // Air stations cover every return leg by navigable distance, including around solid cover.
     const stations = spec.rooms.filter(r => !r.outside).map(r => spot(r.name));
     if (!stations.length) stations.push(spot(first));
@@ -194,29 +187,61 @@ export function buildCampaignLayout(L, def) {
     }
     stations.forEach((p, n) => prop('air', `Suit air ${n + 1}`, p));
   }
+  const pool = foePool(def.index), kind = n => pool[Math.floor(rng() * 1e6) % pool.length], act = def.act;
+  const taken = [];
+  // Pick n open cells in the named rooms at least minFar cells from `from`, spaced out; snipers take the farthest cells.
+  function garrison(j, names, n, from, minFar = 12) {
+    const cand = [];
+    for (const nm of names) { const r = area(spec, nm); for (let y = r.y + 2; y < r.y + r.h - 2; y++) for (let x = r.x + 2; x < r.x + r.w - 2; x++) if (L.walk(x, y) && !reserved.has(`${x},${y}`) && Math.hypot(x - from[0], y - from[1]) >= minFar) cand.push([x, y]); }
+    for (let k = 0; k < n && cand.length; k++) {
+      const kd = kind(k);
+      let c; for (let t = 0; t < 40; t++) { const p = cand[Math.floor(rng() * cand.length)]; if (!taken.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < 3.5)) { c = p; break; } }
+      if (kd === 'sniper') { const far = [...cand].sort((a, b) => Math.hypot(b[0] - from[0], b[1] - from[1]) - Math.hypot(a[0] - from[0], a[1] - from[1])).slice(0, 12); c = far[Math.floor(rng() * far.length)] || c; }
+      if (!c) continue; taken.push(c); reserved.add(c.join(',')); L.ents.push({ kind: kd, x: c[0], y: c[1], stage: j });
+    }
+  }
+  let prevArea = [L.player.x, L.player.y];
   for (const [j, stage] of def.stages.entries()) {
-    const names = [spec.sites[j]].flat(), name = names[0];
-    // Keep wave arrivals in their current arena, with all spawn tiles checked below.
-    stage.spawnAt = stage.spawnAt.filter(([x, y]) => L.walk(x, y));
-    const r = area(spec, name);
+    const names = [spec.sites[j]].flat(), name = names[0], r = area(spec, name);
+    stage.spawnAt = [...new Set(names.flatMap(n => [n, ...near(n)]))].flatMap(n => corners(area(spec, n))).filter(([x, y]) => L.walk(x, y));
     if (!L.walk(...stage.area)) stage.area = spot(name);
-    if (stage.t === 'reach') prop(stage.at, stage.at, spot(name));
+    let target = null;
+    if (stage.t === 'reach') { target = spot(name); prop(stage.at, stage.at, target); }
     if (stage.t === 'use') for (let n = 0; n < stage.count; n++) {
       const location = names[n % names.length], [x, y] = spot(location, 1 + n % 4);
       L.con(x, y, stage.tag, stage.text);
       if (stage.free?.[n]) prop('prisoner', stage.free[n], spot(location), { tag: stage.tag });
     }
     if (stage.t === 'destroy') for (let n = 0; n < stage.count; n++) prop('core', `${stage.text} ${n + 1}`, spot(names[n % names.length], n + 1), { tag: stage.tag, stage: j });
-    if (stage.t === 'defend') for (let n = 0; n < stage.count; n++) prop('guard', n ? 'Diadem cradle' : 'Protected machinery', spot(names[n % names.length], n + 1), { tag: stage.tag, stage: j });
+    if (stage.t === 'defend') {
+      const [mx, my] = centre(r);
+      for (let n = 0; n < stage.count; n++) {
+        const want = [mx + Math.round((n - (stage.count - 1) / 2) * 8), my]; let at = null;
+        for (let d = 0; d < 6 && !at; d++) for (let q = -d; q <= d && !at; q++) for (let w = -d; w <= d && !at; w++) if (L.walk(want[0] + w, want[1] + q) && !reserved.has(`${want[0] + w},${want[1] + q}`)) at = [want[0] + w, want[1] + q];
+        reserved.add(at.join(',')); prop('guard', n ? 'Diadem cradle' : 'Protected machinery', at, { tag: stage.tag, stage: j });
+      }
+      const nb = near(name).flatMap(n => corners(area(spec, n))).filter(([x, y]) => L.walk(x, y)); if (nb.length) stage.spawnAt = nb;
+    }
     if (stage.escort && !L.props.some(p => p.kind === 'vip' && p.name === stage.escort)) prop('vip', stage.escort, spot(spec.escortStarts?.[stage.escort] || (j === 0 ? first : name)), { stage: j });
-    const kinds = stage.t === 'kill' ? (def.index < 5 ? ['trooper', 'trooper', 'trooper', 'drone', 'brute', 'trooper'] : ['trooper', 'sniper', 'trooper', 'bulwark', 'drone', def.index > 9 ? 'saboteur' : 'brute']) : stage.t === 'reach' ? ['trooper', 'drone'] : [];
-    for (const [n, kind] of kinds.entries()) { const [x, y] = spot(names[n % names.length], n + 1); L.ents.push({ kind, x, y, stage: j }); }
+    taken.length = 0;
+    if (stage.t === 'kill') garrison(j, names.length > 1 ? names : [name, ...near(name).slice(0, 1)], 8 + act * 2 - (stage.escort ? 3 : 0), prevArea);
+    else if (stage.t === 'reach') {
+      // idle patrols along the walking route, nudged off the centre line so a stealth route can slip past
+      const path = bfsPath(L, prevArea, target), n = Math.max(2, (stage.alarm ? 7 : 3) + act - (stage.escort ? 3 : 0)), side = [[3, 0], [-3, 0], [0, 3], [0, -3]];
+      for (let k = 1; k <= n; k++) {
+        const c = path[Math.floor(path.length * (.12 + .8 * k / (n + 1)))]; if (!c || Math.hypot(c[0] - prevArea[0], c[1] - prevArea[1]) < 12) continue;
+        const o = side.map(([a, b]) => [c[0] + a, c[1] + b]).find(p => L.walk(...p) && !reserved.has(p.join(','))) || c;
+        if (taken.some(t => Math.hypot(t[0] - o[0], t[1] - o[1]) < 3)) continue; taken.push(o); reserved.add(o.join(',')); L.ents.push({ kind: kind(k), x: o[0], y: o[1], stage: j });
+      }
+    } else garrison(j, names, 2 + names.length + (act >> 1), prevArea, 8);
+    prevArea = stage.area;
     // Half-height cover sits away from circulation; fixed walls provide the large landmarks.
     for (const [x, y] of [[r.x + 3, r.y + 3], [r.x + r.w - 4, r.y + r.h - 4]]) if (L.walk(x, y) && !reserved.has(`${x},${y}`) && !stage.spawnAt.some(p => p[0] === x && p[1] === y)) L.cr(x, y);
   }
   for (const s of def.stages) for (const [x, y] of s.spawnAt) if (!L.spawns[1].some(p => p.x === x && p.y === y)) L.sp(1, x, y);
   for (let n = 0; n < def.pads.length; n++) { const r = spec.rooms[Math.floor(n * spec.rooms.length / def.pads.length)], [x, y] = spot(r.name); L.pad(x, y); }
-  for (const [n, r] of spec.rooms.entries()) { const [x, y] = spot(r.name); L.pk(n % 2 ? 'ammo' : 'health', x, y); }
+  let pk = 0;
+  for (const r of spec.rooms) for (let n = 0; n < Math.min(3, Math.ceil(r.w * r.h / 260)); n++) { const [x, y] = spot(r.name, n); L.pk(pk++ % 2 ? 'ammo' : 'health', x, y); }
   return L;
 }
 
@@ -227,9 +252,11 @@ const ARENAS = {
 };
 export function buildCampaignArena(L, id) {
   const spec = ARENAS[id];
-  geometry(L, spec);
-  const teamRooms = id === 'sanctum' ? ['west', 'east'] : ['west', 'east'];
-  for (const [team, name] of teamRooms.entries()) for (const [x, y] of corners(area(spec, name))) L.sp(team, x, y);
-  for (const [n, r] of spec.rooms.entries()) { const [x, y] = centre(r); if (L.walk(x, y)) L.pk(n % 2 ? 'ammo' : 'health', x, y); }
+  geometry(L, spec, id.length * 17);
+  for (const [team, name] of ['west', 'east'].entries()) for (const [x, y] of corners(area(spec, name))) L.sp(team, x, y);
+  // pickups: centre and two inset points per room, nudged to the nearest open cell
+  let k = 0;
+  const open = (x, y) => { for (let d = 0; d < 5; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (L.walk(x + i, y + j) && !L.pickups.some(p => p.x === x + i && p.y === y + j)) return [x + i, y + j]; };
+  for (const r of spec.rooms) for (const [n, t] of [centre(r), [r.x + 3, r.y + r.h - 4], [r.x + r.w - 4, r.y + 3]].entries()) if (Math.min(r.w, r.h) > 8 || !n) { const p = open(...t); if (p) L.pk(k++ % 2 ? 'ammo' : 'health', ...p); }
   L.player = L.spawns[0][0];
 }
