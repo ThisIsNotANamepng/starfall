@@ -1,6 +1,6 @@
-<!doctype html><title>net</title><img src="http://127.0.0.1:8126/?ms=25000"><!-- holds the load event, i.e. the screenshot, while the test runs (see test/slow.py) -->
+<!doctype html><title>net</title><script>document.write('<img src="http://127.0.0.1:' + (new URLSearchParams(location.search).get('slow') || 8126) + '/?ms=25000">')</script><!-- holds the load event, i.e. the screenshot, while the test runs (see test/slow.py) -->
 <script type="module">
-// Run: python3 test/slow.py &  then  test/chrome.sh net net.html real 960,540 60   ("real" = no virtual time: it races ahead of WebRTC's network I/O).
+// Run: python3 test/slow.py [port] &  then  test/chrome.sh net "net.html?slow=<port>" real 960,540 60   ("real" = no virtual time: it races ahead of WebRTC's network I/O).
 // Loopback test of src/net.js: real code exchange, both channels, rtt, close detection. Prints NET PASS <n> / NET FAIL <reason>.
 import { hostPeer, joinPeer, net } from '../src/net.js';
 net.iceServers = []; // loopback only, no STUN (the sandboxed headless network drops hairpin packets)
@@ -21,6 +21,13 @@ try {
   ok(got.h.join() === '0,1,2,3,4' && got.j.join() === '0,1,2,3,4', 'reliable ordered both ways');
   await wait(() => got.hf.length && got.jf.length); ok(1, 'fast channel delivers both ways (' + got.hf.length + '/5, ' + got.jf.length + '/5)');
   await wait(() => hp.rtt != null && jp.rtt != null); ok(hp.rtt >= 0 && jp.rtt >= 0, 'rtt'); console.log('rtt host', hp.rtt, 'joiner', jp.rtt);
+  ok(hp.role === 'host' && jp.role === 'join', 'roles');
+  // co-op traffic shapes: a reliable `mission` and ~10 KB fast `snap`s (the size cap fps-net keeps to), and off() really removes a handler
+  const snap = { t: 'snap', a: Array.from({ length: 200 }, (_, i) => [i, 'trooper', 1, 'Krath', 1.23, 0, 4.56, .5, 0, 100, 100, 50, 1, 2.1, 0, 3, 0, 0]) }; ok(JSON.stringify(snap).length > 9000, 'snap size');
+  let nm = 0, ns = 0; const onS = () => ns++; jp.on('mission', () => nm++); jp.on('snap', onS);
+  hp.send({ t: 'mission', o: { mode: 'campaign', level: 3 } }); for (let i = 0; i < 5; i++) hp.send(snap, true);
+  await wait(() => nm === 1 && ns > 0); console.log('co-op shapes: mission ok, snaps delivered', ns + '/5');
+  jp.off('snap', onS); const ns0 = ns; hp.send(snap, true); await new Promise(r => setTimeout(r, 300)); ok(ns === ns0, 'off() removes the handler');
   let hClosed = 0, jClosed = 0; hp.onclose = () => hClosed++; jp.onclose = () => jClosed++;
   hp.close(); ok(hClosed === 1 && net.peer === jp, 'local close fires onclose once; net.peer still the other peer');
   await wait(() => jClosed === 1); ok(net.peer == null, 'remote side saw the close and net.peer cleared');

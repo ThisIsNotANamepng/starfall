@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><title>coop test</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000}#h,#j{position:absolute;top:0;width:50%;height:100%;overflow:hidden}#h{left:0}#j{left:50%}</style>
+<div id="h"></div><div id="j"></div>
+<script type="module">
+// Two-player FPS co-op in ONE page: host and joiner are two fps start() calls joined by net.pair(). Prints COOP lines and COOP PASS / COOP FAIL <why>.
+// ?team=0|1 (joiner side) &level=N | &sk=1&map=deck &end=hostleft|won|joinerleft &lat=50 &drop=0 &ts=1 &run=12 (seconds of play)
+import { pair } from '../src/net.js';
+const q = new URLSearchParams(location.search), num = (k, d) => +(q.get(k) ?? d), team = num('team', 0), end = q.get('end') || 'hostleft', run = num('run', 12), sleep = ms => new Promise(r => setTimeout(r, ms));
+addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno)); addEventListener('unhandledrejection', e => console.log('REJECT', e.reason?.stack || e.reason));
+const out = (...a) => console.log('COOP', ...a), fail = why => { out('FAIL ' + why); throw new Error(why) };
+const { start } = await import('../src/fps.js');
+const hroot = document.getElementById('h'), jroot = document.getElementById('j'), [A, B] = pair(num('lat', 50), num('drop', 0));
+let H, J, snaps = 0, snapBytes = 0, evKinds = {}, hm = 0, t0 = 0;
+B.on('snap', m => { snaps++; snapBytes += JSON.stringify(m).length; for (const e of m.ev) { evKinds[e[0]] = (evKinds[e[0]] || 0) + 1; if (e[0] === 'hm') hm++; } });
+const mission = new Promise(res => B.on('mission', res));
+const o = q.has('sk') ? { mode: 'skirmish', map: q.get('map') || 'deck', allies: 3, enemies: 5, difficulty: 1, scoreLimit: 999 } : { mode: 'campaign', level: num('level', 0) };
+const hp = start(hroot, { ...o, autoplay: true, god: true, quality: 'low', timerLoop: true, timeScale: num('ts', 1), peer: A, onReady: d => { H = d } });
+const m = await mission; out('mission msg', JSON.stringify(m.o), m.name);
+const jp = start(jroot, { ...m.o, client: true, team, peer: B, quality: 'low', timerLoop: true, name: 'Pat', onReady: d => { J = d } });
+await sleep(500); if (!J) fail('joiner did not start');
+if (J.L.t.join() !== H.L.t.join() || J.L.w !== H.L.w) fail('levels differ'); out('level match', J.L.w + 'x' + J.L.h);
+jroot.querySelector('.ov').click(); t0 = performance.now(); // JOIN
+let w = 0; while (!H.actors.some(a => a.remote) && w++ < 40) await sleep(100);
+const R = H.actors.find(a => a.remote); if (!R) fail('host never spawned the remote actor'); out('joined team', R.team, 'name', R.name, 'kind', R.kind);
+// scripted joiner: face the nearest foe (team 1 joiner: the nearest UEN actor), walk toward it, hold fire when close
+const d2 = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
+const bot = setInterval(() => { const P = J.P; if (!P.alive) { J.keys.KeyW = false; return } const foes = J.actors.filter(a => a !== P && a.alive && a.team !== P.team && !a.static && a.kind !== 'limpet').sort((a, b) => d2(a, P) - d2(b, P)), t = foes[0]; if (!t) return;
+  const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z, d = Math.hypot(dx, dz); P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(t.pos.y + t.aimY - P.pos.y - P.eye, d); J.keys.KeyW = d > 7; J.setMouse(d < 35); }, 100);
+let minHp = 1e9, respawns = 0, wasDead = false;
+const watch = setInterval(() => { const r = H.actors.find(a => a.remote); if (!r) return; minHp = Math.min(minHp, r.hp + r.shield); if (!r.alive) wasDead = true; else if (wasDead) { wasDead = false; respawns++ } }, 100);
+await sleep(run * 1000);
+const sec = (performance.now() - t0) / 1000, rate = snaps / sec;
+const hostN = H.actors.length, cliN = J.actors.length, hostFoes = H.actors.filter(a => a.team === 1 && a.alive && !a.remote).length, cliFoes = J.actors.filter(a => a.team === 1 && a.alive && a !== J.P).length;
+out(`snapshots ${snaps} in ${sec.toFixed(1)}s = ${rate.toFixed(1)}/s, avg ${(snapBytes / Math.max(1, snaps)) | 0} bytes, events`, JSON.stringify(evKinds));
+out(`actors host ${hostN} joiner ${cliN}; joiner P ${J.P.pos.x.toFixed(1)},${J.P.pos.z.toFixed(1)} host remote ${R.pos.x.toFixed(1)},${R.pos.z.toFixed(1)}`);
+out(`remote: hp+shield min ${minHp | 0} deaths ${R.deaths} respawns ${respawns} kills ${R.kills} shots ${R.shotN} hitmarker-events ${hm}; joiner hp ${J.P.hp | 0} alive ${J.P.alive}`);
+const posErr = Math.hypot(J.P.pos.x - R.pos.x, J.P.pos.z - R.pos.z);
+const hostMirror = J.actors.find(a => a !== J.P && a.name === H.P.name), mirErr = hostMirror ? d2(hostMirror, H.P) : 99; // the joiner sees the host's player model where the host is
+out(`host player mirrored at ${mirErr.toFixed(2)} m error; remote vs joiner ${posErr.toFixed(2)} m; objective "${jroot.querySelector('.obj p').textContent.slice(0, 60)}"; joiner label "${jroot.querySelector('.coop').textContent}"; host label "${hroot.querySelector('.coop').textContent}"`);
+const probs = [];
+if (rate < 10 || rate > 25) probs.push('snapshot rate ' + rate.toFixed(1)); if (cliN !== hostN) probs.push(`actor count host ${hostN} vs joiner ${cliN}`);
+if (Math.abs(hostFoes - cliFoes) > 2) probs.push(`foes host ${hostFoes} joiner ${cliFoes}`); if (posErr > 1.5) probs.push('remote pos error ' + posErr.toFixed(2));
+if (mirErr > 1.5) probs.push('host player mirror error ' + mirErr.toFixed(2)); if (!R.shotN) probs.push('remote never fired');
+if (team === 1 && minHp >= 200 && !R.deaths) probs.push('team-1 remote never took damage'); if (team === 0 && !hm) probs.push('remote dealt no damage (no hit markers)');
+clearInterval(bot); J.keys.KeyW = false; J.setMouse(false);
+if (end === 'joinerleft') {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); await sleep(300); jroot.querySelector('[data-a=quit]')?.click(); const r = await jp; await sleep(500);
+  out('joiner left:', JSON.stringify(r), 'joiner root children', jroot.childNodes.length, 'host remote removed', !H.actors.some(a => a.remote), 'host state', H.state);
+  if (H.actors.some(a => a.remote)) probs.push('remote not removed'); if (jroot.childNodes.length) probs.push('joiner root not empty');
+  H.finish(true); await hp; out('host done, rootChildren', hroot.childNodes.length); if (hroot.childNodes.length) probs.push('host root not empty');
+} else {
+  if (end === 'won') H.finish(true); else H.quit();
+  await sleep(1200); const ovTxt = jroot.querySelector('.ov')?.innerText.replace(/\s+/g, ' ').slice(0, 80); out('joiner overlay:', ovTxt, 'state', J.state);
+  if (end === 'hostleft' && !/Host left/i.test(ovTxt)) probs.push('no Host left overlay'); if (end === 'won' && !/COMPLETE|VICTORY|DEFEAT|FAILED/i.test(ovTxt)) probs.push('no end overlay');
+  jroot.querySelector('.ov').click(); const r = await jp; await hp; out(end === 'hostleft' ? 'host-left ok' : 'end ok', 'joiner result', JSON.stringify(r), 'rootChildren', jroot.childNodes.length, hroot.childNodes.length);
+  if (jroot.childNodes.length || hroot.childNodes.length) probs.push('roots not empty');
+}
+clearInterval(watch);
+console.log(probs.length ? 'COOP FAIL ' + probs.join('; ') : 'COOP PASS');
+</script>

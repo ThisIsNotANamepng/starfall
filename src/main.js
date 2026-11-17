@@ -128,10 +128,17 @@ async function coop() {
   const box = (p, label, ro) => { p.append(h(`<label>${label}</label>`)); const t = h(`<textarea rows=4 spellcheck=false ${ro ? 'readonly' : ''}></textarea>`); p.append(t); return t };
   const connected = () => screen('CO-OP', p => {
     const peer = net.peer; status(p, 'CONNECTED');
-    const tick = setInterval(() => { if (!p.isConnected) return clearInterval(tick); status(p, `CONNECTED · PING ${peer.rtt ?? '—'} ms`) }, 500);
+    const onMission = m => mission(m); // joiner: the host's running mission arrives here (it is also re-sent on request)
+    const tick = setInterval(() => { if (!p.isConnected) { clearInterval(tick); return peer.off('mission', onMission) } status(p, `CONNECTED · PING ${peer.rtt ?? '—'} ms`) }, 500);
     peer.onclose = () => { clearInterval(tick); if (p.isConnected) coop() };
-    p.append(h('<label>Co-op missions come next. The link stays open while you browse the menu.</label>'));
+    if (peer.role === 'join') { p.append(h('<label>Waiting for the host to start a mission…</label>')); peer.on('mission', onMission); peer.send({ t: 'hello' }) }
+    else p.append(h('<label>Start a Campaign or Skirmish mission from the main menu: your friend can join it from their CO-OP screen. The link stays open while you browse.</label>'));
     btn(p, 'DISCONNECT', '', () => peer.close());
+  });
+  const mission = m => screen('CO-OP · MISSION RUNNING', p => {
+    const go = team => play('./fps.js', { ...m.o, scoreLimit: m.o.scoreLimit < 0 ? Infinity : m.o.scoreLimit, client: true, team, peer: net.peer, name: 'Friend' }, coop);
+    p.append(h(`<label>${String(m.name).replace(/[<&]/g, '')} — your friend is playing. Pick a side:</label>`));
+    btn(p, 'JOIN AS UEN SQUADMATE', 'Fight beside the host', () => go(0)); btn(p, 'JOIN AS VHAREK', 'Hunt the host and the Navy', () => go(1));
   });
   const wait = async (p, pr) => { try { await pr; connected() } catch (e) { status(p, 'FAILED · ' + e.message) } };
   const copyBtn = (p, ta) => { const b = btn(p, 'COPY CODE', '', () => copy(ta, b)); return b };

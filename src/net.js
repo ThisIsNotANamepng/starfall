@@ -11,12 +11,15 @@
 //                                 fast = unordered, no retransmit (snapshots / input; may drop; keep each message < ~16 KB).
 //                                 Returns false if the channel is not open. Types starting with "_" are reserved (ping).
 //   peer.on(type, fn)             fn(msg, peer) for every received message with msg.t === type (several handlers allowed).
+//   peer.off(type, fn)            remove a handler added with on().
+//   peer.role                     'host' (made the offer) or 'join' (answered it); co-op FPS uses it to tell who runs the simulation.
 //   peer.onclose = () => {}       fires once when the link dies (channel closed, ICE failed, or peer.close()).
 //   peer.close()                  hang up (the other side gets onclose).
 //   peer.rtt                      round-trip ms from a built-in ping every 2 s (null until the first pong).
 // net.peer = the currently connected Peer or null (cleared on close) so any mode can find it. net.peer is the most recently connected one.
 // Handles from hostPeer()/joinPeer() also have cancel() to abandon an unfinished handshake.
 // Codes: "SF1O." (offer) / "SF1A." (answer) + base64url(deflate-raw(trimmed SDP)). Non-trickle ICE: gathering is awaited (max 3 s).
+// pair(latencyMs, dropFast) -> [host, join]: two in-memory peers with the same API for one-page tests (JSON round trip, delayed delivery, `fast` may drop).
 // Testing: `node test/unit.mjs` covers the codec; test/net.html connects two peers in one page.
 const ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
 const GATHER_MS = 3000, CONNECT_MS = 30000, ANSWER_MS = 120000, PING_MS = 2000;
@@ -67,7 +70,7 @@ function open() {
   const handlers = {};
   let closed = false, ping = 0;
   const peer = {
-    rtt: null, onclose: null,
+    rtt: null, onclose: null, role: null,
     send(msg, fast = false) {
       const ch = fast ? fc : rc;
       if (ch.readyState !== 'open') return false;
@@ -75,6 +78,7 @@ function open() {
       return true;
     },
     on(type, fn) { (handlers[type] ||= []).push(fn) },
+    off(type, fn) { handlers[type] = (handlers[type] || []).filter(f => f !== fn) },
     close() { if (closed) return; closed = true; clearInterval(ping); try { pc.close() } catch {} if (net.peer === peer) net.peer = null; peer.onclose?.() },
   };
   const got = ev => {
@@ -97,7 +101,7 @@ function open() {
 const connecting = (c, ms) => { const [t, stop] = timeout(ms, 'Timed out: the connection was not established. Check both codes and try again.'); return Promise.race([c.ready, t]).catch(e => { c.peer.close(); throw e }).finally(stop) };
 
 export async function hostPeer() {
-  const c = open();
+  const c = open(); c.peer.role = 'host';
   try {
     await c.pc.setLocalDescription(await c.pc.createOffer()); await gathered(c.pc);
     return {
@@ -113,10 +117,29 @@ export async function hostPeer() {
 
 export async function joinPeer(offerCode) {
   const sdp = await decodeCode('O', offerCode);
-  const c = open();
+  const c = open(); c.peer.role = 'join';
   try {
     try { await c.pc.setRemoteDescription({ type: 'offer', sdp }) } catch { throw new Error('That host code could not be read. Ask for a new one.') }
     await c.pc.setLocalDescription(await c.pc.createAnswer()); await gathered(c.pc);
     return { code: await encodeCode('A', c.pc.localDescription.sdp), cancel: c.cancel, peer: connecting(c, ANSWER_MS) };
   } catch (e) { c.peer.close(); throw e }
+}
+
+export function pair(latency = 0, drop = 0) {
+  const mk = role => {
+    const hs = {}, p = {
+      rtt: latency * 2, onclose: null, role, other: null, closed: false,
+      send(msg, fast = false) {
+        if (p.closed || p.other.closed) return false;
+        if (fast && Math.random() < drop) return true;
+        const data = JSON.stringify(msg); setTimeout(() => p.other.recv(data), latency); return true;
+      },
+      recv(data) { if (p.closed) return; const m = JSON.parse(data); for (const fn of hs[m.t] || []) try { fn(m, p) } catch (e) { console.error('[net]', e) } },
+      on(type, fn) { (hs[type] ||= []).push(fn) },
+      off(type, fn) { hs[type] = (hs[type] || []).filter(f => f !== fn) },
+      close() { if (p.closed) return; p.closed = true; setTimeout(() => p.other.close(), latency); p.onclose?.() },
+    };
+    return p;
+  };
+  const a = mk('host'), b = mk('join'); a.other = b; b.other = a; return [a, b];
 }
