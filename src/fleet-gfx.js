@@ -13,7 +13,7 @@ import { mkNoise, normalFromHeight, makeShipMats, buildShip as buildShipModel, b
 
 export { buildArcs };
 export const FACTION = [
-  { name: 'Concord', beam: [0.35, 0.85, 1.0], pulse: [0.45, 0.8, 1.0], torp: [0.6, 0.95, 1.0] },
+  { name: 'United Earth Navy', beam: [1.0, 0.82, 0.3], pulse: [1.0, 0.78, 0.32], torp: [1.0, 0.9, 0.55] },
   { name: 'Vharek Dominion', beam: [1.0, 0.3, 0.12], pulse: [1.0, 0.55, 0.15], torp: [1.0, 0.2, 0.45] },
 ];
 const SUN = new THREE.Vector3(-0.62, 0.5, 0.36).normalize();
@@ -43,7 +43,7 @@ export function makeMats(hi, aniso) {
   const m = makeShipMats(hi, aniso), gt = glowTex();
   const spr = c => new THREE.SpriteMaterial({ map: gt, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
   m.gt = gt; m.puff = puffTex(46, 0.16);
-  m.sprites = { engine: [spr(new THREE.Color(0.35, 1.5, 1.4)), spr(new THREE.Color(1.8, 0.5, 0.15))], blink: spr(new THREE.Color(2, 2, 2)) };
+  m.sprites = { engine: [spr(new THREE.Color(1.6, 1.25, 0.6)), spr(new THREE.Color(1.8, 0.5, 0.15))], blink: spr(new THREE.Color(2, 2, 2)) };
   return m;
 }
 
@@ -60,12 +60,12 @@ void main(){ vec3 p = normalize(vP);
   float a = uA * (fr * .22 + (ring * .9 + core * 1.2) * (.3 + .7 * hex) + hex * fr * .22 + core * .5);
   gl_FragColor = vec4(uCol * 1.7, a * .6); }`;
 const shieldMat = team => new THREE.ShaderMaterial({
-  uniforms: { uHit: { value: new THREE.Vector3(1, 0, 0) }, uT: { value: 9 }, uA: { value: 0 }, uCol: { value: team ? new THREE.Color(1, 0.35, 0.15) : new THREE.Color(0.3, 0.8, 1) } },
+  uniforms: { uHit: { value: new THREE.Vector3(1, 0, 0) }, uT: { value: 9 }, uA: { value: 0 }, uCol: { value: team ? new THREE.Color(1, 0.35, 0.15) : new THREE.Color(1, 0.78, 0.3) } },
   vertexShader: NV_VERT, fragmentShader: SHIELD_FRAG, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
 });
 /** Jammer bubble edge: a faint crawling interference band on the battle plane. */
 const jamMat = team => new THREE.ShaderMaterial({
-  uniforms: { uT: { value: 0 }, uCol: { value: team ? new THREE.Color(1.3, 0.5, 0.15) : new THREE.Color(0.35, 1.0, 1.2) } },
+  uniforms: { uT: { value: 0 }, uCol: { value: team ? new THREE.Color(1.3, 0.5, 0.15) : new THREE.Color(1.2, 0.95, 0.35) } },
   vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
   fragmentShader: `uniform float uT; uniform vec3 uCol; varying vec3 vP;
     void main(){ float r = length(vP.xz), a = atan(vP.z, vP.x);
@@ -120,7 +120,7 @@ function rockMaterial(aniso) {
 }
 
 /** Builds everything that is not a ship. `hi` picks texture resolutions. Returns handles + update/dispose. */
-export function buildWorld(renderer, scene, mats, asteroids, nebulae, hi) {
+export function buildWorld(renderer, scene, mats, asteroids, nebulae, hi, kind = 0) { // kind: 0 Earth-like ocean world, 1 red desert colony, 2 ice moon
   const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy()), disposables = [];
   // --- sky: restrained nebula + galactic band + sun, baked once to an HDR cube ---
   const rt = new THREE.WebGLCubeRenderTarget(hi ? 1024 : 512, { type: THREE.HalfFloatType });
@@ -183,27 +183,38 @@ export function buildWorld(renderer, scene, mats, asteroids, nebulae, hi) {
     renderer.setRenderTarget(target); renderer.render(quad, bakeCam); renderer.setRenderTarget(null); quad.material.dispose();
   };
   const HEIGHT = `float h = fbm(p * 1.9 + fbm(p * 3.7) * .7); float ice = smoothstep(.80, .9, abs(p.y) + (fbm(p * 9.) - .5) * .22);`;
-  bake(tA, `${HEIGHT}
+  const A_EARTH = `${HEIGHT}
     float land = smoothstep(.505, .525, h);
     vec3 sea = mix(vec3(.004, .020, .060), vec3(.012, .085, .13), smoothstep(.40, .505, h));
     float dry = smoothstep(.35, .7, fbm(p * 4.2 + 3.) + (.5 - abs(p.y)) * .35);
     vec3 gnd = mix(vec3(.045, .085, .030), vec3(.30, .22, .12), dry);
     gnd = mix(gnd, vec3(.20, .17, .15), smoothstep(.62, .75, h)) * (.7 + .6 * fbm(p * 22.));
     vec3 col = mix(sea, gnd, land); col = mix(col, vec3(.82, .86, .9), ice);
-    gl_FragColor = vec4(col, max(land, ice));`);
+    gl_FragColor = vec4(col, max(land, ice));`;
+  const A_DESERT = `${HEIGHT}
+    float land = smoothstep(.40, .43, h);
+    vec3 sand = mix(vec3(.36, .13, .06), vec3(.62, .30, .13), fbm(p * 5.)) * (.7 + .6 * fbm(p * 24.));
+    sand = mix(sand, vec3(.20, .08, .05), smoothstep(.6, .72, h));
+    vec3 col = mix(vec3(.10, .035, .025), sand, land); col = mix(col, vec3(.8, .62, .55), ice * .6);
+    gl_FragColor = vec4(col, land * .6);`;
+  const A_ICE = `${HEIGHT}
+    float cr = smoothstep(.55, .75, fbm(p * 14.)) * .35 + fbm(p * 40.) * .15;
+    vec3 col = mix(vec3(.55, .62, .70), vec3(.88, .92, .95), fbm(p * 6.)) * (.8 - cr * .8) + vec3(.05, .09, .14) * smoothstep(.5, .6, fbm(p * 3. + 8.)) * .5;
+    gl_FragColor = vec4(col, 0.);`;
+  bake(tA, [A_EARTH, A_DESERT, A_ICE][kind]);
   bake(tB, `${HEIGHT}
     vec3 q = p * vec3(1., 1.8, 1.);
     float c = fbm(q * 2.6 + vec3(fbm(q * 3.4 + 4.), fbm(q * 3.4 + 9.), 0.) * 1.5);
     float cl = smoothstep(.47, .72, c) * (.55 + .6 * fbm(p * 17.)) + smoothstep(.6, .8, fbm(q * 7. + 20.)) * .35;
     float land = smoothstep(.505, .525, h);
     float city = land * (1. - ice) * smoothstep(.56, .7, fbm(p * 7. + 31.)) * smoothstep(.6, .78, fbm(p * 70.)) * step(h, .64);
-    gl_FragColor = vec4(clamp(cl, 0., 1.), city, h, 1.);`);
+    gl_FragColor = vec4(clamp(cl * ${['1.', '.25', '0.'][kind]}, 0., 1.), city * ${['1.', '.12', '0.'][kind]}, h, 1.);`);
   quad.geometry.dispose();
-  const planetU = { tA: { value: tA.texture }, tB: { value: tB.texture }, uSun: { value: SUN }, uSunO: { value: new THREE.Vector3() }, uT: { value: 0 } };
+  const planetU = { tA: { value: tA.texture }, tB: { value: tB.texture }, uSun: { value: SUN }, uSunO: { value: new THREE.Vector3() }, uT: { value: 0 }, uAtm: { value: new THREE.Vector3(...[[.26, .5, 1.], [.9, .45, .22], [.5, .6, .75]][kind]) }, uRim: { value: [.85, .6, .08][kind] } };
   const planet = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.ShaderMaterial({
     uniforms: planetU,
     vertexShader: `varying vec3 vP, vN, vW; varying vec2 vUv; void main(){ vUv = uv; vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform sampler2D tA, tB; uniform vec3 uSun, uSunO; uniform float uT; varying vec3 vP, vN, vW; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tA, tB; uniform vec3 uSun, uSunO, uAtm; uniform float uT, uRim; varying vec3 vP, vN, vW; varying vec2 vUv;
       void main(){ vec3 p = normalize(vP), n = normalize(vN), v = normalize(cameraPosition - vW);
         vec4 s = texture2D(tA, vUv);
         vec2 cuv = vUv + vec2(uT, 0.);
@@ -216,9 +227,9 @@ export function buildWorld(renderer, scene, mats, asteroids, nebulae, hi) {
         col = (col + spec * vec3(1., .88, .7) * .9) * day;
         col = mix(col, vec3(.86, .88, .9) * (day * .95 + .004) * (1. - sh * .25), cl);
         col += vec3(1., .66, .3) * city * (1. - day) * (1. - cl * .85) * 2.4;
-        vec3 atm = mix(vec3(1., .42, .16), vec3(.26, .5, 1.), smoothstep(-.02, .4, ndl));
+        vec3 atm = mix(vec3(1., .42, .16), uAtm, smoothstep(-.02, .4, ndl));
         float rim = pow(1. - ndv, 2.6);
-        col = mix(col, atm * (day * .9 + .02), rim * .85) + vec3(.10, .22, .5) * .07 * day;
+        col = mix(col, atm * (day * .9 + .02), rim * uRim) + uAtm * .07 * day * uRim;
         gl_FragColor = vec4(col * .55, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -226,11 +237,11 @@ export function buildWorld(renderer, scene, mats, asteroids, nebulae, hi) {
   }));
   planet.scale.setScalar(PLANET_R); planet.position.copy(PLANET_POS); planet.rotation.set(0.5, 1.2, 0.3); scene.add(planet);
   const halo = new THREE.Mesh(planet.geometry, new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: SUN } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uSun: { value: SUN }, uAtm: { value: planetU.uAtm.value }, uRim: planetU.uRim }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec3 vN, vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform vec3 uSun; varying vec3 vN, vW; void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+    fragmentShader: `uniform vec3 uSun, uAtm; uniform float uRim; varying vec3 vN, vW; void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
       float a = pow(smoothstep(0., -.24, dot(n, v)), 2.2), day = smoothstep(-.25, .3, dot(n, uSun));
-      gl_FragColor = vec4(mix(vec3(1., .45, .2), vec3(.3, .55, 1.), smoothstep(-.1, .3, dot(n, uSun))), a * day * .45); }`,
+      gl_FragColor = vec4(mix(vec3(1., .45, .2), uAtm, smoothstep(-.1, .3, dot(n, uSun))), a * day * .45 * uRim); }`,
   }));
   halo.scale.setScalar(PLANET_R * 1.03); halo.position.copy(PLANET_POS); scene.add(halo);
 
@@ -346,7 +357,7 @@ export class FX {
     this.bolts.frustumCulled = false; this.bolts.setColorAt(0, this.col.set(1, 1, 1)); this.bolts.count = 0; scene.add(this.bolts);
     const fg = new THREE.ConeGeometry(1, 1, 4).rotateZ(-Math.PI / 2);
     this.fighters = [0, 1].map(t => {
-      const m = new THREE.InstancedMesh(fg, new THREE.MeshStandardMaterial({ color: t ? 0x4a3436 : 0xcfd6de, metalness: 0.6, roughness: 0.4, emissive: t ? 0x661505 : 0x0a4a55 }), 80);
+      const m = new THREE.InstancedMesh(fg, new THREE.MeshStandardMaterial({ color: t ? 0x4a3436 : 0x2a3a5c, metalness: 0.6, roughness: 0.4, emissive: t ? 0x661505 : 0x4a3a0a }), 80);
       m.frustumCulled = false; m.count = 0; scene.add(m); return m;
     });
     this.turrets = new THREE.InstancedMesh(turretGeometry(), mats.turret, 400);
@@ -462,7 +473,7 @@ export class FX {
       o.position.set(p.x, 1.5, p.z); o.rotation.set(0, -Math.atan2(p.vz, p.vx), 0);
       if (rail) o.scale.set(p.pierce ? 44 : 30, p.pierce ? 1.3 : 0.8, p.pierce ? 1.3 : 0.8); else o.scale.set(p.small ? 4 : 9, p.small ? 0.3 : 0.5, p.small ? 0.3 : 0.5);
       o.updateMatrix(); this.bolts.setMatrixAt(n, o.matrix); const f = FACTION[p.team].pulse;
-      if (rail) this.bolts.setColorAt(n, p.team ? c.setRGB(5, 2.6, 1.2) : c.setRGB(3, 4, 5)); else this.bolts.setColorAt(n, c.setRGB(f[0] * 2.6, f[1] * 2.6, f[2] * 2.6));
+      if (rail) this.bolts.setColorAt(n, p.team ? c.setRGB(5, 2.6, 1.2) : c.setRGB(5, 4, 1.6)); else this.bolts.setColorAt(n, c.setRGB(f[0] * 2.6, f[1] * 2.6, f[2] * 2.6));
       n++;
     }
     this.bolts.count = n; this.bolts.instanceMatrix.needsUpdate = true; this.bolts.instanceColor.needsUpdate = true;
@@ -492,7 +503,7 @@ export class FX {
         o.position.set(hp[i][0], hp[i][1], hp[i][2]); o.rotation.set(0, -w.aim, 0);
         o.scale.setScalar(k0 * (d.type === 'beam' || d.type === 'flak' ? 1.15 : d.type === 'pd' ? 0.5 : 0.85)); o.updateMatrix();
         this.turrets.setMatrixAt(n, this.m4.multiplyMatrices(s.gfx.model.matrixWorld, o.matrix));
-        this.turrets.setColorAt(n, s.team ? c.setRGB(0.22, 0.2, 0.21) : c.setRGB(0.6, 0.62, 0.66)); n++;
+        this.turrets.setColorAt(n, s.team ? c.setRGB(0.22, 0.2, 0.21) : c.setRGB(0.5, 0.45, 0.3)); n++;
       }
     }
     this.turrets.count = n; this.turrets.instanceMatrix.needsUpdate = true; this.turrets.instanceColor.needsUpdate = true;
