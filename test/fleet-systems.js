@@ -6,7 +6,8 @@ window.addEventListener('error', e => console.log('PAGEERROR', e.message));
 window.addEventListener('unhandledrejection', e => console.log('REJECTION', e.reason?.stack || e.reason));
 const root = document.querySelector('#root'), all = SHIP_TYPES.map(s => s.id);
 const result = start(root, { player: all, enemy: all, debug: true, quality: 'low', noAutoQuality: true });
-const F = window.__sfcFleet, originals = F.ships.map(s => ({ s, team: s.team, owner: s.owner }));
+let F; while (!(F = window.__sfcFleet)) await new Promise(r => setTimeout(r, 20)); // start() is async since the loading screen
+const originals = F.ships.map(s => ({ s, team: s.team, owner: s.owner }));
 window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
 const check = (ok, why) => { if (!ok) throw new Error(why); };
 const close = (a, b) => Math.abs(a - b) < 1e-6;

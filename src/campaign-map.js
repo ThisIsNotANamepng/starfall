@@ -1,8 +1,9 @@
-// Campaign level select: a zoomable map. Top layer = star map of the Reach systems (+ Sol), clicking Sol zooms into Earth/Moon.
+// Campaign level select: a star map of the Reach systems (+ Sol). Clicking a system swoops into its 3D planet view (src/campaign-planet.js, loaded on demand;
+// the DOM list below is the fallback when WebGL is missing).
 // DOM buttons over inline SVG (so keyboard, text scale and test/menu.html's click-by-text all work). Mission indices are 0-based into CAMPAIGN.
-// Coordinates are in a 1000x560 box. `l` = label on the left. Every mission index must appear exactly once (checked in test/unit.mjs).
+// Coordinates are in a 1000x560 box. `l` = label on the left. Every mission index must appear exactly once, and match the sites of VIEWS in campaign-planet.js (test/unit.mjs).
 export const SYSTEMS = [
-  { name: 'Sol', x: 90, y: 100, sol: 1, sub: 'Earth · Luna' },
+  { name: 'Sol', x: 90, y: 100, sol: 1, m: [10, 14, 15], sub: 'Earth · Luna' },
   { name: 'Kessar', x: 170, y: 380, m: [0, 1, 4] }, // Meridian in the Drift, Kessar IV colony
   { name: 'Tessaly', x: 330, y: 210, m: [2, 3] },
   { name: 'Harrow', x: 390, y: 440, m: [5] },
@@ -11,13 +12,6 @@ export const SYSTEMS = [
   { name: "Varkhul's Maw", x: 790, y: 400, m: [16, 17, 18, 19] },
   { name: 'Ilum', x: 900, y: 90, l: 1, m: [7, 20, 21, 22, 23] },
 ];
-export const EARTH = [ // the Sol layer
-  { name: 'Geneva', x: 370, y: 230, m: [10] },
-  { name: 'Quito Skyhook', x: 130, y: 500, m: [14] },
-  { name: 'Luna', x: 800, y: 170, m: [15] },
-];
-SYSTEMS[0].m = EARTH.flatMap(e => e.m);
-
 const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const stars = n => Array.from({ length: n }, () => `<circle cx=${(rnd() * 1000) | 0} cy=${(rnd() * 560) | 0} r=${(.5 + rnd() * .9).toFixed(1)} fill=#fff opacity=${(.2 + rnd() * .6).toFixed(2)} />`).join('');
 const pos = s => `left:${s.x / 10}%;top:${s.y / 5.6}%`;
@@ -39,26 +33,27 @@ export function campaignMap(p, { C, unlocked, go }) {
   p.insertAdjacentHTML('beforeend', `<svg class=bg viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden=true>${stars(240)}</svg>`);
   const root = p.appendChild(Object.assign(document.createElement('div'), { className: 'cmap', innerHTML: `
 <div class="layer stars"><svg viewBox="0 0 1000 560" preserveAspectRatio=none aria-hidden=true>${[...routes.values()].map(line).join('')}</svg>${SYSTEMS.map(s => node(s, s.sol ? 'sol' : '')).join('')}</div>
-<div class="layer earth"><svg viewBox="0 0 1000 560" preserveAspectRatio=none aria-hidden=true fill=none stroke=#fff>
-<circle cx=330 cy=300 r=190 fill=#050505 stroke-opacity=.3 /><ellipse cx=330 cy=300 rx=190 ry=60 stroke-opacity=.1 /><ellipse cx=330 cy=300 rx=70 ry=190 stroke-opacity=.1 /><ellipse cx=330 cy=300 rx=190 ry=150 stroke-opacity=.06 />
-<circle cx=330 cy=300 r=487 stroke-opacity=.1 stroke-dasharray="3 7" /><circle cx=800 cy=170 r=34 fill=#0b0b0b stroke-opacity=.3 /><line x1=196 y1=434 x2=130 y2=500 stroke-opacity=.5 /></svg>
-<button class=zback>← Star map<small>Sol system · Earth &amp; Luna</small></button>${EARTH.map(e => node(e)).join('')}</div>
 <div class=mlist hidden></div>
 <div class=legend><span class=done>Cleared</span><span class=next>Next</span><span class=open>In progress</span><span class=lock>Locked</span></div>` }));
-  const $ = q => root.querySelector(q), list = $('.mlist'), nodes = [...root.querySelectorAll('.node')];
+  const list = root.querySelector('.mlist'), nodes = [...root.querySelectorAll('.node')];
+  let pv = null, opening = false;
   const closeList = () => { list.hidden = true; root.querySelector('.node.on')?.classList.remove('on'); };
-  const view = v => { closeList(); root.dataset.v = v; (v === 'earth' ? $('.earth .node:not([disabled])') || $('.zback') : $('.sol'))?.focus(); };
+  const launch = i => { pv?.dispose(); go(i); }; // free the planet view's GPU context before a mission takes over
   const open = (el, s) => {
     closeList(); el.classList.add('on'); list.className = 'mlist ' + (s.x < 500 ? 'right' : 'left');
     list.innerHTML = `<h4>${esc(s.name)}</h4>` + s.m.map(i => `<button class="${next(i) ? 'next' : ''}" data-i=${i} ${i > unlocked ? 'disabled' : ''}>${i + 1}. ${esc(C[i].name)}<small>${esc(C[i].place || '')}</small></button>`).join('') + '<button class=close>× Close</button>';
     list.hidden = false; list.scrollTop = 0; list.querySelector('button:not([disabled])').focus({ preventScroll: true });
   };
-  list.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.className === 'close') { closeList(); root.querySelector('.stars .node:not(.sol)')?.focus(); } else if (b.dataset.i) go(+b.dataset.i); };
+  list.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.className === 'close') { closeList(); root.querySelector('.node:not(.sol)')?.focus(); } else if (b.dataset.i) launch(+b.dataset.i); };
   nodes.forEach((el, k) => {
-    const s = k < SYSTEMS.length ? SYSTEMS[k] : EARTH[k - SYSTEMS.length];
-    el.onclick = () => s.sol ? view('earth') : s.m.length === 1 ? go(s.m[0]) : open(el, s);
+    const s = SYSTEMS[k];
+    el.onclick = async () => {
+      if (pv || opening) return; opening = true;
+      try { pv = (await import('./campaign-planet.js')).planetView(p, { sys: s, C, unlocked, go, onClose: () => { pv = null; el.focus(); } }); }
+      catch (e) { console.warn('[menu] planet view unavailable:', e.message); }
+      opening = false; if (!pv) open(el, s);
+    };
   });
-  $('.zback').onclick = () => view('stars');
   root.dataset.v = 'stars';
-  return e => { if (e.code !== 'Escape') return; if (!list.hidden) { const on = root.querySelector('.node.on'); closeList(); on?.focus(); } else if (root.dataset.v === 'earth') view('stars'); };
+  return e => { if (e.code !== 'Escape') return; if (pv) pv.close(); else if (!list.hidden) { const on = root.querySelector('.node.on'); closeList(); on?.focus(); } };
 }
