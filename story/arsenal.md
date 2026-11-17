@@ -125,7 +125,7 @@ How to read the table:
 #### M-12 "Longwatch" Marksman Rifle — Selumar Optics Collective / TAC, primary *(new)*
 - **How it works.** A semi-automatic pulse rifle with a long, cooled chamber and a Selu-built ranging scope. A shot is a tightly collimated packet that keeps 75% of its energy out to 160 m.
 - **Feel.** A deep, ringing *crack*, then a brief cooling hiss. The muzzle jumps once and settles. The tracer is a thin teal needle. The scope reticle shows a range ladder.
-- **Niche.** Counter-sniper and overwatch. A headshot (114) one-shots a trooper. It is the answer to Vharek Spotters.
+- **Niche.** Counter-sniper and overwatch. A headshot (156) one-shots a trooper. It is the answer to Vharek Spotters.
 - **Flaws.** Bloom is 0.9 per shot, so it rewards paced shots (about one every 0.6 s) and punishes spam. 10 rounds per cell.
 - **Reputation.** Selu shooters like it for its patience. A UEN marksman logs every shot. Captain Marrow's standing order: "If you can't name the target, don't press."
 
