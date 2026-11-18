@@ -55,7 +55,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 ### ACT III — THE OPEN HAND (11–15): war council, back channel, reversal
 11. **Closed Session** (UEN Admiralty annex, Geneva: **on Earth**): Ashborn attack the annex and Diadem is exposed. Ruske offers Vale a promotion.
 12. **Ringhold** (Teshavar): Annock meets Varn in secret and receives Vrax's "third watch" message. Mor attacks the meeting.
-13. **Prisoners of Iron** (brig-ship Penance): Marrow is rescued. Vrax confesses and defects. **Mid-campaign reversal.**
+13. **Prisoners of Iron** (brig-ship Penance): in at third watch through the collar with the wards down; Vale locks them low at the ward station, takes the guard barracks quietly and cuts the crew's rifles out of the property hold, which wakes Helm-Captain Kordh's Black Helm detachment (Mor's cutter has already left). Two cell blocks give up thirty crew, Bosun Lasko among them; Torv stays to hold the blocks with crewman Oran. Sethe is freed from block three, Marrow from the interrogation frame, and the shard-tuning rig holding the Meridian's cradle harmonics is wrecked. In the Warden's gallery Vrax confesses to the Halcyon and fights beside them; the spine seals are jammed and the gallery held while the crew runs through (Sethe counts them past). Kordh is killed in the pod bay, Hadd covers Lasko while she launches the pods, and Vale, Marrow, Vrax and HOB leave on the Shuttle Ilyan from the keel dock. **Mid-campaign reversal.**
 14. **Ashfall** (Kethra crater): Vale and Vrax visit the grave and free 306 conscripts. Mor takes the Keystone.
 15. **The Sky Answers** (Quito Skyhook anchor station, Andes: **on Earth**): Sool makes the Charter Shard sing and Okoye sends it up the cargo line to burn 30 km up. The Assembly votes for Diadem. **The moral dilemma is set.**
 
@@ -182,7 +182,9 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Torv | Alive, Ilum Picket | Wounded in mission 10; absent missions 11–12; back in mission 13 |
 | Ilyan | **Dead** (mission 10) | Shuttle *Ilyan* named after him |
 | Rhee (PO Sun-Ah, Deck 4 medic) | Alive | Missions 1 and 10 (med bay); at Orrin she takes Deck 4's wounded to the boats on evac sleds |
-| Lasko (CPO Teodora, Meridian boat bay chief) | Alive | Mission 10 only (radio); launches the boats at Orrin |
+| Lasko (CPO Teodora, Meridian boat bay chief) | Alive | Launches the boats at Orrin (mission 10, radio), stays at the board and is captured; freed from the Penance cells in mission 13, launches its pods and takes the last one |
+| Oran, Sethe (Meridian crewmen) | Alive | Mission 13 only; freed on the Penance, Oran holds the cell blocks with Torv, Sethe counts the crew through the gallery |
+| Helm-Captain Kordh (Black Helm, Penance detachment) | **Dead** (mission 13) | Boss in the Penance pod bay; Mor's man aboard, held launch control against Vrax |
 | Talon-Breacher Oskal (Black Helm) | **Dead** (mission 10) | Boss at the Meridian's shard cradle |
 | Hadd | Alive | Joins in mission 3 |
 | Merrin (Odile, Tessa Assembly Archivist) | Alive | Mission 4 only; stays with the purged vault |
