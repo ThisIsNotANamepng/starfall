@@ -70,7 +70,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 21. **The Spindle** (Lattice exterior): the anti-ship guns are silenced, a walker counterattack is broken and the gate is opened.
 22. **The Tiers** (spire): Thessaly reads all three walls and learns how to set the Crown down. MERIDIAN volunteers.
 23. **Archon** (Crown chamber): Sool is offered surrender, refuses, and is killed (boss). Ruske orders Coll to take the Crown.
-24. **Set It Down** (Crown chamber and escape): Coll stands aside, MERIDIAN holds the note, the Crown goes inert, and the survivors escape. Epilogue.
+24. **Set It Down** (Crown chamber and escape): Coll stands aside (Ruske will not give the order to use force). Sool's honour guard is put down on the chamber floor, MERIDIAN's relay is planted on the pylon stumps, and the three choir stones in the side galleries, which drown her out, are broken on the word of Ammet, the barge crew's old stone-singer. Vale slips through the Vigil Hall where the barge crew kneel for Sool, jams their freight lift and breaks the ones who stand; the chamber is held while MERIDIAN finds the note, and the four cradles are opened. The Crown goes inert and the spire starts to fall: Coll's Diadem marines hold the gate and Hadd the ramp braces while Vale clears the tiers and brings Thessaly (who stopped to record the falling walls) down. Barge-Captain Haveth, master of Kethra's Last since the forty barges, is killed on the Pilgrim Landing, Helmsman Tave of the Vow brings the barge in while the winch and mooring are held, and everyone gets off before the spire comes down. Epilogue. (`take` variant: same fights, but Diadem clamps, a hush instead of the note, the Crown carried down in a box, and MERIDIAN comes back.)
 
 ## Character bible
 
@@ -225,7 +225,7 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Quishpe (Rosa, Quito Skyhook Anchor Chief) | Alive | Mission 15 only; held in North Control with Tech. Arteaga, both stay on the board |
 | Senn (Ashborn cell-leader) | **Dead** (mission 15) | Boss in the Skyhook's Climber Loading Bay; came to Earth on a Harrow refugee ship |
 | Halvorsen (Ingrid, Yardmaster, Dry Dock Nine, Copernicus Yards) | Alive | Mission 16 only (radio) |
-| Tave (Helmsman, Ashen Vow) | Alive | Mission 16 (radio); held the Vow's bridge against the loyalists, keeps the helm under Marrow |
+| Tave (Helmsman, Ashen Vow) | Alive | Missions 16 and 24 (radio); held the Vow's bridge against the loyalists, keeps the helm under Marrow; flies Kethra's Last off the Spindle |
 | Pruitt, Amadi (Okoye's retrofit crew) | Alive | Mission 16 only; freed in the refit shop, stay there with the cradle adaptor |
 | Orvek (Second Officer, Ashen Vow) | **Dead** (mission 16) | Led the twelve loyalists; boss on the reactor deck; his mother lives on Teshavar |
 | Reinholt (Gny. Sgt. Tomas, Coll's senior NCO) | Alive | Mission 17 only; brings the second stick up through the hull service lock, stays to guard the handler prisoners |
@@ -237,6 +237,8 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Esk (Imra, cradle tuner of the Maw) | Alive | Mission 19 only (voice); freed from the Tuners' Gallery, leaves with the pump crews' boat |
 | Danso (Cpl. Kofi), Ferro (Pvt.) (UEN Marines, Coll's detachment) | Alive | Mission 19 only; freed in the Maw's lifeboat bay, stay with the boats and ride the last one out with the children |
 | Oathkeeper Thrane (Black Helm, Archon's guard) | **Dead** (mission 19) | Boss at the Maw's barge berth |
+| Ammet (stone-singer of Sool's barge crew) | Alive | Mission 24 only (voice); tells Vale which choir stones to break, sits with the kneeling vigil |
+| Barge-Captain Haveth (master of Kethra's Last) | **Dead** (mission 24) | Boss on the Spindle's Pilgrim Landing; sailed with the forty barges |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
