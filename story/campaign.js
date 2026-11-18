@@ -1944,7 +1944,9 @@ export const CAMPAIGN = [
     intro: [[M, "Admiral, with respect: no. Lieutenant Vale — set it down. That is my order, and it is my court-martial."],
       [R, "…No. No, I won't say it."]],
     stages: [
-      { t: 'kill', text: "Put down Sool's honour guard before they reach the dais",
+      { t: 'waves', text: "Put down Sool's honour guard before they reach the dais",
+        waves: [['warden', 'trooper'], ['warden', 'trooper', 'drone'], ['warden', 'warden']],
+        each: [[V, "Wardens off the gallery stairs. Keep them off the dais."], [X, "They are calling his name. Answer with yours, Lieutenant."], [H, "Last of the honour guard, coming in together!"]],
         start: [[X, "The honour guard will not kneel to anyone now. Not to me. They will try for the dais. Do not let them touch it."], [C, "Diadem, weapons tight on everyone but them. I mean that."]],
         done: [[V, "Chamber floor's ours. Whatever's next, we do it on our feet."], [C, "Admiral, the Lieutenant has the dais. I am standing aside unless you say otherwise. On the record."]] },
       { t: 'use', tag: 'a', count: 3, text: "Plant MERIDIAN's relay at the three pylon stumps", reinforce: ['drone', 'drone'],
@@ -2023,6 +2025,7 @@ export const CAMPAIGN = [
           [T, "I will help. If it must be moved, I would rather it were moved by someone who has read the walls."]],
         stages: [
           { start: [[X, "The honour guard will not let Earth take it from his hands. They will try for the dais. Do not let them touch it."], [C, "Diadem, weapons tight on everyone but them. Clamps stay crated until the floor is ours."]],
+            each: [[V, "Wardens off the gallery stairs. Keep them off the dais."], [X, "They are calling his name. Answer with yours, Lieutenant."], [H, "Last of the honour guard, coming in together!"]],
             done: [[V, "Floor's ours. Now we do the thing we chose."], [C, "Admiral, we have the dais. Taking custody. No force required, on the record."]] },
           { text: 'Fit Diadem containment clamps to the three pylon stumps',
             each: [[S, "First clamp seated. I can feel the Lattice through it. It is very large and very old, and it is watching what we do."], [S, "Second clamp. It does not like being handled."], [S, "Third clamp live. I am going in."]],
