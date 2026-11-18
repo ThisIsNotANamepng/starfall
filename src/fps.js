@@ -1055,7 +1055,9 @@ async function run(root, opts, resolve) {
     const dot = (x, z2, c, r = 3) => { g.fillStyle = c; g.beginPath(); g.arc(x * k, z2 * k, r * (bigMap ? 1.3 / z : 1), 0, 7); g.fill(); };
     if (bigMap) { // room names, north-up, in the story's words
       g.font = `500 ${12 / z}px Inter, Helvetica, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3 / z; g.lineJoin = 'round';
-      for (const l of L.labels) { const t = l.name.toUpperCase(), x = (l.x + .5) * 5, y = (l.y + .5) * 5; g.strokeStyle = 'rgba(8,8,8,.85)'; g.strokeText(t, x, y); g.fillStyle = 'rgba(242,242,242,.7)'; g.fillText(t, x, y); }
+      const done = [], lh = 14 / z; // labels of rooms whose centres are close (a corridor next to its clamp) step a line up/down instead of overprinting
+      for (const l of L.labels) { const t = l.name.toUpperCase(), x = (l.x + .5) * 5, hw = g.measureText(t).width / 2 + 2 / z; let y = (l.y + .5) * 5;
+        const free = yy => !done.some(d => Math.abs(d[0] - x) < d[2] + hw && Math.abs(d[1] - yy) < lh); y += [0, lh, -lh, 2 * lh, -2 * lh].find(o => free(y + o)) ?? 0; done.push([x, y, hw]); g.strokeStyle = 'rgba(8,8,8,.85)'; g.strokeText(t, x, y); g.fillStyle = 'rgba(242,242,242,.7)'; g.fillText(t, x, y); }
     }
     for (const p of world.pads) if (!p.read) dot(p.wx, p.wz, '#8a8a8a', 2);
     for (const a of actors) { if (!a.alive || a === P) continue; if (a.team === 0) dot(a.pos.x, a.pos.z, '#ffffff'); else if (a.kind === 'core') dot(a.pos.x, a.pos.z, '#ff5a1f', 4.5); else if (dist(a, P) < 26) dot(a.pos.x, a.pos.z, '#ff3b30'); }
