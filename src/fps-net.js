@@ -57,7 +57,7 @@ export function hostNet(c) {
         c.el.coop.textContent = rem.size ? `CO-OP · ${rem.size + 1} PLAYERS · PING ${r.length ? (lo === hi ? lo : lo + '–' + hi) : '—'} MS` : 'CO-OP · WAITING FOR A FRIEND TO JOIN'; }
       if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(); for (const [p, a] of rem) { p.send(m, true); const s = JSON.stringify({ t: 'am', w: a.weapons.map(w => [w.mag, w.reserve]), g: a.net.gren }); if (s !== a.amS || m.n % SNAP_HZ === 0) { a.amS = s; p.send(JSON.parse(s), true); } } } // built once, sent to every friend
     },
-    end(won, why) { for (const p of peers) p.send({ t: 'end', won: !!won, why: why || '' }); },
+    end(won, why, st) { for (const p of peers) p.send({ t: 'end', won: !!won, why: why || '', st: st && { ...st, me: rem.get(p)?.id } }); },
     close() { for (const p of peers) { p.send({ t: 'bye' }); for (const [k, f] of hs) p.off(k, f); p.onclose = prevClose.get(p); drop(p); } },
   };
 }
@@ -124,7 +124,7 @@ export function clientNet(c) {
     else if (fx[k]) fx[k](...a.map(unV));
   }
   const bye = text => { if (ended) return; ended = true; c.leave(text); };
-  const hs = [['welcome', onWelcome], ['tp', onTp], ['snap', onSnap], ['am', onAm], ['end', m => { ended = true; c.finish(!!m.won, String(m.why || '')); }], ['bye', () => bye('Host left')]];
+  const hs = [['welcome', onWelcome], ['tp', onTp], ['snap', onSnap], ['am', onAm], ['end', m => { ended = true; c.finish(!!m.won, String(m.why || ''), m.st?.rows ? m.st : undefined); }], ['bye', () => bye('Host left')]];
   for (const [k, f] of hs) peer.on(k, f);
   peer.onclose = () => { bye('Host left'); prevClose?.(); };
   return {
