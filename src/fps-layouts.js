@@ -252,6 +252,8 @@ export function buildCampaignLayout(L, def) {
       }
       const nb = near(name).flatMap(n => corners(area(spec, n))).filter(([x, y]) => L.walk(x, y)); if (nb.length) stage.spawnAt = nb;
     }
+    if (stage.held) for (const n of stage.held) prop('held', n, spot(stage.heldIn), { stage: j }); // party trapped in a room until this stage is cleared
+    if (stage.spawnIn) stage.spawnAt = stage.spawnIn.flatMap(n => corners(area(spec, n))).filter(([x, y]) => L.walk(x, y));
     if (stage.escort && !L.props.some(p => p.kind === 'vip' && p.name === stage.escort)) prop('vip', stage.escort, spot(spec.escortStarts?.[stage.escort] || (j === 0 ? first : name)), { stage: j });
     taken.length = 0;
     if (stage.t === 'kill') garrison(j, names.length > 1 ? names : [name, ...near(name).slice(0, 1)], 8 + act * 2 - (stage.escort ? 3 : 0), prevArea);
