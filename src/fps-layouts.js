@@ -108,14 +108,14 @@ export const LAYOUTS = [
     sites: ['farm', 'hall', 'hall', 'hall', 'departure', 'departure', 'departure'],
     blocks: [[25, 55, 3, 10], [48, 60, 3, 8], [34, 35, 19, 2], [34, 40, 19, 2], [70, 34, 3, 7], [80, 39, 5, 3]], landmarks: [['algae', 44, 36], ['counting', 75, 7], ['market', 82, 33]] },
   // M13: collar -> ward station (N) -> barracks -> property hold (S) -> spine -> cell blocks 1/2 -> cell block 3 -> interrogation (tuning rig) -> Warden's gallery
-  //   -> seal gear (E of interrogation) -> gallery (hold) -> pod bay (Kordh) -> escape pods -> keel dock (Shuttle Ilyan)
+  //   -> seal gear (E of interrogation) -> gallery (hold) -> pod bay (Kordh) -> escape pods -> keel dock (hold while the Shuttle Ilyan couples)
   { size: [126, 72], rooms: [R('collar', 3, 28, 11, 13), R('wardroom', 3, 8, 13, 13), R('barracks', 19, 22, 17, 24), R('stores', 19, 52, 17, 14), R('spine', 37, 32, 28, 5),
       R('cell1', 37, 6, 12, 17), R('cell2', 52, 6, 12, 17), R('cell3', 42, 48, 17, 16), R('interrogation', 66, 46, 14, 17), R('gallery', 70, 10, 12, 33),
       R('seals', 83, 50, 13, 12), R('podbay', 86, 24, 18, 22), R('pods', 108, 22, 9, 26), R('keel', 100, 54, 22, 14)],
     links: ['collar-wardroom', 'collar-barracks', 'barracks-stores', 'barracks-spine', 'spine-cell1', 'spine-cell2', 'spine-cell3', 'spine-gallery', 'cell3-interrogation', 'interrogation-gallery',
       'interrogation-seals', 'seals-podbay', 'gallery-podbay', 'podbay-pods', 'pods-keel'],
     sites: ['wardroom', 'wardroom', 'barracks', 'stores', 'stores', 'spine', ['cell1', 'cell2'], 'cell2', 'cell3', 'interrogation', 'interrogation', 'interrogation', 'gallery', 'gallery',
-      'seals', 'gallery', 'podbay', 'pods', 'keel'],
+      'seals', 'gallery', 'podbay', 'pods', 'keel', 'keel', 'keel'],
     blocks: [[24, 27, 4, 11], [73, 19, 2, 7], [78, 31, 2, 7], [23, 56, 3, 6], [30, 56, 3, 6], [90, 29, 3, 3], [98, 38, 3, 3], [104, 58, 3, 2]],
     glass: [[71, 9, 80, 9], [82, 11, 82, 20], [87, 23, 102, 23], [117, 24, 117, 46]],
     landmarks: [['vrax', 77, 15], ['prison', 42, 10], ['prison', 57, 10], ['cradle', 72, 57], ['lifeboat', 112, 26], ['lifeboat', 112, 43], ['shuttle', 115, 61]] },
