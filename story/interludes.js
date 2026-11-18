@@ -120,7 +120,7 @@ export const CAST = {
   'CPL. DANSO': { name: 'Cpl. Kofi Danso', role: "UEN Marines, Diadem detachment (Coll's second stick)", faction: 'fleet',
     look: { tone: 5, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'broad' } },  'BOAT-WARDEN HALRA': { name: 'Boat-Warden Halra', role: "Boat-warden of the command spine crews, Varkhul's Maw", faction: 'vharek',
     look: { tone: 4, hair: 'braid', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
-  'GUN-MASTER HESK': { name: 'Gun-Master Hesk', role: 'Black Helm battery commander, Spindle siege works', faction: 'vharek',
+  'GUN-MASTER TORRATH': { name: 'Gun-Master Torrath', role: 'Black Helm battery commander, Spindle siege works', faction: 'vharek',
     look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
   'GUNNER VAY': { name: 'Gunner Vay', role: 'Siege-shelter gunner, Spindle east battery', faction: 'vharek',
     look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },

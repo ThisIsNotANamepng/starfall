@@ -199,7 +199,7 @@ export const LAYOUTS = [
     blocks: [[24, 66, 8, 3], [39, 42, 3, 8], [26, 9, 3, 7], [48, 9, 3, 7], [84, 40, 3, 3], [97, 46, 3, 3]],
     landmarks: [['helm', 39, 10], ['fire', 22, 63], ['lifeboat', 70, 60], ['lifeboat', 88, 60], ['prayer', 91, 37], ['memorial', 92, 44], ['reactor', 89, 15], ['fire', 8, 20]] },
   // M21: drop zone (S) -> landing ridge -> Dropship Two wreck (SW, defend) -> gun W -> shelter W (firing plot) -> siege works -> gun C (hold) -> shelter E (stealth, Gunner Vay)
-  //   -> spotter mast (E ridge) -> fire-control bunker (Gun-Master Hesk) -> gun E -> works (walkers) -> gate, locks, hold. Old rooms keep their coordinates.
+  //   -> spotter mast (E ridge) -> fire-control bunker (Gun-Master Torrath) -> gun E -> works (walkers) -> gate, locks, hold. Old rooms keep their coordinates.
   { size: [124, 106], rooms: [R('lz', 33, 92, 24, 10, true), R('landing', 33, 73, 24, 12, true), R('works', 18, 49, 57, 17, true), R('gunW', 4, 28, 19, 14, true), R('gunC', 36, 25, 19, 15, true), R('gunE', 69, 27, 20, 15, true), R('shelterW', 9, 45, 12, 11), R('shelterE', 74, 45, 12, 11), R('gate', 30, 5, 34, 13), R('lockW', 10, 5, 14, 13), R('lockE', 70, 5, 14, 13), R('barge', 73, 65, 17, 18, true),
       R('crash', 4, 86, 22, 15, true), R('mast', 98, 48, 20, 14, true), R('firectl', 98, 22, 20, 15)],
     links: ['landing-works', 'works-gunW', 'works-gunC', 'works-gunE', 'gunW-shelterW', 'gunE-shelterE', 'gunW-lockW', 'gunE-lockE', 'gunC-gate', 'lockW-gate', 'lockE-gate', 'works-barge',
