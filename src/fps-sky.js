@@ -93,7 +93,7 @@ export function skyShow(scene, L, th, opt = {}) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const sprite = (col, op = .7) => new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(...col), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op, fog: false });
   const engM = [sprite([1.5, 1.2, .65], .6), sprite([1.7, .55, .2], .6)];
-  const teamMats = tm => mats[tm] ||= (() => { const m = makeShipMats(128, 1, [tm]); m.ring.forEach(x => x.dispose()); m.turret.dispose(); const f = m.f[tm]; f.body.fog = f.glow.fog = false; f.body.metalness = .5; f.body.envMapIntensity = 2.2; return f; })();
+  const teamMats = tm => mats[tm] ||= (() => { const m = makeShipMats(128, 1, [tm]); m.ring.forEach(x => x.dispose()); m.turret.dispose(); const f = m.f[tm]; f.body.fog = f.glow.fog = false; f.body.metalness = tm ? .1 : .5; f.body.envMapIntensity = 2.2; if (tm) f.body.color.setScalar(3.2); return f; })();
   let rockG, rockM, fragM, boltM;
   const layer = o => { o.traverse(n => n.layers.set(1)); return o; };
 
