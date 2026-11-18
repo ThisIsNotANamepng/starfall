@@ -47,7 +47,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 
 ### ACT II — THE LONG REACH (6–10): escalation and a costly defeat
 6. **Harrow Gate** (Harrow, ice-moon colony): the jammers come off the colony uplink and Annock speaks to his people; the team slips through the coolant tunnel to free grid techs Joss Ketter and Hal Lund in Reactor Control, but the Black Helm lifter tears the crown-lineage shard out anyway. The backup heat exchangers are lit and Joss and Hal stay to nurse them by hand. The squad pinning the shelter dome is broken, the clinic cleared (the Black Helms had bandaged two colonists), and Dome Marshal Isse Ketter walks her column across the drone-covered causeway. Field tower retaken, fuel lines opened, the field held through the lifts, Talon-Leader Ruvek killed on the causeway: 4,000 of 30,000 are lifted out. The frontier grievance is introduced.
-7. **The Foundry** (Orrin belt): the drone lines are destroyed. Vale sounds the conscripts' evacuation klaxon, and the Halcyon beacon is found.
+7. **The Foundry** (Orrin belt): in through the ore intake with the alarm trunk cut, the nav logs copied under fire (the Halcyon beacon is found), charges on the three forge cores. Line hand Seren Kast, a Teshavar conscript, calls Vale on the line cameras: Quartermaster Dessek has locked the lifeboat clamps. Vale releases them, kills Dessek's prototype strider on the proving floor, smashes the launch governors on six hundred finished drones, clears the overseers off the smelter gallery, sounds the evacuation klaxon and holds the lifeboat bay while the conscripts launch, then the foundry blows.
 8. **Ghost Ship** (Halcyon derelict): the Crown's cradle is found, along with the HALCYON fragment and the Ashen Vow's name.
 9. **Knife Work** (Fang destroyer hull): the nav core is taken. The planted fold schedule carries Mor's handwritten "M." note, which the player can spot.
 10. **Last Watch** (Meridian at the Orrin narrows): Task Force Nine is destroyed, Ilyan dies, the Meridian is scuttled, Marrow is captured and MERIDIAN's core is carried out.
@@ -203,6 +203,8 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Isse Ketter (Harrow dome marshal) | Alive | Mission 6 only; leads the shelter-dome column, boards the last lifts |
 | Joss Ketter, Hal Lund (Harrow grid techs) | **Dead** (after mission 6) | Stay at the heat exchangers; die in the cold before the relief convoy (read in INTERLUDES[5]) |
 | Talon-Leader Ruvek (Black Helm, Fourth Talon) | **Dead** (mission 6) | Rearguard commander on Harrow |
+| Kast (Seren, Teshavar line hand) | Alive | Mission 7 only (voice on the foundry line cameras); takes the last lifeboat home to Teshavar |
+| Dessek (Ulm, Foundry quartermaster) | Alive | Mission 7 only (voice); took the first lifeboat |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 

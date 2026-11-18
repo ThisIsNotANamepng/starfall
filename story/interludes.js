@@ -69,6 +69,10 @@ export const CAST = {
     look: { tone: 0, hair: 'crop', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
   'TRADER ISSEK': { name: 'Issek Tavrin', role: 'Vharek tea trader resident on Tessa Station, father of four', faction: 'vharek',
     look: { tone: 3, hair: 'bald', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'HAND KAST': { name: 'Seren Kast', role: 'Line hand, Teshavar levy, Orrin Foundry', faction: 'vharek',
+    look: { tone: 3, hair: 'shaved', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
+  'QM DESSEK': { name: 'Quartermaster Ulm Dessek', role: 'Quartermaster, Orrin Foundry', faction: 'vharek',
+    look: { tone: 4, hair: 'bald', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
