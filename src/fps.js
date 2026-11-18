@@ -73,7 +73,7 @@ const CSS = `
 .sfc .ammo .mag{display:flex;gap:2px;height:8px}.sfc .ammo .mag i{flex:1;background:rgba(255,255,255,.16)}.sfc .ammo .mag i.on{background:#f2f2f2}.sfc .ammo .bar{margin:6px 0 0}.sfc .ammo .bar i{background:#8a8a8a}
 .sfc .ammo.lo .n{color:#ff5a1f}.sfc .ammo.lo .mag i.on,.sfc .ammo.lo .bar i{background:#ff5a1f}.sfc .ammo.mt .n{color:#ff3b30}.sfc .ammo.mt .mag i,.sfc .ammo.mt .bar i{background:#ff3b30;opacity:.45}.sfc .slots{display:flex;gap:4px;justify-content:flex-end;margin-top:10px}.sfc .gear{font-size:10px;letter-spacing:.16em;line-height:1.6;text-transform:uppercase;color:#8a8a8a;margin-top:8px}.sfc .gear:empty{display:none}
 .sfc .slots i{font-style:normal;font-size:11px;padding:1px 0;flex:0 1 23px;min-width:0;text-align:center;border:1px solid rgba(255,255,255,.16);color:#8a8a8a}.sfc .slots i.on{border-color:#ff5a1f;color:#f2f2f2}.sfc .slots i.mt{color:#ff3b30}
-.sfc .sqm{position:absolute;transform:translate(-50%,-100%);min-width:16px;text-align:center;font-size:11px;line-height:16px;color:#f2f2f2;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.3);pointer-events:none}.sfc .sqm.on{color:#ff5a1f;border-color:#ff5a1f}
+.sfc .sqm{position:absolute;transform:translate(-50%,-100%);min-width:16px;text-align:center;font-size:11px;line-height:16px;color:#f2f2f2;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.3);pointer-events:none}.sfc .sqm.on{color:#ff5a1f;border-color:#ff5a1f}.sfc .sqm.sel{color:#080808;background:#ff5a1f;border-color:#ff5a1f}
 .sfc .prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:12px;letter-spacing:.18em;text-transform:uppercase;background:rgba(8,8,8,.6);padding:7px 16px;border:1px solid rgba(255,255,255,.16);display:none}.sfc .prompt b{color:#ff5a1f;font-weight:500}
 .sfc .timer{position:absolute;left:50%;top:96px;transform:translateX(-50%);font-size:28px;color:#ff5a1f;display:none}
 .sfc .sb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;display:none;min-width:520px}
@@ -601,7 +601,15 @@ async function run(root, opts, resolve) {
   }
 
   // ---- squad orders (host/solo only). ai.order = {k:'hold'|'go'|'patrol', l:marker letter, x,z, ax,az}; null = default behaviour (follow / hunt).
-  const squad = () => actors.filter(a => a.alive && a.team === 0 && !a.isPlayer && !a.remote && !a.isVip && !a.static && a.kind !== 'vip' && a.kind !== 'guard' && (a.ai.role === 'follow' || a.ai.role === 'hunt'));
+  const squadOK = a => a.team === 0 && !a.isPlayer && !a.remote && !a.isVip && !a.static && a.kind !== 'vip' && a.kind !== 'guard' && (a.ai.role === 'follow' || a.ai.role === 'hunt');
+  const squad = () => actors.filter(a => a.alive && squadOK(a));
+  const sel = new Set(); // Y-selected allies: while any is selected, orders go to them only
+  const orderTargets = () => { for (const a of sel) if (!actors.includes(a) || !squadOK(a) || !a.alive && !skirmish) sel.delete(a); return sel.size ? [...sel] : addDead(squad()); };
+  function selectAlly(clear) { if (clientN) return; // Y: toggle the ally you face (<= 10 m, within ~12 deg, in view); facing nobody (or Shift+Y) clears the selection
+    let best = null, bc = Math.cos(.21); const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+    if (!clear) for (const a of squad()) { const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z, d = Math.hypot(dx, dz); if (d > 10 || d < .3) continue; const c = (dx * fx + dz * fz) / d; if (c > bc && los(P, a)) { bc = c; best = a; } }
+    if (!best) { if (sel.size) { sel.clear(); toast('SELECTION CLEARED · ORDERS GO TO THE WHOLE SQUAD'); } return; }
+    if (sel.has(best)) sel.delete(best); else sel.add(best); toast(`${best.name} ${sel.has(best) ? 'SELECTED' : 'DESELECTED'} · ${sel.size} SELECTED`); log('select', best.name, sel.has(best), sel.size); }
   const SQ_SAY = { follow: 'FOLLOWING', hold: 'HOLDING', cover: 'TAKING COVER', go: 'MOVING OUT', patrol: 'PATROLLING' };
   function snapWalk(x, z) { const c = cellOf(x), r = cellOf(z); for (let R = 0; R < 5; R++) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (Math.max(Math.abs(i), Math.abs(j)) === R && walkable(c + i, r + j, false)) return { x: cx(c + i), z: cx(r + j) }; return null; }
   function lookPoint() { const dx = -Math.sin(P.yaw), dz = -Math.cos(P.yaw), d = Math.min(rayGrid(P.pos.x, 1.2, P.pos.z, dx, 0, dz, 40), 40) - 1; return snapWalk(P.pos.x + dx * d, P.pos.z + dz * d); }
@@ -609,27 +617,26 @@ async function run(root, opts, resolve) {
   const mapScale = () => { const S = mapCtx.canvas.width; return { S, z: Math.min(S / mapImg.width, S / mapImg.height) }; };
   function mapPoint(x = mcx, y = mcy) { const { S, z } = mapScale(), k = 5 / CELL; return snapWalk(((x - (S - mapImg.width * z) / 2) / z) / k, ((y - (S - mapImg.height * z) / 2) / z) / k); }
   const mapPx = p => { const { S, z } = mapScale(), k = 5 / CELL; return [(S - mapImg.width * z) / 2 + p.x * k * z, (S - mapImg.height * z) / 2 + p.z * k * z]; };
-  function coverCell(b) { let best = null, bd = 1e9; const bx = cellOf(b.pos.x), bz = cellOf(b.pos.z);
-    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { if (!walkable(bx + i, bz + j, false) || !(solidAt(bx + i + 1, bz + j) || solidAt(bx + i - 1, bz + j) || solidAt(bx + i, bz + j + 1) || solidAt(bx + i, bz + j - 1))) continue; const d = i * i + j * j; if (d < bd) { bd = d; best = { x: cx(bx + i), z: cx(bz + j) }; } }
-    return best; }
+  function coverCell(p, taken) { let best = null, bd = 1e9, bk = 0; const bx = cellOf(p.x), bz = cellOf(p.z); // nearest walkable cell with a solid neighbour within 6 cells of p, not already given to another ally
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const key = (bx + i) * 4096 + bz + j; if (taken.has(key) || !walkable(bx + i, bz + j, false) || !(solidAt(bx + i + 1, bz + j) || solidAt(bx + i - 1, bz + j) || solidAt(bx + i, bz + j + 1) || solidAt(bx + i, bz + j - 1))) continue; const d = i * i + j * j; if (d < bd) { bd = d; bk = key; best = { x: cx(bx + i), z: cx(bz + j) }; } }
+    if (best) taken.add(bk); return best; }
   function orderSquad(k, pt) {
-    if (clientN || state !== 'play') return; const s = squad(), n = s.length; if (!n || (k === 'go' || k === 'patrol') && !pt) return;
-    addDead(s);
+    if (clientN || state !== 'play') return; const s = orderTargets(), n = s.length; if (!n || (k === 'go' || k === 'patrol') && !pt) return; const taken = new Set();
     for (const b of s) { const ai = b.ai; ai.goalCell = -1;
       if (k === 'follow') { ai.order = null; if (skirmish) ai.role = 'follow'; }
       else if (k === 'go') ai.order = { k, l: 'G', x: pt.x, z: pt.z };
       else if (k === 'patrol') ai.order = { k, l: 'P', x: pt.x, z: pt.z, ax: P.pos.x, az: P.pos.z };
-      else { const c = !b.alive ? P.pos : k === 'cover' && coverCell(b) || b.pos; /* the dead hold where the player stood */ ai.order = { k: 'hold', l: k === 'cover' ? 'C' : 'H', x: c.x, z: c.z }; } }
-    radioQ.push(['SQUAD', SQ_SAY[k], time]); log('squad order', k, n, '+dead', s.length - n);
+      else { const c = k === 'cover' && coverCell(pt || b.pos, taken) || (!b.alive ? pt || P.pos : b.pos); /* cover: a free covered cell near the chosen spot; the dead hold where the player stood */ ai.order = { k: 'hold', l: k === 'cover' ? 'C' : 'H', x: c.x, z: c.z }; } }
+    radioQ.push(['SQUAD', SQ_SAY[k], time]); log('squad order', k, n, sel.size ? 'selected' : 'squad');
   }
-  function addDead(s) { if (skirmish) for (const a of actors) if (!a.alive && a.team === 0 && !a.isPlayer && !a.remote && !a.static && (a.ai.role === 'follow' || a.ai.role === 'hunt')) s.push(a); return s; } // skirmish dead respawn: they get the order too (it survives respawn)
+  function addDead(s) { if (skirmish) for (const a of actors) if (!a.alive && squadOK(a)) s.push(a); return s; } // skirmish dead respawn: they get the order too (it survives respawn)
   // split orders: each point in turn takes the nearest ally still free, so the squad divides evenly and nobody crosses the map
   function orderSplit(pts) { pts = pts.filter(Boolean); if (clientN || state !== 'play' || !pts.length) return; if (pts.length === 1) return orderSquad('go', pts[0]);
-    const left = addDead(squad()), n = left.length, per = pts.map(() => 0); if (!n) return;
+    const left = orderTargets(), n = left.length, per = pts.map(() => 0); if (!n) return;
     for (let j = 0; left.length; j = (j + 1) % pts.length) { const p = pts[j]; let bi = 0, bd = 1e9; left.forEach((b, i) => { const d = (b.pos.x - p.x) ** 2 + (b.pos.z - p.z) ** 2; if (d < bd) { bd = d; bi = i; } });
       const b = left.splice(bi, 1)[0]; b.ai.goalCell = -1; b.ai.order = { k: 'go', l: 'G', x: p.x, z: p.z }; per[j]++; }
     radioQ.push(['SQUAD', `SPLITTING UP · ${pts.length} POINTS`, time]); log('squad split', n, 'per point', per.join(',')); }
-  function orderLine(a, b) { if (!a || !b) return; const n = addDead(squad()).length, pts = []; // one spot per ally, evenly along the line a->b
+  function orderLine(a, b) { if (!a || !b) return; const n = orderTargets().length, pts = []; // one spot per ally, evenly along the line a->b
     for (let i = 0; i < n; i++) { const t = n < 2 ? .5 : i / (n - 1); pts.push(snapWalk(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)); } orderSplit(pts); }
   const multi = []; let drag = null; // shift-marked points (world) waiting for Shift release; T-map drag start (map cursor px)
   function markPoint(p) { if (!p || clientN) return; multi.push(p); toast(`POINT ${multi.length} MARKED · RELEASE SHIFT TO SEND`); }
@@ -642,7 +649,7 @@ async function run(root, opts, resolve) {
     const s = clientN || bigMap || !P.alive ? [] : squad(); let n = 0;
     for (const a of s) { if (n >= 16 || dist(a, P) > 35) continue; const v = a.pos.clone(); v.y += 2.5 * a.sc; v.project(camera); if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
       let d = sqEls[n]; if (!d) { d = sqEls[n] = document.createElement('div'); d.className = 'sqm num'; wrap.append(d); }
-      const l = a.ai.order?.l || 'F'; d.textContent = l; d.className = 'sqm num' + (l === 'F' ? '' : ' on'); d.style.cssText = `left:${(v.x * .5 + .5) * 100}%;top:${(.5 - v.y * .5) * 100}%`; n++; }
+      const l = a.ai.order?.l || 'F'; d.textContent = l; d.className = 'sqm num' + (l === 'F' ? '' : ' on') + (sel.has(a) ? ' sel' : ''); d.style.cssText = `left:${(v.x * .5 + .5) * 100}%;top:${(.5 - v.y * .5) * 100}%`; n++; }
     for (let i = 0; i < sqEls.length; i++) sqEls[i].style.display = i < n ? '' : 'none'; }
   // Big battles (animLod): only the TAG_N nearest in-front ally name tags show (none past 26 m, fading from 14 m), so 100 tags don't cover the view; small fights keep every tag.
   const TAG_N = 6, tagBest = new Float64Array(TAG_N); let tagsFaded = false;
@@ -1087,7 +1094,7 @@ async function run(root, opts, resolve) {
         const free = yy => !done.some(d => Math.abs(d[0] - x) < d[2] + hw && Math.abs(d[1] - yy) < lh); y += [0, lh, -lh, 2 * lh, -2 * lh].find(o => free(y + o)) ?? 0; done.push([x, y, hw]); g.strokeStyle = 'rgba(8,8,8,.85)'; g.strokeText(t, x, y); g.fillStyle = 'rgba(242,242,242,.7)'; g.fillText(t, x, y); }
     }
     for (const p of world.pads) if (!p.read) dot(p.wx, p.wz, '#8a8a8a', 2);
-    for (const a of actors) { if (!a.alive || a === P) continue; if (a.team === 0) dot(a.pos.x, a.pos.z, '#ffffff'); else if (a.kind === 'core') dot(a.pos.x, a.pos.z, '#ff5a1f', 4.5); else if (dist(a, P) < 26) dot(a.pos.x, a.pos.z, '#ff3b30'); }
+    for (const a of actors) { if (!a.alive || a === P) continue; if (a.team === 0) dot(a.pos.x, a.pos.z, sel.has(a) ? '#ff5a1f' : '#ffffff'); else if (a.kind === 'core') dot(a.pos.x, a.pos.z, '#ff5a1f', 4.5); else if (dist(a, P) < 26) dot(a.pos.x, a.pos.z, '#ff3b30'); }
     const ring = (x, y, r) => { g.strokeStyle = '#ff5a1f'; g.fillStyle = '#ff5a1f'; g.lineWidth = 1.5 * (bigMap ? 1.3 / z : 1); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * .35, 0, 7); g.fill(); };
     const sq = clientN ? [] : squad().filter(a => a.ai.order && a.ai.order.k !== 'hold'), pin = (x, y, r, l) => { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * (bigMap ? 1.3 / z : 1); g.strokeRect(x - r, y - r, r * 2, r * 2); g.fillStyle = '#fff'; g.font = `600 ${r * 1.5}px ui-monospace, Menlo, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, x, y); };
     if (bigMap) { for (const t of tg) ring(t.x * k, t.z * k, 7 * 1.3 / z); for (const a of sq) pin(a.ai.order.x * k, a.ai.order.z * k, 6 * 1.3 / z, a.ai.order.l); g.translate(P.pos.x * k, P.pos.z * k); g.rotate(-P.yaw); g.scale(1.6 / z, 1.6 / z); }
@@ -1103,7 +1110,7 @@ async function run(root, opts, resolve) {
       if (here) { g.textAlign = 'left'; g.font = '500 9px Inter, Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(242,242,242,.75)'; g.fillText(here.name.toUpperCase(), 6 - S / 2, S / 2 - 8); }
     }
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.fill();
-    if (bigMap && !clientN) { g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = '#ff5a1f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(mcx - 10, mcy); g.lineTo(mcx + 10, mcy); g.moveTo(mcx, mcy - 10); g.lineTo(mcx, mcy + 10); g.stroke(); g.fillStyle = '#ff5a1f'; g.font = '500 11px ui-monospace, Menlo, monospace'; g.textAlign = 'left'; g.fillText('CLICK / N: GO · DRAG: SPREAD ON A LINE · SHIFT+CLICK: SPLIT · M: PATROL', 10, S - 10);
+    if (bigMap && !clientN) { g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = '#ff5a1f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(mcx - 10, mcy); g.lineTo(mcx + 10, mcy); g.moveTo(mcx, mcy - 10); g.lineTo(mcx, mcy + 10); g.stroke(); g.fillStyle = '#ff5a1f'; g.font = '500 11px ui-monospace, Menlo, monospace'; g.textAlign = 'left'; g.fillText('CLICK / N: GO · DRAG: SPREAD ON A LINE · SHIFT+CLICK: SPLIT · B: COVER HERE · M: PATROL', 10, S - 10);
       g.lineWidth = 1.5; multi.forEach((p, i) => { const [x, y] = mapPx(p); g.strokeRect(x - 7, y - 7, 14, 14); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, x, y + 1); }); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
       if (drag) { g.setLineDash([6, 4]); g.beginPath(); g.moveTo(drag.x, drag.y); g.lineTo(mcx, mcy); g.stroke(); g.setLineDash([]); } }
   }
@@ -1156,7 +1163,7 @@ async function run(root, opts, resolve) {
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
     if (p) {
-      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield · Z/X/B/N/M squad: follow/hold/cover/go/patrol · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">${clientN ? 'LEAVE' : 'QUIT'}</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
+      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield · Y select the ally you face (again = deselect, Shift+Y = clear; orders then go to the selected only) · Z/X/B/N/M squad: follow/hold/cover/go/patrol (B/N/M: the spot you aim at, or the T-map cursor; T map: drag = spread on a line, Shift+click or Shift+N = split between points) · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">${clientN ? 'LEAVE' : 'QUIT'}</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
       bindUiSlider(ov.querySelector('input[type=range]'));
       ov.style.cursor = 'default';
     }
@@ -1224,7 +1231,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
     else if(e.code==='KeyH'){for(let i=1;i<=GRENADES.length;i++){const n=(grenadeI+i)%GRENADES.length;if(issued.includes(GRENADES[n])){grenadeI=n;break;}}}
     else if(e.code==='KeyV'&&issued.includes('hookaxe')&&P.fireCd<=0)shoot(P,{key:'hookaxe',def:WEAPONS.hookaxe});
     else if (e.code === 'KeyT') toggleMap();
-    else if (e.code === 'KeyZ') orderSquad('follow'); else if (e.code === 'KeyX') orderSquad('hold'); else if (e.code === 'KeyB') orderSquad('cover');
+    else if (e.code === 'KeyZ') orderSquad('follow'); else if (e.code === 'KeyX') orderSquad('hold'); else if (e.code === 'KeyB') orderSquad('cover', bigMap ? mapPoint() : lookPoint()); else if (e.code === 'KeyY') selectAlly(e.shiftKey);
     else if (e.code === 'KeyN') { const pt = bigMap ? mapPoint() : lookPoint(); if (e.shiftKey) markPoint(pt); else orderSquad('go', pt); } else if (e.code === 'KeyM') orderSquad('patrol', bigMap ? mapPoint() : lookPoint());
     else if (e.code === 'KeyF') { if (clientN) { if (P.kit) clientN.cnt.fc++; } else placeShield(P); }
     else if (e.code === 'KeyR') { reload(P); if (clientN) clientN.cnt.rc++; } else if (e.code === 'KeyE') { interact(); if (clientN) clientN.cnt.uc++; }
@@ -1245,7 +1252,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, orderSplit, orderLine, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
+  const dbg = { sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, orderSplit, orderLine, selectAlly, sel, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.shield) { P.kit = 1; if (opts.shield !== 'carry') placeShield(P); if (opts.shield === 'front' && shields[0]) { const s = shields[0]; P.pos.set(s.x + s.fx * 3.5, 0, s.z + s.fz * 3.5); P.yaw += Math.PI; } } // debug: ?shield=place deploys one ahead of the player, =front then views it from the other side
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
@@ -1256,10 +1263,10 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   if (isClient) clientN = clientNet(nc); else if (peers.length) hostN = hostNet(nc);
   applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   if (clientN) showOv(`<div class="card"><h5>CO-OP · JOINING YOUR FRIEND'S MISSION</h5><h1>${esc(def.name)}</h1><h2>${P.team ? 'DOMINION ENEMY' : 'UEN SQUADMATE'}</h2><p>${skirmish ? 'You join a skirmish already under way.' : esc(def.brief)}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · F deploy turret shield · E interact · TAB roster · ESC leave</p><div class="go">CLICK TO JOIN</div></div>`);
-  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield (pick one up first) · Z/X/B/N/M squad: follow/hold/cover/go/patrol (N/M: the spot you look at, or click on the T map) · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
+  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield (pick one up first) · Y select the ally you face (again = deselect, Shift+Y = clear; orders then go to the selected only) · Z/X/B/N/M squad: follow/hold/cover/go/patrol (B/N/M: the spot you aim at, or the T-map cursor; T map: drag = spread on a line, Shift+click or Shift+N = split between points) · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
   else { const nw = Object.keys(UNLOCK).filter(k=>UNLOCK[k]===def.index).map(k=>`<p class="acc">NEW ISSUE — ${esc(WEAPONS[k].name)}</p>`).join('');
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
-<p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield · Z/X/B/N/M squad: follow/hold/cover/go/patrol · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
+<p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield · Y select the ally you face (again = deselect, Shift+Y = clear; orders then go to the selected only) · Z/X/B/N/M squad: follow/hold/cover/go/patrol (B/N/M: the spot you aim at, or the T-map cursor; T map: drag = spread on a line, Shift+click or Shift+N = split between points) · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
   raf = nextFrame(frame);
   if (fast) { const rr = () => { if (!finished) { try { render(.016); } catch (e) { console.warn('[fps] RENDER ERROR', P.weapons[P.cur].key, e.message); } raf2 = requestAnimationFrame(rr); } }; raf2 = requestAnimationFrame(rr); } // lets a headless screenshot see the timer-driven sim
   if (auto) begin();
