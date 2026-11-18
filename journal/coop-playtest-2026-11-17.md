@@ -165,3 +165,40 @@ Six subagents were launched from the Claude session and run in git worktrees und
 - Batch 4 launched: M16-M19 (indices 15-18), ports 8185-8188.
 - Batch 4 merged: M16 861 s / 20 stages, M17 1151 / 19 (3.8x, accepted under the cap), M18 1231 / 21, M19 1011 / 17. M19's agent saw one autoplay stall (bot parked at a door, one foe left) and removed that corridor; cause in the engine not found, my audit run won. HUD weapon slots fixed (12 weapons wrapped). After merge: M19 autoplay won from main, COOP PASS level 17.
 - Batch 5 launched: M20-M24 (indices 19-23).
+
+## HANDOVER 2 (2026-11-18, coordinator session 2 near its usage limit)
+Main = `7c5b3df` (clean, `npm test` green). Item 20 step 3 is done and merged for **M1-M20** (indices 0-19). Only **M21-M24** (indices 20-23) remain, all on branches in worktrees, run by Opus subagents of this session. If this session is gone, the agents died with it. Everything they did is **committed** on their branches; nothing important is uncommitted.
+
+| Mission | Branch | Worktree (`.claude/worktrees/…`) | State at handover | What is left |
+|---|---|---|---|---|
+| M21 The Spindle (20) | `longer-m21` @ `2fefa08` | `agent-ad25fa5a0c3e04cab` | **Agent finished and reported**: 21 stages, 523→1111 s (2.1x: the old mission was already long), won, COOP PASS, 2 audit FLAGs (autoplay chasing the last foe). `SHIELD_STAGES` `20: [2, 9]`. New CAST GUN-MASTER HESK, GUNNER VAY; Asante returns; HOB added to allies. | Coordinator's own audit was running (`stage-audit.html?levels=20`, name `cau20`, port 8178). Re-run it if no result, check the gap count = 21, read `test/shots/m21-*.png` in the worktree, then merge. |
+| M22 The Tiers (21) | `longer-m22` @ `1c6bd62` (WIP) | `agent-a7f979c238d3f7d3f` | Agent still iterating: 18 stages; the Lamp Gallery fight was tuned (Brandvold's team freed via `use`/`free`, not a held party). Not reported yet. | Finish the brief's verification (autoplay won, audit, COOP, 2 room shots + T map), commit, then merge. |
+| M23 Archon (22) | `longer-m23` @ `9836848` | `agent-a82f800716592a480` | 18-stage draft (processional, reliquary, vigil, field roots, barge lift); last commit fixed an audit FLAG with a direct field roots→barge lift link. Not reported yet. | Same: finish verification and merge. Must not change what the finale `CHOICE` relies on. |
+| M24 Set It Down (23, finale) | `longer-m24` @ `b7aec62` (WIP) | `agent-a3ae2208434a6d74c` | 16-stage draft for **both endings** (`variants.take` must mirror the base: same stage count, `each` counts and pads, `npm test` checks it). The opening became waves (allies died in 20 s). Not reported yet. | Finish verification of BOTH endings: `fps.html?levels=23&ts=60&q=low` and `…&variant=take`, both won with rootChildren 0, plus audit/COOP/shots. `INTERLUDES[23]` stays null. |
+
+**How to resume.** If the agents still run, wait for their reports. Otherwise, for each branch:
+1. `cd` into its worktree, run `npm test` and `git log main..<branch>`.
+2. Either finish the verification yourself, or start one Agent with `journal/item20-step3-brief.md` plus "continue on branch <b> from its commits".
+3. Run your own check: start a server in the worktree on a free port, then `test/slot.sh env PORT=<p> /home/jack/code/vibe_gaming/saltline/test/chrome.sh cau<i> "stage-audit.html?levels=<i>&ts=60" 1500000 320,180 1500`. Read the GAP count (it must equal the stage count, which proves the right mission ran), the FLAG lines and RESULT. Long-walk FLAGs were accepted all along.
+4. Read 1-2 of the agent's screenshots.
+5. Merge into main with `git merge --no-ff <branch>`.
+
+**Merging (every branch conflicts).**
+- Conflicts land in `src/fps-layouts.js` (LAYOUTS entries + NAMES rows), `src/fps-shield.js` (the one-line `SHIELD_STAGES`), `story/STORY.md` (act lines + who-is-alive rows) and `story/interludes.js` (CAST tail).
+- Rule: keep HEAD's side for the missions already merged and the branch's side for its own mission. Old versions of the other missions appear on both sides; drop them.
+- A line-range picker made this quick: `fix.py file 'a-b,c-d;…'`, one group per conflict block (in the session-2 scratchpad, which may be gone; it is 15 lines of Python, easy to rewrite).
+- Hand-merge `SHIELD_STAGES` so every entry stays.
+- After merging: `npm test`. Then check the merged mission is identical to the branch: a node script that JSON-compares `LAYOUTS[i]` + `CAMPAIGN[i]` from main against the worktree (`cmp.mjs` in the same scratchpad).
+
+**After M21-M24 are merged:**
+1. Full campaign regression of all 24 missions from main (`fps.html?levels=<i>&ts=60&q=low`, one or two at a time via `test/slot.sh`, budget 900000; each 3x mission takes 10-20 min of wall time). Also `…levels=23&variant=take`.
+2. A few COOP runs.
+3. Update AGENTS.md item 20 to DONE.
+4. Clean up merged worktrees/branches (ask the user first: they are on disk).
+
+**Known open points for the human:**
+- Real-GPU fps and audio are untested.
+- Difficulty is unknown: in god-mode autoplay most allies die. The M12 Delegate escort has to survive 11 stages.
+- Missions now take 700-1350 s of autoplay game time each.
+- M9 and M17 interior rooms on the `hull` theme have no ceiling.
+- "gallery" room names get the bridge prop kit.
