@@ -1,5 +1,5 @@
 // What the FPS player sees outside: calm ambient traffic and scripted story set-pieces, through windows, open sky and L.out cells (items 18/19).
-// skyShow(scene, L, th, {low}) -> { tick(dt, camera), play(k, anchor?, t0?) -> anchor, anchor(x, z) -> {x, z, ox, oz, win?}, active, traffic }
+// skyShow(scene, L, th, {low}) -> { tick(dt, camera), play(k, anchor?, t0?) -> anchor, anchor(x, z) -> {x, z, ox, oz, win?}, pick(x, z, yaw, ax, az, k) -> {a, seen}, active, traffic }
 //   Ambient traffic (TRAFFIC[theme]): a handful of Fleet Command hulls (src/fleet-ships.js, 128 px plating) on slow ellipses 150-260 m around the camera
 //     (the group follows the camera like the sky sphere, so it never meets the level). Low quality keeps 2.
 //   Set-pieces (SCENES[k]): stage field `scene` in story/campaign.js plays one when that stage starts ({k, at:'done'}: when it is completed).
@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { shipGeometry, makeShipMats, kit, Builder, WHITE, C_AC, C_DK, C_GL, C_WIN } from './fleet-ships.js';
 import { CLASSES } from './fleet-data.js';
-import { CELL, VOID, WINDOW } from './fps-levels.js';
+import { CELL, VOID, WALL, WINDOW } from './fps-levels.js';
 
 // UEN shuttle / lifeboat (+X bow): capsule body, cockpit glass, swept wings, tail, twin drives
 function shuttle(b) {
@@ -53,26 +53,26 @@ const TETHER = new THREE.Vector3(Math.cos(1.15), 0, Math.sin(1.15)); // where th
 const K = (t, p, e) => e ? [t, p, e] : [t, p];
 export const SCENES = {
   // M1 hold: the Meridian runs into the Drift; rocks stream past (and one close pass: "Debris impact, port side")
-  debris: r => ({ life: 85, f: [...Array(14)].map((_, i) => { const o = 22 + r() * 90, u = -12 + r() * 30, t = i * 5 + r() * 3, d = 9 + r() * 8;
-    return { m: 'rock', n: 2 + r() * 7, spin: 1, k: [K(t, [o, -150, u]), K(t + d, [o + (r() - .5) * 30, 150, u + (r() - .5) * 16], 'l')] }; })
-    .concat({ m: 'rock', n: 3, spin: 2.5, k: [K(31, [7, -70, 1]), K(34, [5, 70, -1], 'l')] }) }),
+  debris: r => ({ life: 95, f: [...Array(14)].map((_, i) => { const o = 16 + r() * 55, u = -10 + r() * 24, t = i * 5 + r() * 3, d = 14 + r() * 8;
+    return { m: 'rock', n: 4 + r() * 9, spin: 1, k: [K(t, [o, -90, u]), K(t + d, [o + (r() - .5) * 20, 90, u + (r() - .5) * 12], 'l')] }; })
+    .concat({ m: 'rock', n: 3, spin: 2.5, k: [K(31, [7, -40, 1]), K(34, [5, 40, -1], 'l')] }) }),
   // M3 hold: the evacuation shuttles undock one by one (One to Four, then Five, Six, Eight, Nine)
-  shuttles: () => ({ life: 160, f: [6, 18, 30, 42, 72, 84, 96, 108].map((t, i) => { const s = (i % 4 - 1.5) * 26, u = -6 + (i % 2) * 9;
-    return { m: 'shuttle', n: 14, park: 1, k: [K(t, [24, s, u]), K(t + 5, [40, s, u + 2], 'i'), K(t + 22, [330, s * 3 + (i < 4 ? -90 : 90), 70], 'l')] }; }) }),
+  shuttles: () => ({ life: 160, f: [6, 18, 30, 42, 72, 84, 96, 108].map((t, i) => { const s = (i % 4 - 1.5) * 5, u = -6 + (i % 2) * 9;
+    return { m: 'shuttle', n: 14, park: 1, k: [K(t, [28 + (i % 2) * 8, s, u]), K(t + 5, [44, s, u + 2], 'i'), K(t + 22, [330, s * 3 + (i < 4 ? -90 : 90), 70], 'l')] }; }) }),
   // M3 concourse: Shuttle Seven, the slow ore tender, is shot apart by a Black Helm frigate
   'shuttle-lost': () => ({ life: 30, f: [
-    { m: 'shuttle', n: 26, boom: 1, k: [K(0, [95, -130, 8]), K(13, [100, 20, 14], 'l')] },
-    { m: 'frigate', tm: 1, n: 45, k: [K(0, [235, 170, 45]), K(30, [225, -80, 30], 'l')] },
-    ...[0, 1, 2, 3, 4].map(i => ({ m: 'bolt', tm: 1, n: 1.4, k: [K(8.6 + i * .8, [230, 95, 40]), K(9.6 + i * .8, [100, -5 + i * 4, 13], 'l')] }))] }),
+    { m: 'shuttle', n: 26, boom: 1, k: [K(0, [95, -60, 8]), K(13, [100, 8, 14], 'l')] },
+    { m: 'frigate', tm: 1, n: 45, k: [K(0, [235, 90, 45]), K(30, [225, -50, 30], 'l')] },
+    ...[0, 1, 2, 3, 4].map(i => ({ m: 'bolt', tm: 1, n: 1.4, k: [K(8.6 + i * .8, [230, 40, 40]), K(9.6 + i * .8, [100, -5 + i * 4, 13], 'l')] }))] }),
   // M5 Black Helm landing: two dropships come down past the ridge, sit, and climb out
-  dropship: () => ({ life: 100, f: [0, 24].map((t, i) => ({ m: 'frigate', tm: 1, n: 28, k: [K(t, [420, -120 + i * 150, 200]), K(t + 16, [70 + i * 25, -20 + i * 50, 16]), K(t + 40, [70 + i * 25, -20 + i * 50, 18]), K(t + 60, [400, 100 - i * 220, 220], 'i')] })) }),
+  dropship: () => ({ life: 100, f: [0, 24].map((t, i) => ({ m: 'frigate', tm: 1, n: 40, k: [K(t, [420, -120 + i * 150, 200]), K(t + 16, [70 + i * 25, -20 + i * 50, 62]), K(t + 40, [70 + i * 25, -20 + i * 50, 64]), K(t + 60, [400, 100 - i * 220, 220], 'i')] })) }),
   // M6 shuttle field: the colony lifts go up one after another
-  lift: () => ({ life: 95, f: [0, 30, 60].map((t, i) => { const s = (i - 1) * 40;
+  lift: () => ({ life: 95, f: [0, 30, 60].map((t, i) => { const s = (i - 1) * 14;
     return { m: 'shuttle', n: 14, park: 1, k: [K(t, [45, s, 1]), K(t + 6, [45, s, 22]), K(t + 24, [360, s * 2, 210], 'i')] }; }) }),
   // M9 blisters down: Tarran's shuttle crosses from deep space and holds off the hull until the keel fight is over
-  'shuttle-approach': () => ({ life: 200, f: [{ m: 'shuttle', n: 14, k: [K(0, [420, -220, 160]), K(34, [38, -6, 14]), K(200, [38, -6, 14])] }] }),
+  'shuttle-approach': () => ({ life: 200, f: [{ m: 'shuttle', n: 14, k: [K(0, [420, -220, 180]), K(34, [50, -6, 32]), K(200, [50, -6, 32])] }] }),
   // M10 lifeboat bay: the Meridian's boats launch while the bay holds
-  lifeboats: () => ({ life: 125, f: [4, 22, 40, 58, 76, 94].map((t, i) => { const s = (i % 3 - 1) * 18;
+  lifeboats: () => ({ life: 125, f: [4, 22, 40, 58, 76, 94].map((t, i) => { const s = (i % 3 - 1) * 8;
     return { m: 'shuttle', n: 9, k: [K(t, [5, s, -3]), K(t + 3, [26, s, -1], 'i'), K(t + 18, [380, s * 4 + (i % 2 ? 60 : -60), -40], 'l')] }; }) }),
   // M15 emergency rail: the climber car with the Charter Shard rides the tether out of sight, then the detonation high up the cable
   climber: () => ({ follow: 1, life: 30, f: [{ m: 'climber', n: 10, boom: 1, bs: 40, k: [K(0, [200, 0, -12]), K(1.5, [200, 0, -6], 'i'), K(18, [200, 0, 195], 'i')] }] }),
@@ -93,15 +93,15 @@ export function skyShow(scene, L, th, opt = {}) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const sprite = (col, op = .7) => new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(...col), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op, fog: false });
   const engM = [sprite([1.5, 1.2, .65], .6), sprite([1.7, .55, .2], .6)];
-  const teamMats = tm => mats[tm] ||= (() => { const m = makeShipMats(128, 1, [tm]); m.ring.forEach(x => x.dispose()); m.turret.dispose(); const f = m.f[tm]; f.body.fog = f.glow.fog = false; return f; })();
+  const teamMats = tm => mats[tm] ||= (() => { const m = makeShipMats(128, 1, [tm]); m.ring.forEach(x => x.dispose()); m.turret.dispose(); const f = m.f[tm]; f.body.fog = f.glow.fog = false; f.body.metalness = .5; f.body.envMapIntensity = 2.2; return f; })();
   let rockG, rockM, fragM, boltM;
   const layer = o => { o.traverse(n => n.layers.set(1)); return o; };
 
   function make(m, tm, n) {
     const g = new THREE.Group();
     if (m === 'rock' || m === 'frag') {
-      if (!rockG) { rockG = new THREE.IcosahedronGeometry(1, 1); const p = rockG.attributes.position, r = mulberry(7); for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (.75 + r() * .5), p.getY(i) * (.7 + r() * .4), p.getZ(i) * (.75 + r() * .5)); rockG.computeVertexNormals();
-        rockM = new THREE.MeshStandardMaterial({ color: 0x6a625a, roughness: .95, metalness: 0, fog: false, flatShading: true }); fragM = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: .6, metalness: .6, emissive: 0xff5010, emissiveIntensity: .6, fog: false, flatShading: true }); }
+      if (!rockG) { rockG = new THREE.IcosahedronGeometry(1, 1); const p = rockG.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453, k = .7 + .5 * (h - Math.floor(h)); p.setXYZ(i, x * k, y * k * .9, z * k); } rockG.computeVertexNormals(); // radial scale by position hash: shared corners move together (no tears)
+        rockM = new THREE.MeshStandardMaterial({ color: 0x3c3732, roughness: .95, metalness: 0, fog: false, flatShading: true }); fragM = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: .6, metalness: .6, emissive: 0xff5010, emissiveIntensity: .6, fog: false, flatShading: true }); }
       g.add(new THREE.Mesh(rockG, m === 'rock' ? rockM : fragM)); g.scale.setScalar(n / 2);
     } else if (m === 'bolt' || m === 'boom') {
       const s = new THREE.Sprite(m === 'bolt' ? boltM ||= sprite([3, .6, .2], 1) : sprite([3, 1.2, .4], 1)); s.scale.setScalar(n); g.add(s); // each boom owns its material (opacity fades)
@@ -109,7 +109,7 @@ export function skyShow(scene, L, th, opt = {}) {
       const geo = CUSTOM[m] ? shipGeometry('fps-' + m, tm, { weapons: [] }, CUSTOM[m]) : shipGeometry(m, tm, CLASSES[m]), f = teamMats(tm);
       const bb = geo.body.boundingBox || (geo.body.boundingBox = new THREE.Box3().setFromBufferAttribute(geo.body.attributes.position));
       g.add(new THREE.Mesh(geo.body, f.body), new THREE.Mesh(geo.glow, f.glow));
-      for (const e of geo.eng) { const s = new THREE.Sprite(engM[tm]); s.position.set(e[0], e[1], e[2]); s.scale.setScalar(e[3] * .8); g.add(s); }
+      for (const e of geo.eng) { const s = new THREE.Sprite(engM[tm]); s.position.set(e[0], e[1], e[2]); s.scale.setScalar(e[3] * 1.6); g.add(s); }
       g.scale.setScalar(n / (bb.max.x - bb.min.x));
     }
     g.rotation.order = 'YZX'; return layer(g);
@@ -124,18 +124,47 @@ export function skyShow(scene, L, th, opt = {}) {
 
   // ---- anchors
   const W = L.w, H = L.h, cx = c => (c + .5) * CELL;
-  function edge(x, z) { // outdoors: from the level centre through (x, z) to the bounding box
-    let ox = x - W * CELL / 2, oz = z - H * CELL / 2; const d = Math.hypot(ox, oz); if (d < 1) { ox = 0; oz = -1; } else { ox /= d; oz /= d; }
+  function ray(x, z, ox, oz) { // from (x, z) along the unit vector (ox, oz) to the level's bounding box
     const t = Math.min(ox ? ((ox > 0 ? W * CELL : 0) - x) / ox : 1e9, oz ? ((oz > 0 ? H * CELL : 0) - z) / oz : 1e9);
     return { x: x + ox * t, z: z + oz * t, ox, oz };
   }
+  function edge(x, z) { // outdoors: from the level centre through (x, z) to the bounding box
+    let ox = x - W * CELL / 2, oz = z - H * CELL / 2; const d = Math.hypot(ox, oz); if (d < 1) { ox = 0; oz = -1; } else { ox /= d; oz /= d; }
+    return ray(x, z, ox, oz);
+  }
   let wins = null; // outer windows: [x, y, outward i, j]
+  const outer = () => wins ||= (() => { const w = []; for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) if (L.t[i + y * W] === WINDOW) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L.get(i + a, y + b) === VOID && L.get(i - a, y - b) !== VOID) { w.push([i, y, a, b]); break; } return w; })();
+  const isOpen = (x, z) => th.noCeil || L.out[Math.floor(x / CELL) + Math.floor(z / CELL) * W]; // open sky overhead
   function anchor(x, z) {
-    if (!wins) { wins = []; for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) if (L.t[i + y * W] === WINDOW) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L.get(i + a, y + b) === VOID && L.get(i - a, y - b) !== VOID) { wins.push([i, y, a, b]); break; } }
-    const c = Math.floor(x / CELL) + Math.floor(z / CELL) * W;
-    if (th.noCeil || !wins.length || L.out[c]) return edge(x, z); // open sky overhead: use the level edge
+    const wins = outer();
+    if (!wins.length || isOpen(x, z)) return edge(x, z); // open sky overhead: use the level edge
     let best = wins[0], bd = 1e18; for (const w of wins) { const d = (cx(w[0]) - x) ** 2 + (cx(w[1]) - z) ** 2; if (d < bd) { bd = d; best = w; } }
     return { x: cx(best[0]), z: cx(best[1]), ox: best[2], oz: best[3], win: 1 };
+  }
+
+  // ---- in-view anchoring (host/solo, a few cheap checks per call): pick(x, z, yaw, ax, az, k) -> { a: anchor, seen }. (ax, az) = where the story is (stage area).
+  //   Windowed level: the best outer window within 30 m that is in the player's view cone (+-53 deg), looked at from inside (not along the wall) with a clear grid line;
+  //     the anchor is that window with `o` = the line of sight through it, so the scene is centred on what the player sees. None -> seen false, a = window nearest (ax, az).
+  //   Open sky: the story anchor when it is in the view cone, else the sky straight ahead (level edge along the player's heading). Follow scenes (tether): seen when facing it.
+  const clear = (x, z, wx, wz) => { const n = Math.ceil(Math.hypot(wx - x, wz - z) / (CELL / 2)); for (let i = 1; i < n; i++) { const c = L.get(Math.floor((x + (wx - x) * i / n) / CELL), Math.floor((z + (wz - z) * i / n) / CELL)); if (c === WALL || c === VOID) return false; } return true; };
+  function pick(x, z, yaw, ax, az, k) {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), cone = (dx, dz) => (dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1), fol = !!SCENES[k]?.(() => .5).follow;
+    const story = () => anchor(ax ?? x, az ?? z);
+    if (!outer().length && !isOpen(x, z)) return { a: story(), seen: true }; // nothing to look through
+    if (isOpen(x, z)) {
+      if (fol) return { seen: cone(TETHER.x, TETHER.z) >= .6 };
+      const a = story(); if (cone(a.x + a.ox * 80 - x, a.z + a.oz * 80 - z) >= .6) return { a, seen: true };
+      return { a: ray(x, z, fx, fz), seen: true }; // sky ahead
+    }
+    const c = [];
+    for (const w of outer()) {
+      const wx = cx(w[0]), wz = cx(w[1]), dx = wx - x, dz = wz - z, d = Math.hypot(dx, dz); if (d > 30 || d < .5) continue;
+      const nx = dx / d, nz = dz / d, v = cone(dx, dz); if (v < .6 || nx * w[2] + nz * w[3] < .5 || (fol && nx * TETHER.x + nz * TETHER.z < .95)) continue;
+      c.push([d + 20 * (1 - v), wx, wz, nx, nz]);
+    }
+    c.sort((a, b) => a[0] - b[0]);
+    for (const [, wx, wz, nx, nz] of c.slice(0, 6)) if (clear(x, z, wx, wz)) return { a: { x: wx, z: wz, ox: nx, oz: nz, win: 1 }, seen: true };
+    return { a: fol ? undefined : story(), seen: false };
   }
 
   // ---- set-pieces
@@ -156,6 +185,7 @@ export function skyShow(scene, L, th, opt = {}) {
   const booms = [];
 
   function tick(dt, cam) {
+    if (api.frozen) dt = 0; // test hook: scene time stands still at `st` (fps.html &freeze)
     T += dt; far.position.copy(cam.position);
     for (const s of traffic) {
       if (s.m === 'climber') { const y = ((s.rx + s.v * T) % 230 + 230) % 230 - 30; s.o.position.set(TETHER.x * 200, y, TETHER.z * 200); s.o.rotation.set(0, 0, Math.PI / 2 * Math.sign(s.v)); continue; }
@@ -185,5 +215,6 @@ export function skyShow(scene, L, th, opt = {}) {
     }
   }
   const draws = () => { let n = 0; for (const g of [near, far]) g.traverseVisible(o => { if (o.isMesh || o.isSprite) n++; }); return n; }; // draw calls this adds (before frustum culling)
-  return { tick, play, anchor, draws, get active() { return live.length; }, traffic: traffic.length };
+  const api = { tick, play, anchor, pick, draws, frozen: false, get active() { return live.length; }, traffic: traffic.length };
+  return api;
 }
