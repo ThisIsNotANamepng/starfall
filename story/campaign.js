@@ -1886,7 +1886,7 @@ export const CAMPAIGN = [
         done: [['SGT. BRANDVOLD', "Any UEN on this channel! Diadem lead stick, pinned in a gallery above the Root Hall. Two of us left."],
           [C, "That's Brandvold. She went up ahead of the line. Lieutenant, she's yours if you'll have her."]] },
       { t: 'waves', escort: 'Dr. Thessaly', text: "Break the honour guard pinning Diadem's lead team in the Lamp Gallery", held: ['Sgt. Brandvold', 'Pfc. Ito'], heldIn: 'lamps', spawnIn: ['tier1'],
-        waves: [['trooper', 'trooper', 'warden'], ['bulwark', 'trooper', 'drone'], ['warden', 'sniper', 'trooper']],
+        waves: [['trooper', 'trooper'], ['bulwark', 'trooper', 'drone'], ['warden', 'sniper', 'trooper']],
         start: [['SGT. BRANDVOLD', "They're coming down from the first tier on top of us. Come up the stair and hit them from behind. Please come up the stair."]],
         each: [[V, "Contact up the stair."], ['SGT. BRANDVOLD', "Shield wall moving on our door!"], [H, "Marksman in the lamps, top left!"]],
         done: [['SGT. BRANDVOLD', "Brandvold, Diadem. Ito's hit but walking. Thank you, Lieutenant. We were told the honour guard would yield. They don't yield."],

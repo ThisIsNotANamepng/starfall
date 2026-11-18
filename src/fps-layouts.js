@@ -200,10 +200,10 @@ export const LAYOUTS = [
   // M22: spire entry -> Root Hall -> Lamp Gallery (Brandvold's team, stays) -> first tier -> second ramp (charges, barricade) -> Choir Walk (stealth) -> second tier
   //   -> Lantern Well (relay) -> third ramp -> third tier -> Hall of Vigil (Seveth) -> third tier -> Gate Antechamber (seal). Old tiers keep their coordinates; ramp2 no longer touches tier2.
   { size: [124, 102], rooms: [R('entry', 32, 80, 19, 12), R('tier1', 10, 60, 64, 14), R('ramp2', 65, 47, 9, 13), R('tier2', 10, 32, 64, 13), R('ramp3', 10, 17, 9, 15), R('tier3', 10, 3, 64, 15),
-      R('roots', 58, 84, 26, 14), R('lamps', 90, 62, 20, 16), R('choir', 82, 28, 22, 14), R('lantern', 24, 48, 26, 10), R('vigil', 80, 3, 22, 18), R('ante', 106, 3, 15, 18)],
+      R('roots', 58, 84, 26, 14), R('lamps', 86, 64, 20, 14), R('choir', 82, 28, 22, 14), R('lantern', 24, 48, 26, 10), R('vigil', 80, 3, 22, 18), R('ante', 106, 3, 15, 18)],
     links: ['entry-roots', 'roots-lamps', 'lamps-tier1', 'tier1-ramp2', 'ramp2-choir', 'choir-tier2', 'tier2-lantern', 'tier2-ramp3', 'ramp3-tier3', 'tier3-vigil', 'vigil-ante'],
     sites: ['roots', 'roots', 'lamps', 'tier1', 'tier1', 'ramp2', 'ramp2', 'choir', 'tier2', 'tier2', 'lantern', 'ramp3', 'tier3', 'vigil', 'tier3', 'ante', 'ante'],
-    blocks: [[22, 64, 3, 5], [56, 64, 3, 5], [22, 35, 3, 5], [56, 35, 3, 5], [23, 7, 3, 5], [56, 7, 3, 5], [62, 88, 2, 4], [78, 94, 2, 3], [94, 66, 2, 3], [104, 72, 2, 3],
+    blocks: [[22, 64, 3, 5], [56, 64, 3, 5], [22, 35, 3, 5], [56, 35, 3, 5], [23, 7, 3, 5], [56, 7, 3, 5], [62, 88, 2, 4], [78, 94, 2, 3], [90, 67, 2, 3], [100, 73, 2, 3],
       [86, 32, 2, 2], [98, 37, 2, 2], [84, 6, 2, 3], [97, 14, 2, 3]],
     landmarks: [['inscription', 42, 62], ['inscription', 42, 34], ['inscription', 42, 5], ['seal', 113, 6], ['prayer', 93, 30], ['prayer', 91, 5]] },
   { size: [82, 84], rooms: [R('gate', 32, 70, 18, 11), R('floor', 15, 19, 52, 45), R('galleryN', 13, 5, 56, 9), R('galleryW', 3, 16, 9, 49), R('galleryE', 71, 16, 8, 49), R('dais', 29, 26, 25, 23)],
