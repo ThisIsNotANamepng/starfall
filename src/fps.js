@@ -149,7 +149,7 @@ async function run(root, opts, resolve) {
   else { torch = new THREE.PointLight(0xffffff, 3, 12, 1.8); camera.add(torch); }
   const fxLight = new THREE.PointLight(0xffffff, 0, 22, 1.6); scene.add(fxLight);
   // a small pool of real point lights that hop between the ceiling fixtures nearest the player
-  const fillI = 24 * th.key, fill = [0, 1, 2].map(() => { const l = new THREE.PointLight(lightCol, 0, 14, 1.6); l.userData.f = null; scene.add(l); return l; });
+  let fillI = 24 * th.key; const fill0 = fillI, fill = [0, 1, 2].map(() => { const l = new THREE.PointLight(lightCol, 0, 14, 1.6); l.userData.f = null; scene.add(l); return l; });
   vmScene.add(new THREE.HemisphereLight(0xffffff, 0x334050, th.torch ? .35 : .7)); const vmSun = new THREE.DirectionalLight(th.sky ? 0xffd9b0 : lightCol, th.torch ? .7 : 1.5); vmSun.position.set(-.4, 1, .6); vmScene.add(vmSun);
   const vmFlash = new THREE.PointLight(TEAM_COL[0], 0, 3, 1.5); vmFlash.position.set(.2, -.1, -1); vmScene.add(vmFlash);
   const models = makeModels(opts.humans), fx = makeFx(scene);
@@ -176,6 +176,12 @@ async function run(root, opts, resolve) {
   function stepDown() {
     if (q.pom) q.pom = 0; else if (q.res > .7) q.res *= .8; else if (q.ao) q.ao = 0; else if (q.shadow) q.shadow = 0; else if (q.bloom) q.bloom = 0; else if (q.post) { q.post = 0; q.lights = 0; } else return;
     log('quality step down', JSON.stringify(q)); applyQuality(); fpsWarm = 1.5;
+  }
+  // stage.power (0..1): ease the level's lighting toward th.lit (dark -> lit) over ~2.5 s
+  let powerGoal = 0, powerV = 0;
+  function stepPower(dt) {
+    if (powerV === powerGoal || !th.lit) return; powerV += clamp(powerGoal - powerV, -dt / 2.5, dt / 2.5); const t = powerV, m = (a, b) => a + (b - a) * t;
+    world.setPower(t); hemi.intensity = m(th.hemi, th.lit.hemi); key.intensity = m(th.key, th.lit.key); fillI = fill0 * m(1, th.lit.key / th.key); scene.environmentIntensity = m(th.env, th.lit.env); renderer.toneMappingExposure = m(th.expo, th.lit.expo);
   }
   function updateLights() {
     key.target.position.set(Math.round(P.pos.x), 0, Math.round(P.pos.z)); key.position.copy(key.target.position).addScaledVector(keyDir, 50);
@@ -654,6 +660,8 @@ async function run(root, opts, resolve) {
   function stageEach(n) { while(st.each<n){ const bark=stage.each&&stage.each[st.each];st.each++;if(bark)say([bark]); } }
   function nextStage() {
     const prevStage=stage;
+    if(stage?.power!=null)powerGoal=stage.power;
+    for(const a of actors)if(a.held){a.held=false;a.ai.role='follow';log('freed',a.name);} // a held party is freed when the stage that spawned it is cleared
     // Unfired mid-stage barks are dropped (they used to flood the queue); lines still waiting after 4 s are stale, and the new stage's first line must not wait behind them.
     for(let i=radioQ.length-1;i>=0;i--)if(time-radioQ[i][2]>4)radioQ.splice(i,1);
     if (stage) say(stage.done);
@@ -664,6 +672,7 @@ async function run(root, opts, resolve) {
     st = { wave: 0, timer: stage.timer || stage.time || 0, spawnT: 2.5, phase: 0, n: 0, pi: 0, each:0, arrived:!stage.area||stage.t==='hold', elapsed:0 };
     for(const e of L.ents)if(e.stage===stageI)spawnEntity(e);
     for(const p of L.props)if(p.stage===stageI&&['core','guard'].includes(p.kind))spawnProp(p);
+    for(const p of L.props)if(p.stage===stageI&&p.kind==='held'){const a=mkActor('officer',0,cx(p.x),cx(p.y),p.name,'guard');a.held=true;a.maxHp=a.hp=300;a.maxShield=a.shield=100;}
     for(const ally of stage.allies||[])joinAlly(Array.isArray(ally)?ally[0]:ally,Array.isArray(ally)?ally[1]:'officer');
     const escortName=stage.escort || (stage.vip?'Dr. Thessaly':null);
     if(escortName){const p=L.props.find(p=>p.kind==='vip'&&p.name===escortName);st.vip=joinAlly(escortName,'vip',p||L.player);const v=st.vip;v.isVip=true;if(v.maxHp<400){v.maxHp=v.hp=400;v.maxShield=v.shield=150;}}
@@ -961,7 +970,7 @@ async function run(root, opts, resolve) {
     vm.group.rotation.set(vmKick * .09 - Math.min(1, low) * .7 - swayY * 2, swayX * -3 + ads * .0, rp * .45 + swayX * -2);
     if (P.flashT > 0) P.flashT -= dt; else vm.flash.visible = false;
     vm.glowMat.color.setHex(w.key==='rivet'?0xff6a20:w.key==='arc'?0xb580ff:0xe0b43a).multiplyScalar(w.key === 'lance' ? 1.5 + P.charge / w.def.charge * 7 : w.mag ? 2 : .25);
-    updateLights();
+    stepPower(dt); updateLights();
     if (opts.drawEvery !== undefined && (!opts.drawEvery || drawN++ % opts.drawEvery)) { /* test: skip the GPU draw */ } else if (post && q.post) post.render(dt, time); else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
     // crosshair / overlays
     const spread = w.def.spread + P.heat + Math.hypot(P.vel.x, P.vel.z) * .22 + (P.onGround ? 0 : 2);
@@ -1075,7 +1084,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
+  const dbg = { setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
   const nc = { peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,

@@ -16,7 +16,7 @@ import { CELL, WALL_H, CRATE_H, FLOOR, WALL, WINDOW, CRATE, DOOR, CONSOLE } from
 // style: clean | iron | lattice | sand. amb = baked fill, hemi = sky fill, key = shadow-casting key light, env = reflection strength
 export const THEMES = {
   concord: { style: 'clean', navy: 1, glow: .3, wall: '#bfc3c8', floor: '#575b62', ceil: '#8e9296', crate: '#2f4678', accent: 0xc9a227, light: [1.08, 1.04, .98], amb: .3, hemi: .5, key: 1.5, env: .75, expo: 1.05, fog: 0x090d16, fogD: .012, neb1: [.1, .25, .6], neb2: [.5, .15, .5], planet: [.25, .5, .8] },
-  dark: { style: 'clean', navy: 1, glow: .5, wall: '#a5a9ae', floor: '#47494f', ceil: '#76797e', crate: '#2a406c', accent: 0xc9a227, light: [1.1, .5, .22], amb: .07, hemi: .16, key: .35, env: .22, expo: 1.05, fog: 0x050608, fogD: .03, torch: 1, neb1: [.1, .25, .6], neb2: [.5, .15, .5], planet: [.25, .5, .8] },
+  dark: { style: 'clean', navy: 1, glow: .5, wall: '#a5a9ae', floor: '#47494f', ceil: '#76797e', crate: '#2a406c', accent: 0xc9a227, light: [1.1, .5, .22], amb: .07, hemi: .16, key: .35, env: .22, expo: 1.05, fog: 0x050608, fogD: .03, torch: 1, lit: { k: 3.5, hemi: .5, key: 1.3, env: .7, expo: 1 }, neb1: [.1, .25, .6], neb2: [.5, .15, .5], planet: [.25, .5, .8] },
   tessa: { style: 'clean', navy: 1, glow: .3, wall: '#d2cbbc', floor: '#4f5359', ceil: '#a8aaa4', crate: '#2f4678', accent: 0xc9a227, light: [1.08, 1.02, .88], amb: .3, hemi: .5, key: 1.45, env: .75, expo: 1.05, fog: 0x0e1016, fogD: .012, neb1: [.05, .4, .35], neb2: [.6, .35, .1], planet: [.8, .6, .4] },
   kessar: { style: 'sand', wall: '#a88d6c', floor: '#a47c54', ceil: '#6d5a48', crate: '#6f6248', accent: 0xffb060, light: [1.2, .9, .6], amb: .3, hemi: .4, key: 3.4, env: .6, expo: .9, fog: 0xc79a78, fogD: .0042, sky: 1 },
   foundry: { scan: { all: { chr: 1 } }, style: 'iron', wall: '#5c4c44', floor: '#352b2b', ceil: '#2f2626', crate: '#6a3a22', accent: 0xff7a18, light: [1.3, .62, .28], amb: .22, hemi: .3, key: 1.25, env: .5, expo: 1.15, fog: 0x1a0a04, fogD: .022, neb1: [.6, .2, .05], neb2: [.3, .05, .05], planet: [.6, .3, .2] },
@@ -734,7 +734,11 @@ export function buildWorld(L, opt = {}) {
   const dbg = typeof location !== 'undefined' ? /[?&]mats=([^&]*)/.exec(location.search) : null; // test hook: ?mats=0 procedural only, ?mats=<themeKey> load that theme's set (e.g. a missing one = fallback test)
   if (dbg) opt = { ...opt, mats: dbg[1] === '0' ? null : undefined, matKey: dbg[1] };
   const ready = opt.mats !== undefined ? Promise.resolve(applyScan(opt.mats)) : import('./fps-materials.js').then(M => M.loadThemeMaterials(opt.matKey && opt.matKey !== '1' ? opt.matKey : L.theme, { maxAniso: ANISO, disp: hiQ })).then(applyScan).catch(e => { console.warn('[fps] WARN materials:', e.message); return false; });
-  return { group: g, doors, consoles, pads, sky, th, fixtures, cones, vents, ready, setQuality, get scanned() { return scanMats.length > 0; } };
+  // power 0..1: scales every baked instance colour (lit = th.lit.k times the dark fill; trim strips only back to full brightness). fps.js lerps hemi/key/exposure itself.
+  let powerBase = null;
+  const setPower = t => { const k = th.lit?.k ?? 3.5; powerBase ||= (g.traverse(o => { if (o.isInstancedMesh && o.instanceColor && o.material !== cones.material) (powerBase ||= new Map()).set(o, o.instanceColor.array.slice()); }), powerBase || new Map());
+    for (const [m, base] of powerBase) { const f = m.material === trims.material ? 1 + (1 / dim - 1) * t : 1 + (k - 1) * t, a = m.instanceColor.array; for (let i = 0; i < a.length; i++) a[i] = base[i] * f; m.instanceColor.needsUpdate = true; } };
+  return { group: g, doors, consoles, pads, sky, th, fixtures, cones, vents, ready, setQuality, setPower, get scanned() { return scanMats.length > 0; } };
 }
 
 export const disposeAll = (...roots) => { disposeTrees(roots); };
