@@ -1544,7 +1544,7 @@ export const CAMPAIGN = [
       [X, "There are children aft. The Archon would not land them. The boats first, Lieutenant. Then break his cradles."],
       [R, "Lieutenant, the shards are Diadem's priority. Overload, yes. Do not lose them."]],
     stages: [
-      { t: 'kill', text: 'Clear the Black Helm muster post off the breach',
+      { t: 'waves', text: 'Clear the Black Helm muster post off the breach', waves: [['trooper', 'trooper', 'drone'], ['warden', 'trooper', 'trooper']],
         start: [[HB, "Breach point held. Black Helm muster post west. Radiation elevated. Frame unaffected. Leading."]],
         done: [[V, "Muster post's ours. The hall doors are welded shut from inside. We go round."], [X, "Through the pump galleries, then. Conscript crews. Black Helm watch."]] },
       { t: 'reach', alarm: true, reinforce: ['trooper', 'warden', 'drone'], text: 'Slip through the coolant pump galleries unseen',
@@ -1566,7 +1566,7 @@ export const CAMPAIGN = [
         start: [[MOR, "Black Helm, aft. Nobody leaves the Maw. Not the crew, not the young. We arrive together."]],
         each: [[V, "Helms in the corridor. He's sending soldiers at a nursery."], [X, "Forty… sixty… keep counting, little ones."], [HB, "Hostiles closing. Frame shielding the doorway."]],
         done: [[X, "All of them, in line. The boats are south of here, but something is shooting in the bay."]] },
-      { t: 'kill', text: 'Break the Black Helms pinning the marines in the lifeboat bay', held: ['Cpl. Danso', 'Pvt. Ferro'], heldIn: 'boats',
+      { t: 'waves', text: 'Break the Black Helms pinning the marines in the lifeboat bay', waves: [['trooper', 'trooper', 'warden'], ['brute', 'trooper', 'drone']], held: ['Cpl. Danso', 'Pvt. Ferro'], heldIn: 'boats',
         start: [['CPL. DANSO', "Navy, Danso, Coll's second stick! Two of us in the lifeboat bay, pinned behind the boats. They want those boats slagged."]],
         done: [['CPL. DANSO', "That's the last of them. Thanks, Lieutenant. The boats are whole. Bring the kids in."]] },
       { t: 'defend', count: 2, time: 70, cap: 6, pool: ['trooper', 'brute', 'trooper', 'drone'], text: 'Guard the boat clamps while the children board', guards: ['Boat clamp 1', 'Boat clamp 2'],

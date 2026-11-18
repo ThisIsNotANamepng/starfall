@@ -169,7 +169,7 @@ export const LAYOUTS = [
   { size: [128, 108], rooms: [R('breach', 32, 71, 20, 11), R('hall', 20, 21, 46, 44), R('cradleNW', 4, 5, 22, 17), R('cradleNE', 59, 5, 22, 17), R('cradleSW', 4, 59, 22, 16), R('cradleSE', 59, 59, 22, 16), R('evacN', 72, 27, 10, 13), R('evacS', 72, 45, 10, 11),
       R('muster', 4, 86, 22, 13), R('pumps', 32, 88, 22, 16), R('tuners', 62, 86, 18, 13), R('nursery', 90, 26, 22, 18), R('boats', 90, 50, 34, 14), R('bleed', 31, 3, 22, 13), R('berth', 90, 3, 34, 17)],
     links: ['hall-cradleNW', 'hall-cradleNE', 'hall-cradleSW', 'hall-cradleSE', 'cradleNE-evacN', 'evacN-evacS', 'evacS-cradleSE',
-      'breach-pumps', 'muster-pumps', 'pumps-tuners', 'tuners-cradleSE', 'evacN-nursery', 'evacS-boats', 'nursery-boats', 'bleed-hall', 'cradleNE-berth'],
+      'breach-pumps', 'muster-pumps', 'pumps-tuners', 'tuners-cradleSE', 'evacN-nursery', 'nursery-boats', 'bleed-hall', 'cradleNE-berth'],
     sites: ['muster', 'pumps', 'tuners', 'hall', ['evacN', 'evacS'], 'nursery', 'nursery', 'boats', 'boats', 'bleed', 'bleed', ['cradleNW', 'cradleNE', 'cradleSW', 'cradleSE'], 'hall', 'berth', 'berth', 'berth', 'breach'],
     blocks: [[32, 32, 22, 22], [37, 91, 2, 4], [47, 97, 2, 4], [98, 7, 3, 2], [114, 14, 3, 2]],
     landmarks: [['coolant', 43, 43], ['cradle', 15, 13], ['cradle', 70, 13], ['cradle', 15, 67], ['cradle', 70, 67], ['coolant', 36, 100], ['lifeboat', 96, 52], ['lifeboat', 118, 52], ['prayer', 101, 27], ['speaker', 6, 88]] },
