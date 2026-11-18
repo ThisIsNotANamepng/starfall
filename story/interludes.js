@@ -93,6 +93,12 @@ export const CAST = {
     look: { tone: 1, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
   'HELM-CAPTAIN KORDH': { name: 'Helm-Captain Kordh', role: 'Black Helm detachment commander, brig-ship Penance', faction: 'vharek',
     look: { tone: 1, hair: 'helm', grey: false, beard: false, scar: true, glasses: false, build: 'broad' } },
+  'KEEPER OSSEK': { name: 'Aun Ossek', role: 'Stone-tender of the Kethra memorial field, Varkhul', faction: 'vharek',
+    look: { tone: 3, hair: 'long', grey: true, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'CONSCRIPT RHAE': { name: 'Rhae', role: 'Teshavar conscript digger, Kethra excavation', faction: 'vharek',
+    look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
+  'DIG-MASTER RUHL': { name: 'Dig-Master Ruhl', role: 'Black Helm overseer of the Kethra excavation', faction: 'vharek',
+    look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
