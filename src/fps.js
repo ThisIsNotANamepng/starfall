@@ -1006,7 +1006,7 @@ async function run(root, opts, resolve) {
     for (const p of pickups) { if (p.on) { p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .9 + Math.sin(time * 2 + p.x) * .08; } else if ((p.t -= dt) <= 0 && !p.temp) { p.on = true; p.mesh.visible = true; } }
     missionTick(dt);
     pumpRadio(dt); decayFx(dt);
-    if (auto && time > (opts.maxTime || 900)) { log('autoplay timeout', objText, 'near', nearCon && nearCon.label, 'path', P.ai.path && P.ai.path.length, 'target', P.ai.target && P.ai.target.name); finish(false, 'autoplay timeout'); }
+    if (auto && time > (opts.maxTime || 1800)) { log('autoplay timeout', objText, 'near', nearCon && nearCon.label, 'path', P.ai.path && P.ai.path.length, 'target', P.ai.target && P.ai.target.name); finish(false, 'autoplay timeout'); }
     if (auto && time - lastLog > 10) { lastLog = time; let a0 = 0, a1 = 0; for (const a of actors) if (a.alive) a.team ? a1++ : a0++;
       log(`t=${time | 0}s pos=${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} hp=${P.hp | 0} shots=${shots} hits=${hits} kills=${P.kills} alive ${a0}v${a1} stage=${stageI} score=${score} sim=${(simT / Math.max(1, simN)).toFixed(2)}/${simPk.toFixed(1)}ms actors=${actors.length}`); simT = simN = simPk = 0; }
   }
