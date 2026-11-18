@@ -607,13 +607,14 @@ async function run(root, opts, resolve) {
   function lookPoint() { const dx = -Math.sin(P.yaw), dz = -Math.cos(P.yaw), d = Math.min(rayGrid(P.pos.x, 1.2, P.pos.z, dx, 0, dz, 40), 40) - 1; return snapWalk(P.pos.x + dx * d, P.pos.z + dz * d); }
   let mcx = 0, mcy = 0; // T-map cursor (canvas px): the mouse is locked, so it is driven by movementX/Y
   const mapScale = () => { const S = mapCtx.canvas.width; return { S, z: Math.min(S / mapImg.width, S / mapImg.height) }; };
-  function mapPoint() { const { S, z } = mapScale(), k = 5 / CELL; return snapWalk(((mcx - (S - mapImg.width * z) / 2) / z) / k, ((mcy - (S - mapImg.height * z) / 2) / z) / k); }
+  function mapPoint(x = mcx, y = mcy) { const { S, z } = mapScale(), k = 5 / CELL; return snapWalk(((x - (S - mapImg.width * z) / 2) / z) / k, ((y - (S - mapImg.height * z) / 2) / z) / k); }
+  const mapPx = p => { const { S, z } = mapScale(), k = 5 / CELL; return [(S - mapImg.width * z) / 2 + p.x * k * z, (S - mapImg.height * z) / 2 + p.z * k * z]; };
   function coverCell(b) { let best = null, bd = 1e9; const bx = cellOf(b.pos.x), bz = cellOf(b.pos.z);
     for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { if (!walkable(bx + i, bz + j, false) || !(solidAt(bx + i + 1, bz + j) || solidAt(bx + i - 1, bz + j) || solidAt(bx + i, bz + j + 1) || solidAt(bx + i, bz + j - 1))) continue; const d = i * i + j * j; if (d < bd) { bd = d; best = { x: cx(bx + i), z: cx(bz + j) }; } }
     return best; }
   function orderSquad(k, pt) {
     if (clientN || state !== 'play') return; const s = squad(), n = s.length; if (!n || (k === 'go' || k === 'patrol') && !pt) return;
-    if (skirmish) for (const a of actors) if (!a.alive && a.team === 0 && !a.isPlayer && !a.remote && !a.static && (a.ai.role === 'follow' || a.ai.role === 'hunt')) s.push(a); // skirmish dead respawn: they get the order too (it survives respawn)
+    addDead(s);
     for (const b of s) { const ai = b.ai; ai.goalCell = -1;
       if (k === 'follow') { ai.order = null; if (skirmish) ai.role = 'follow'; }
       else if (k === 'go') ai.order = { k, l: 'G', x: pt.x, z: pt.z };
@@ -621,6 +622,17 @@ async function run(root, opts, resolve) {
       else { const c = !b.alive ? P.pos : k === 'cover' && coverCell(b) || b.pos; /* the dead hold where the player stood */ ai.order = { k: 'hold', l: k === 'cover' ? 'C' : 'H', x: c.x, z: c.z }; } }
     radioQ.push(['SQUAD', SQ_SAY[k], time]); log('squad order', k, n, '+dead', s.length - n);
   }
+  function addDead(s) { if (skirmish) for (const a of actors) if (!a.alive && a.team === 0 && !a.isPlayer && !a.remote && !a.static && (a.ai.role === 'follow' || a.ai.role === 'hunt')) s.push(a); return s; } // skirmish dead respawn: they get the order too (it survives respawn)
+  // split orders: each point in turn takes the nearest ally still free, so the squad divides evenly and nobody crosses the map
+  function orderSplit(pts) { pts = pts.filter(Boolean); if (clientN || state !== 'play' || !pts.length) return; if (pts.length === 1) return orderSquad('go', pts[0]);
+    const left = addDead(squad()), n = left.length, per = pts.map(() => 0); if (!n) return;
+    for (let j = 0; left.length; j = (j + 1) % pts.length) { const p = pts[j]; let bi = 0, bd = 1e9; left.forEach((b, i) => { const d = (b.pos.x - p.x) ** 2 + (b.pos.z - p.z) ** 2; if (d < bd) { bd = d; bi = i; } });
+      const b = left.splice(bi, 1)[0]; b.ai.goalCell = -1; b.ai.order = { k: 'go', l: 'G', x: p.x, z: p.z }; per[j]++; }
+    radioQ.push(['SQUAD', `SPLITTING UP · ${pts.length} POINTS`, time]); log('squad split', n, 'per point', per.join(',')); }
+  function orderLine(a, b) { if (!a || !b) return; const n = addDead(squad()).length, pts = []; // one spot per ally, evenly along the line a->b
+    for (let i = 0; i < n; i++) { const t = n < 2 ? .5 : i / (n - 1); pts.push(snapWalk(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)); } orderSplit(pts); }
+  const multi = []; let drag = null; // shift-marked points (world) waiting for Shift release; T-map drag start (map cursor px)
+  function markPoint(p) { if (!p || clientN) return; multi.push(p); toast(`POINT ${multi.length} MARKED · RELEASE SHIFT TO SEND`); }
   function orderGoal(b) { const o = b.ai.order, d = Math.hypot(o.x - b.pos.x, o.z - b.pos.z);
     if (o.k === 'patrol' && d < 1.5) { [o.x, o.ax] = [o.ax, o.x]; [o.z, o.az] = [o.az, o.z]; }
     else if (o.k === 'go' && d < 1.5) { o.k = 'hold'; o.l = 'H'; }
@@ -1091,7 +1103,9 @@ async function run(root, opts, resolve) {
       if (here) { g.textAlign = 'left'; g.font = '500 9px Inter, Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(242,242,242,.75)'; g.fillText(here.name.toUpperCase(), 6 - S / 2, S / 2 - 8); }
     }
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.fill();
-    if (bigMap && !clientN) { g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = '#ff5a1f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(mcx - 10, mcy); g.lineTo(mcx + 10, mcy); g.moveTo(mcx, mcy - 10); g.lineTo(mcx, mcy + 10); g.stroke(); g.fillStyle = '#ff5a1f'; g.font = '500 11px ui-monospace, Menlo, monospace'; g.textAlign = 'left'; g.fillText('CLICK / N: GO TO · M: PATROL', 10, S - 10); }
+    if (bigMap && !clientN) { g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = '#ff5a1f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(mcx - 10, mcy); g.lineTo(mcx + 10, mcy); g.moveTo(mcx, mcy - 10); g.lineTo(mcx, mcy + 10); g.stroke(); g.fillStyle = '#ff5a1f'; g.font = '500 11px ui-monospace, Menlo, monospace'; g.textAlign = 'left'; g.fillText('CLICK / N: GO · DRAG: SPREAD ON A LINE · SHIFT+CLICK: SPLIT · M: PATROL', 10, S - 10);
+      g.lineWidth = 1.5; multi.forEach((p, i) => { const [x, y] = mapPx(p); g.strokeRect(x - 7, y - 7, 14, 14); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, x, y + 1); }); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      if (drag) { g.setLineDash([6, 4]); g.beginPath(); g.moveTo(drag.x, drag.y); g.lineTo(mcx, mcy); g.stroke(); g.setLineDash([]); } }
   }
   let drawN = 0;
   function render(dt) {
@@ -1211,25 +1225,27 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
     else if(e.code==='KeyV'&&issued.includes('hookaxe')&&P.fireCd<=0)shoot(P,{key:'hookaxe',def:WEAPONS.hookaxe});
     else if (e.code === 'KeyT') toggleMap();
     else if (e.code === 'KeyZ') orderSquad('follow'); else if (e.code === 'KeyX') orderSquad('hold'); else if (e.code === 'KeyB') orderSquad('cover');
-    else if (e.code === 'KeyN') orderSquad('go', bigMap ? mapPoint() : lookPoint()); else if (e.code === 'KeyM') orderSquad('patrol', bigMap ? mapPoint() : lookPoint());
+    else if (e.code === 'KeyN') { const pt = bigMap ? mapPoint() : lookPoint(); if (e.shiftKey) markPoint(pt); else orderSquad('go', pt); } else if (e.code === 'KeyM') orderSquad('patrol', bigMap ? mapPoint() : lookPoint());
     else if (e.code === 'KeyF') { if (clientN) { if (P.kit) clientN.cnt.fc++; } else placeShield(P); }
     else if (e.code === 'KeyR') { reload(P); if (clientN) clientN.cnt.rc++; } else if (e.code === 'KeyE') { interact(); if (clientN) clientN.cnt.uc++; }
   });
-  on(window, 'keyup', e => { keys[e.code] = false; if(e.code==='KeyG'&&grenadeHeld)throwGrenade(); if (e.code === 'Tab') el.sb.style.display = 'none'; });
+  on(window, 'keyup', e => { keys[e.code] = false; if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && multi.length) { orderSplit(multi.slice()); multi.length = 0; } if(e.code==='KeyG'&&grenadeHeld)throwGrenade(); if (e.code === 'Tab') el.sb.style.display = 'none'; });
   on(window, 'blur', () => { for (const k in keys) keys[k] = false; mouse0 = false; aiming = false; });
   on(document, 'mousemove', e => { if (bigMap && state === 'play' && !paused) { const { S } = mapScale(), r = mapCtx.canvas.getBoundingClientRect(); mcx = clamp(mcx + e.movementX * S / r.width, 0, S); mcy = clamp(mcy + e.movementY * S / r.height, 0, S); return; }
     if (!locked() || state !== 'play' || paused || reading || !P.alive) return;
     const s = .0022 * (opts.sensitivity || 1) * camera.fov / 75; P.yaw -= e.movementX * s; P.pitch = clamp(P.pitch - e.movementY * s, -1.5, 1.5);
     swayX = clamp(swayX - e.movementX * .00012, -.03, .03); swayY = clamp(swayY + e.movementY * .00012, -.03, .03); });
   on(wrap, 'mousedown', e => { if (state !== 'play' || paused) return; if (reading) return closePad(); if (!locked() && !auto) return lock();
-    if (bigMap && e.button === 0) return orderSquad('go', mapPoint());
+    if (bigMap && e.button === 0) { drag = { x: mcx, y: mcy }; return; }
     if (e.button === 0) { mouse0 = true; pressed = true; if (clientN) clientN.cnt.pc++; } else if (e.button === 2) aiming = true; });
-  on(window, 'mouseup', e => { if (e.button === 0) mouse0 = false; else if (e.button === 2) aiming = false; });
+  on(window, 'mouseup', e => { if (e.button === 0 && drag) { const d0 = drag; drag = null; if (bigMap && state === 'play' && !paused) {
+      if (Math.hypot(mcx - d0.x, mcy - d0.y) > 12) orderLine(mapPoint(d0.x, d0.y), mapPoint()); else if (e.shiftKey) markPoint(mapPoint()); else orderSquad('go', mapPoint()); } }
+    if (e.button === 0) mouse0 = false; else if (e.button === 2) aiming = false; });
   on(wrap, 'contextmenu', e => e.preventDefault());
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
+  const dbg = { sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, orderSplit, orderLine, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.shield) { P.kit = 1; if (opts.shield !== 'carry') placeShield(P); if (opts.shield === 'front' && shields[0]) { const s = shields[0]; P.pos.set(s.x + s.fx * 3.5, 0, s.z + s.fz * 3.5); P.yaw += Math.PI; } } // debug: ?shield=place deploys one ahead of the player, =front then views it from the other side
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
