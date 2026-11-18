@@ -3,7 +3,7 @@
 import { LAYOUTS, CAMPAIGN_LAYOUT_DEFS, buildCampaignLayout, buildCampaignArena } from './fps-layouts.js';
 
 export const CELL = 2, WALL_H = 4, CRATE_H = 1.3;
-export const VOID = 0, FLOOR = 1, WALL = 2, WINDOW = 3, CRATE = 4, DOOR = 5, CONSOLE = 6;
+export const VOID = 0, FLOOR = 1, WALL = 2, WINDOW = 3, CRATE = 4, DOOR = 5, CONSOLE = 6, LM = 7; // LM = solid floor landmark (blocks like a wall; the world draws floor + ceiling, fps-props draws the piece)
 
 export class Level {
   constructor(w, h, theme) {
@@ -72,7 +72,7 @@ export class Level {
     if (!this.spawns[0].length || !this.spawns[1].length) bad('missing spawns');
     return this;
   }
-  ascii() { const ch = ' .#W%+C'; let s = ''; for (let y = 0; y < this.h; y++) { for (let x = 0; x < this.w; x++) s += ch[this.t[x + y * this.w]]; s += '\n'; } return s; }
+  ascii() { const ch = ' .#W%+CL'; let s = ''; for (let y = 0; y < this.h; y++) { for (let x = 0; x < this.w; x++) s += ch[this.t[x + y * this.w]]; s += '\n'; } return s; }
 }
 
 // ---------------------------------------------------------------- layouts (cells; 1 cell = 2 m)
@@ -180,7 +180,7 @@ export function selfCheck() {
       for (let c = 0; c < dist.length; c++) if (L.walk(c % L.w, (c / L.w) | 0)) { if (dist[c] < 0) fail(n, 'cell cut off from air'); airMax = Math.max(airMax, dist[c]); }
       if (airMax > 30) fail(n, 'air station too far: ' + airMax);
     }
-    built.push(L); console.log(`ok ${n} (${L.w}x${L.h}) ents=${L.ents.length} consoles=${L.consoles.length} pickups=${L.pickups.length} air=${air.length}${air.length ? ' maxWalk=' + airMax : ''}`);
+    const lm = L.landmarks.filter(m => m.w); built.push(L); console.log(`ok ${n} (${L.w}x${L.h}) solid landmarks=${lm.length}/${L.landmarks.length} (3x3: ${lm.filter(m => m.w === 3).length}) ents=${L.ents.length} consoles=${L.consoles.length} pickups=${L.pickups.length} air=${air.length}${air.length ? ' maxWalk=' + airMax : ''}`);
   }
   for (const d of MAP_DEFS) {
     const L = buildLevel(d, true), hs = hash(L); if (hashes.has(hs)) fail('map ' + d.id, 'identical layout to ' + hashes.get(hs)); hashes.set(hs, d.id);
