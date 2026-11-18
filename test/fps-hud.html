@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>fps hud</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000}#game{position:fixed;inset:0}</style><div id="game"></div>
+<script type="module">
+// HUD harness: ?level=N | ?map=<id>, &mag=<n> (set the held weapon's magazine), &pose=x,y,yaw,pitch, &end=win|lose&at=<ms> (finish after autoplay fights for a while, for the end-card screenshot), &ts=<timescale>
+const q = new URLSearchParams(location.search), root = document.getElementById('game');
+window.addEventListener('error', e => console.log('PAGEERROR', e.message));
+const { start } = await import('../src/fps.js');
+const o = q.has('map') ? { mode: 'skirmish', map: q.get('map'), allies: 3, enemies: 4, difficulty: 1, scoreLimit: 999 } : { mode: 'campaign', level: +(q.get('level') || 0) };
+const pose = q.get('pose');
+start(root, { ...o, autoplay: true, god: true, timeScale: +(q.get('ts') || 1), quality: 'low', noAuto: true, keepEnd: q.has('end'), idle: q.has('idle'), pose: pose ? pose.split(',').map(Number) : null,
+  onReady: d => { if (q.has('mag')) setTimeout(() => { d.P.weapons[d.P.cur].mag = +q.get('mag'); }, 1500);
+    if (q.has('end')) setTimeout(() => { d.finish(q.get('end') === 'win', 'Test end'); }, +(q.get('at') || 6000)); } }).then(r => console.log('RESULT', JSON.stringify(r), 'rootChildren', root.childNodes.length));
+</script>

@@ -66,8 +66,9 @@ const CSS = `
 .sfc .vit{position:absolute;left:20px;bottom:20px;width:260px;padding:10px 14px}
 .sfc .vit .r{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}.sfc .vit .r:first-child{margin-top:0}.sfc .vit .r b{font-weight:400;font-size:15px}
 .sfc .bar{height:2px;background:rgba(255,255,255,.16);margin-top:4px}.sfc .bar i{display:block;height:100%;background:#f2f2f2;transition:width .12s}.sfc .hp.lo i{background:#ff3b30}.sfc .sh i{background:#8a8a8a}
-.sfc .ammo{position:absolute;right:20px;bottom:20px;text-align:right;padding:10px 14px;min-width:200px}.sfc .ammo .n{font-size:34px;line-height:1.05}.sfc .ammo .n small{font-size:15px;color:#8a8a8a}
-.sfc .ammo .bar{margin:6px 0}.sfc .slots{display:flex;gap:4px;justify-content:flex-end;margin-top:8px}
+.sfc .ammo{position:absolute;right:20px;bottom:20px;text-align:right;padding:12px 16px;width:270px}.sfc .slots{flex-wrap:wrap}.sfc .ammo .n{font-size:56px;line-height:1.05;margin:2px 0 8px}.sfc .ammo .n small{font-size:18px;color:#8a8a8a}
+.sfc .ammo .mag{display:flex;gap:2px;height:8px}.sfc .ammo .mag i{flex:1;background:rgba(255,255,255,.16)}.sfc .ammo .mag i.on{background:#f2f2f2}.sfc .ammo .bar{margin:6px 0 0}.sfc .ammo .bar i{background:#8a8a8a}
+.sfc .ammo.lo .n{color:#ff5a1f}.sfc .ammo.lo .mag i.on,.sfc .ammo.lo .bar i{background:#ff5a1f}.sfc .ammo.mt .n{color:#ff3b30}.sfc .ammo.mt .mag i,.sfc .ammo.mt .bar i{background:#ff3b30;opacity:.45}.sfc .slots{display:flex;gap:4px;justify-content:flex-end;margin-top:10px}.sfc .gear{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8a8a8a;margin-top:8px}.sfc .gear:empty{display:none}
 .sfc .slots i{font-style:normal;font-size:11px;padding:1px 7px;border:1px solid rgba(255,255,255,.16);color:#8a8a8a}.sfc .slots i.on{border-color:#ff5a1f;color:#f2f2f2}.sfc .slots i.mt{color:#ff3b30}
 .sfc .prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:12px;letter-spacing:.18em;text-transform:uppercase;background:rgba(8,8,8,.6);padding:7px 16px;border:1px solid rgba(255,255,255,.16);display:none}.sfc .prompt b{color:#ff5a1f;font-weight:500}
 .sfc .timer{position:absolute;left:50%;top:96px;transform:translateX(-50%);font-size:28px;color:#ff5a1f;display:none}
@@ -81,6 +82,7 @@ const CSS = `
 .sfc .ov h2{margin:0 0 18px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8a8a8a;font-weight:500}.sfc .ov p{font-size:15px;line-height:1.55;margin:10px 0}
 .sfc .ov .k{font-size:11px;color:#8a8a8a;letter-spacing:.14em;text-transform:uppercase;border-top:1px solid rgba(255,255,255,.16);padding-top:14px;margin-top:18px;font-family:ui-monospace,Menlo,Consolas,monospace}
 .sfc .ov .go{margin-top:18px;font-size:11px;letter-spacing:.3em;color:#ff5a1f;animation:sfcbl 1s infinite alternate}@keyframes sfcbl{to{opacity:.35}}
+.sfc .ov table.stat{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}.sfc .ov .stat th,.sfc .ov .stat td{padding:4px 10px;text-align:right;border-bottom:1px solid rgba(255,255,255,.08);font-weight:400;font-family:ui-monospace,Menlo,Consolas,monospace}.sfc .ov .stat th{font-family:inherit;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#8a8a8a;text-align:left;font-weight:500}.sfc .ov .stat tr:first-child th:not(:first-child){text-align:right}.sfc .ov .stat .me td,.sfc .ov .stat .me th{color:#ff5a1f}.sfc .ov .stat th.c1{color:#ff3b30}
 .sfc .ov .acc{color:#ff5a1f;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
 .sfc .ov button{display:block;width:100%;font:inherit;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#f2f2f2;background:transparent;border:1px solid rgba(255,255,255,.16);padding:13px 18px;margin:8px 0 0;cursor:pointer;text-align:left}.sfc .ov button:hover{border-color:#ff5a1f;color:#ff5a1f}
 .sfc .ov.bad h1{color:#ff3b30}
@@ -118,11 +120,11 @@ async function run(root, opts, resolve) {
 <div class="obj pan"><h4>OBJECTIVE</h4><p></p></div><div class="radio"></div><div class="score"></div><div class="boss"><span></span><div><i></i></div></div><div class="timer num"></div>
 <div class="map"><canvas width="180" height="180"></canvas></div><div class="feed"></div>
 <div class="vit pan"><div class="r"><span class="lbl">Shield</span><b class="num shn"></b></div><div class="bar sh"><i></i></div><div class="r"><span class="lbl">Health</span><b class="num hpn"></b></div><div class="bar hp"><i></i></div></div>
-<div class="ammo pan"><div class="lbl w"></div><div class="n num"></div><div class="bar am"><i></i></div><div class="slots num"></div><div class="gear num"></div></div><div class="prompt"></div><div class="pk num"></div><div class="coop pan"></div><div class="sb pan"></div><div class="padv pan"></div></div><div class="ov"></div></div>`;
+<div class="ammo pan"><div class="lbl w"></div><div class="n num"></div><div class="mag"></div><div class="bar am"><i></i></div><div class="slots num"></div><div class="gear num"></div></div><div class="prompt"></div><div class="pk num"></div><div class="coop pan"></div><div class="sb pan"></div><div class="padv pan"></div></div><div class="ov"></div></div>`;
   const $ = s => root.querySelector(s), wrap = $('.sfc'), canvas = $('canvas.v'), ov = $('.ov');
   const el = { x: $('.x'), hm: $('.hm'), chg: $('.chg'), chgI: $('.chg i'), vig: $('.vig'), obj: $('.obj p'), radio: $('.radio'), score: $('.score'), boss: $('.boss'), bossI: $('.boss i'), bossN: $('.boss span'), timer: $('.timer'),
-    feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), pk: $('.pk'), coop: $('.coop'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
-  const mapCtx = $('.map canvas').getContext('2d'); let bigMap = false;
+    feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), mag: $('.ammo .mag'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), pk: $('.pk'), coop: $('.coop'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
+  const wrapAmmo = $('.ammo'), mapCtx = $('.map canvas').getContext('2d'); let bigMap = false;
   const toggleMap = () => { bigMap = !bigMap; $('.map').classList.toggle('big', bigMap); mapCtx.canvas.width = mapCtx.canvas.height = bigMap ? 720 : 180; mapT = 0; };
 
   // ------------------------------------------------------------ renderer / scenes / quality
@@ -279,7 +281,7 @@ async function run(root, opts, resolve) {
   const gInit = () => Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0])), grenades = gInit();
   let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, nearAir = null, alarm = false;
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
-  let swingT = 0, mouse0 = false, pressed = false, aiming = false, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, lastLog = 0, failT = 0, failWhy = '', ventT = 0;
+  let swingT = 0, mouse0 = false, pressed = false, aiming = false, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, tst = [{ k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }, { k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }], lastLog = 0, failT = 0, failWhy = '', ventT = 0;
   let nearLimpet = null, stageI = -1, stage = null, st = {}, reachAt = null, objText = '', nearCon = null, nearPad = null;
   const radioQ = [], comms = []; let radioT = 0; const radioEls = [], feedEls = [];
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), vO = new THREE.Vector3(), vD = new THREE.Vector3(), vM = new THREE.Vector3(), vE = new THREE.Vector3();
@@ -302,7 +304,7 @@ async function run(root, opts, resolve) {
       slab: K.slab || 0, slabT: 0, stunT: 0, mineT: 2, chirpT: -1, chargeRun: 0, runCd: 0, runDir: new THREE.Vector3(), hp: K.hp, maxHp: K.hp, shield: K.shield || 0, maxShield: K.shield || 0, shieldT: 0, alive: true, deadT: 0, r: K.r || .4, hitR: (K.r || .4) + .08,
       headY: 1.71 * sc, headR: .24 * sc, bodyLo: 0, bodyHi: 1.55 * sc, eye: 1.6 * sc, aimY: 1.15 * sc, sc, fly: !!K.fly, static: !!K.static,
       weapons: K.w.map(k => ({ key: k, def: WEAPONS[k], mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve || 0 })), cur: 0, fireCd: 0, reloadT: 0, switchT: 0, charge: 0, heat: 0,
-      kills: 0, deaths: 0, flinch: 0, walk: 0, flashT: 0, isPlayer: false, respawnT: 0, rage: 0, crouch: false, onGround: true, aim: false, shotN: 0, model: null,
+      kills: 0, deaths: 0, flinch: 0, walk: 0, flashT: 0, isPlayer: false, respawnT: 0, rage: 0, crouch: false, onGround: true, aim: false, shotN: 0, st: { hs: 0, dd: 0, dt: 0, sf: 0, ht: 0 }, model: null,
       ai: { role, target: null, react: 0, path: null, pi: 0, goalCell: -1, repath: 0, strafe: 1, strafeT: 0, burstT: 0, firing: true, coverT: 0, coverCd: 0, cover: null, alert: role !== 'guard', thinkT: Math.random() * .25, stuckT: 0, sx: x, sz: z, settle: 0, hint: null } };
     if (a.fly) { a.pos.y = kind === 'mite' ? .65 : 2.1; a.headR = 0; a.bodyLo = -.42; a.bodyHi = .42; a.eye = 0; a.aimY = 0; a.hitR = kind === 'mite' ? .28 : .5; }
     if (K.static) { a.headR = 0; a.bodyHi = 2.3; a.aimY = 1.2; a.hitR = .75; a.eye = 1.2; }
@@ -374,6 +376,7 @@ async function run(root, opts, resolve) {
     if ((a === P || a.remote) && stage && stage.alarm && !def.melee && actors.some(b => b.team === 1 && b.alive && dist(a,b) < 30)) triggerAlarm('weapon fire');
     if (a.kind === 'sniper') { a.ai.sniperShots = (a.ai.sniperShots || 0) + 1; if (a.ai.sniperShots >= 2) { a.ai.sniperShots = 0; a.ai.relocate = time + 4; a.ai.repath = 0; } }
     if (a === P && def.melee) { swingT = .55; log('hookaxe swing'); }
+    if (!def.melee) { a.st.sf++; tst[a.team].sf++; }
     a.shotN++; log('fire', a.kind, w.key); a.fireCd = 60 / def.rpm * (a.isPlayer || a.remote || def.auto ? 1 : 1.5) / (1 + .35 * a.rage);
     vO.set(a.pos.x, a.pos.y + a.eye, a.pos.z); let spread = def.spread + a.heat;
     if (human(a)) {
@@ -482,7 +485,8 @@ async function run(root, opts, resolve) {
     const rear=t.kind==='walker'&&src&& !slabFacing(t,src);
     if(weapon.melee&&src&& !slabFacing(t,src)) amt*=weapon.backstab||1;
     if(t.kind==='guard'&&amt>0){sfx('guardhit',t.pos,.6);}
-    const parts=damageParts(amt,t,weapon,rear); t.shield-=parts.shield; const rem=parts.hp;
+    const parts=damageParts(amt,t,weapon,rear), sh0=t.shield, hp0=t.hp; t.shield-=parts.shield; const rem=parts.hp;
+    if (src && src.team !== t.team && !t.static && t.kind !== 'guard' && t.kind !== 'core') { const dealt = Math.max(0, Math.min(sh0, parts.shield) + Math.min(hp0, rem)); src.st.dd += dealt; t.st.dt += dealt; tst[src.team].dd += dealt; tst[t.team].dt += dealt; src.st.ht++; tst[src.team].ht++; if (head && !isRobot(t)) { src.st.hs++; tst[src.team].hs++; } }
     t.shieldT = 4; t.hp -= rem; if(t.kind==='guard'&&t.model?.setDamage){t.model.setDamage(clamp(1-t.hp/t.maxHp,0,1));log('guard damage',(1-t.hp/t.maxHp).toFixed(2));} t.flinch = isRobot(t) ? 0 : 1; t.hitT = time; if(stunFor(weapon,t)>t.stunT)t.stunT=stunFor(weapon,t); t.ai.alert = true; if (src && src.team !== t.team) t.ai.hint = src;
     if (t.isPlayer && amt > 0) { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx(t.shield > 0 ? 'shield' : 'hurt', null, .8);
       if (src && src !== t) { const dx = src.pos.x - t.pos.x, dz = src.pos.z - t.pos.z, ang = Math.atan2(dx * Math.cos(t.yaw) - dz * Math.sin(t.yaw), -dx * Math.sin(t.yaw) - dz * Math.cos(t.yaw));
@@ -493,8 +497,8 @@ async function run(root, opts, resolve) {
   }
   function hitMark(k, hd) { el.hm.className = 'hm'; void el.hm.offsetWidth; el.hm.className = 'hm on' + (k ? ' kl' : hd === 2 ? ' ar' : hd ? ' hd' : ''); sfx(k ? 'kill' : hd === 2 ? 'armor' : hd ? 'head' : 'hit', null, .7); } // hd: 0 body, 1 head, 2 armour (robots have no weak head)
   function kill(t, src, head) {
-    t.alive = false; t.deadT = 0; t.deaths++; t.vel.set(0, 0, 0); t.ai.target = null; t.charge = 0;
-    if (src && src.team !== t.team) { src.kills++; if (skirmish) score[src.team]++; }
+    t.alive = false; t.deadT = 0; t.deaths++; tst[t.team].d++; t.vel.set(0, 0, 0); t.ai.target = null; t.charge = 0;
+    if (src && src.team !== t.team) { src.kills++; tst[src.team].k++; if (skirmish) score[src.team]++; }
     if (t.kind !== 'core') { feedKill(src ? src.team : 1, src ? src.name : '—', head, t.team, t.name); hostN?.ev('k', src ? src.team : 1, src ? src.name : '—', head ? 1 : 0, t.team, t.name); }
     if (t.model && t.model.tag) t.model.tag.visible = false;
     if (t.fly || t.kind === 'core') { fx.explode(v1.set(t.pos.x, t.pos.y + t.aimY, t.pos.z), t.fly ? 1 : 2.4, 0xff8a40); sfx('explode', t.pos, t.fly ? .6 : 1.2); if (t.kind === 'core') t.model.group.visible = false; }
@@ -883,11 +887,15 @@ async function run(root, opts, resolve) {
   function hud() {
     const w = P.weapons[P.cur];
     el.sh.style.width = P.shield / P.maxShield * 100 + '%'; el.hp.style.width = Math.max(0, P.hp) / P.maxHp * 100 + '%'; el.hpB.classList.toggle('lo', P.hp < 35);
-    el.shn.textContent = P.shield | 0; el.hpn.textContent = Math.max(0, P.hp) | 0; el.am.style.width = (w.def.melee ? 100 : w.mag / w.def.mag * 100) + '%';
+    el.shn.textContent = P.shield | 0; el.hpn.textContent = Math.max(0, P.hp) | 0; const mx = w.def.mag || 1, nS = w.def.melee ? 1 : Math.min(mx, 30), reloading = P.reloadT > 0 && !w.def.melee;
+    if (el.mag.dataset.k !== w.key) { el.mag.dataset.k = w.key; el.mag.innerHTML = '<i></i>'.repeat(nS); }
+    const fillN = w.def.melee ? nS : Math.ceil((reloading ? 1 - P.reloadT / w.def.reload : w.mag / mx) * nS - 1e-6); [...el.mag.children].forEach((e, i) => e.classList.toggle('on', i < fillN));
+    const dry = !w.def.melee && w.mag + w.reserve === 0 && w.key !== 'sidearm'; wrapAmmo.classList.toggle('mt', dry || (!w.def.melee && !reloading && w.mag === 0)); wrapAmmo.classList.toggle('lo', !w.def.melee && w.mag > 0 && w.mag <= Math.max(1, mx * .25));
+    el.am.style.width = (w.def.melee || w.key === 'sidearm' ? 100 : Math.min(100, w.reserve / ((w.def.reserve || w.def.mag) * 1.5) * 100)) + '%';
     el.ammoN.innerHTML = w.def.melee ? '<small>MELEE</small>' : P.reloadT > 0 ? '<small>RELOAD</small>' : `${w.mag}<small> / ${w.key === 'sidearm' ? '∞' : w.reserve}</small>`; el.ammoW.textContent = w.def.name;
     el.slots.innerHTML = P.weapons.map((x, i) => `<i class="${i === P.cur ? 'on' : ''}${x.mag + x.reserve === 0 ? ' mt' : ''}">${'1234567890-='[ARSENAL.indexOf(x.key)]}</i>`).join('');
     el.obj.innerHTML = objText;
-    el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air?'O₂ '+Math.max(0,Math.ceil(oxygen))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+ (issued.some(k=>GRENADES.includes(k))?'G '+WEAPONS[GRENADES[grenadeI]].name+' ×'+grenades[GRENADES[grenadeI]]+' · H cycle':'');
+    el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air?'O₂ '+Math.max(0,Math.ceil(oxygen))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+ (issued.some(k=>GRENADES.includes(k))?WEAPONS[GRENADES[grenadeI]].name+' ×'+grenades[GRENADES[grenadeI]]+' · G throw · H cycle':'');
     if (skirmish) el.score.innerHTML = `<span class="a">${score[0]} <small>UEN</small></span><span class="b"><small>DOMINION</small> ${score[1]}</span>`;
     while (radioEls.length && radioEls[0].t < time) radioEls.shift().d.remove(); while (feedEls.length && feedEls[0].t < time) feedEls.shift().d.remove();
     if (el.sb.style.display === 'block') fillSB();
@@ -898,18 +906,42 @@ async function run(root, opts, resolve) {
     const tm = t => actors.filter(a => a.team === t && !a.static).sort((a, b) => b.kills - a.kills).map(row).join('');
     el.sb.innerHTML = `<table><tr><th>${skirmish ? `UEN — ${score[0]}` : 'UEN'}</th><th>KILLS</th><th>DEATHS</th><th></th></tr>${tm(0)}<tr><th>${skirmish ? `DOMINION — ${score[1]}` : 'DOMINION'}</th><th></th><th></th><th></th></tr>${tm(1)}</table>`;
   }
+  // Every current destination in world metres (item 9). Clients have no stage machine, so they show none.
+  function objTargets() {
+    const out = [], add = (x, z) => out.push({ x, z }); if (!stage) return out;
+    if (stage.t === 'use') { for (const c of world.consoles) if (!c.used && c.tag === stage.tag) add(c.wx, c.wz); }
+    else if (reachAt) add(reachAt.x, reachAt.z);
+    else if (stage.t === 'hold' && stage.area) add(cx(stage.area[0]), cx(stage.area[1]));
+    if (stage.t === 'destroy' || stage.t === 'defend') for (const a of actors) if (a.alive && (a.kind === 'core' || a.kind === 'guard') && (a.stage === undefined || a.stage === stageI)) add(a.pos.x, a.pos.z);
+    if (stage.t === 'boss' && st.boss?.alive) add(st.boss.pos.x, st.boss.pos.z);
+    if (st.vip?.alive) add(st.vip.pos.x, st.vip.pos.z);
+    return out;
+  }
   function drawMap() {
-    const g = mapCtx, k = 5 / CELL, S = g.canvas.width, z = bigMap ? Math.min(S / mapImg.width, S / mapImg.height) : 1;
+    const g = mapCtx, k = 5 / CELL, S = g.canvas.width, z = bigMap ? Math.min(S / mapImg.width, S / mapImg.height) : 1, tg = objTargets();
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.fillStyle = 'rgba(8,8,8,.6)'; g.fillRect(0, 0, S, S);
     if (bigMap) g.setTransform(z, 0, 0, z, (S - mapImg.width * z) / 2, (S - mapImg.height * z) / 2);
     else { g.translate(S / 2, S / 2); g.rotate(P.yaw); g.translate(-P.pos.x * k, -P.pos.z * k); }
     g.drawImage(mapImg, 0, 0);
     const dot = (x, z2, c, r = 3) => { g.fillStyle = c; g.beginPath(); g.arc(x * k, z2 * k, r * (bigMap ? 1.3 / z : 1), 0, 7); g.fill(); };
-    if (stage && stage.t === 'use') for (const c of world.consoles) if (!c.used && c.tag === stage.tag) dot(c.wx, c.wz, '#ff5a1f', 4.5);
-    if (reachAt) dot(reachAt.x, reachAt.z, '#ff5a1f', 5);
+    if (bigMap) { // room names, north-up, in the story's words
+      g.font = `500 ${12 / z}px Inter, Helvetica, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3 / z; g.lineJoin = 'round';
+      for (const l of L.labels) { const t = l.name.toUpperCase(), x = (l.x + .5) * 5, y = (l.y + .5) * 5; g.strokeStyle = 'rgba(8,8,8,.85)'; g.strokeText(t, x, y); g.fillStyle = 'rgba(242,242,242,.7)'; g.fillText(t, x, y); }
+    }
     for (const p of world.pads) if (!p.read) dot(p.wx, p.wz, '#8a8a8a', 2);
     for (const a of actors) { if (!a.alive || a === P) continue; if (a.team === 0) dot(a.pos.x, a.pos.z, '#ffffff'); else if (a.kind === 'core') dot(a.pos.x, a.pos.z, '#ff5a1f', 4.5); else if (dist(a, P) < 26) dot(a.pos.x, a.pos.z, '#ff3b30'); }
-    if (bigMap) { g.translate(P.pos.x * k, P.pos.z * k); g.rotate(-P.yaw); g.scale(1.6 / z, 1.6 / z); } else g.setTransform(1, 0, 0, 1, S / 2, S / 2);
+    const ring = (x, y, r) => { g.strokeStyle = '#ff5a1f'; g.fillStyle = '#ff5a1f'; g.lineWidth = 1.5 * (bigMap ? 1.3 / z : 1); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * .35, 0, 7); g.fill(); };
+    if (bigMap) { for (const t of tg) ring(t.x * k, t.z * k, 7 * 1.3 / z); g.translate(P.pos.x * k, P.pos.z * k); g.rotate(-P.yaw); g.scale(1.6 / z, 1.6 / z); }
+    else { // minimap: markers in screen space; off-map targets become an edge arrow with the distance
+      g.setTransform(1, 0, 0, 1, S / 2, S / 2); const c = Math.cos(P.yaw), s = Math.sin(P.yaw), lim = S / 2 - 14;
+      g.font = '500 10px ui-monospace, Menlo, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (const t of tg) { const dx = (t.x - P.pos.x) * k, dz = (t.z - P.pos.z) * k, sx = c * dx - s * dz, sy = s * dx + c * dz, m = Math.max(Math.abs(sx), Math.abs(sy));
+        if (m <= lim) { ring(sx, sy, 6); continue; }
+        const f = lim / m, ax = sx * f, ay = sy * f, ang = Math.atan2(sy, sx); g.save(); g.translate(ax, ay); g.rotate(ang); g.fillStyle = '#ff5a1f'; g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, -5); g.lineTo(-5, 5); g.fill(); g.restore();
+        g.fillStyle = '#ff5a1f'; g.fillText(Math.round(Math.hypot(t.x - P.pos.x, t.z - P.pos.z)) + 'm', ax - Math.cos(ang) * 26, ay - Math.sin(ang) * 18); }
+      const here = L.labels.filter(l => Math.abs(P.pos.x / CELL - .5 - l.x) <= l.w / 2 && Math.abs(P.pos.z / CELL - .5 - l.y) <= l.h / 2).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+      if (here) { g.textAlign = 'left'; g.font = '500 9px Inter, Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(242,242,242,.75)'; g.fillText(here.name.toUpperCase(), 6 - S / 2, S / 2 - 8); }
+    }
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.fill();
   }
   let drawN = 0;
@@ -967,14 +999,25 @@ async function run(root, opts, resolve) {
     }
     else ov.style.display = 'none';
   }
-  function finish(won, why) {
+  // End-card stats (item 11). Rows = every human (host + friends): [id, name, team, kills, deaths, headshots, dmg dealt, dmg taken, shots, hits]; t = per-team totals [kills, hs, dealt, taken, shots, hits, deaths].
+  const statData = () => ({ rows: actors.filter(a => a === P || a.remote).map(a => [a.id, a.name, a.team, a.kills, a.deaths, a.st.hs, Math.round(a.st.dd), Math.round(a.st.dt), a.st.sf, a.st.ht]),
+    t: tst.map(o => [o.k, o.hs, Math.round(o.dd), Math.round(o.dt), o.sf, o.ht, o.d]), tm: Math.round(time) });
+  function statsHtml(sd, me) {
+    const r = sd.rows.find(x => x[0] === me) || sd.rows[0]; if (!r) return '';
+    const mt = r[2], A = sd.t[mt], B = sd.t[1 - mt], pc = (h, n) => n ? Math.round(Math.min(1, h / n) * 100) + '%' : '—', n = v => v.toLocaleString('en');
+    const line = (l, a, b, c) => `<tr><th>${l}</th><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
+    const tbl = `<table class="stat"><tr><th></th><th>YOU</th><th>${mt ? 'DOMINION' : 'UEN'} TEAM</th><th>${mt ? 'UEN' : 'DOMINION'}</th></tr>${line('Kills', r[3], A[0], B[0])}${line('Headshots', r[5], A[1], B[1])}${line('Damage dealt', n(r[6]), n(A[2]), n(B[2]))}${line('Damage taken', n(r[7]), n(A[3]), n(B[3]))}${line('Shots fired', n(r[8]), n(A[4]), n(B[4]))}${line('Accuracy', pc(r[9], r[8]), pc(A[5], A[4]), pc(B[5], B[4]))}${line('Deaths', r[4], A[6], B[6])}</table>`;
+    const roster = sd.rows.length > 1 ? `<table class="stat"><tr><th>PLAYER</th><th>K</th><th>D</th><th>HS</th><th>DMG</th><th>TAKEN</th><th>SHOTS</th><th>ACC</th></tr>${sd.rows.slice().sort((a, b) => b[3] - a[3]).map(x => `<tr class="${x[0] === r[0] ? 'me' : ''}"><th class="c${x[2]}">${esc(x[1])}</th><td>${x[3]}</td><td>${x[4]}</td><td>${x[5]}</td><td>${n(x[6])}</td><td>${n(x[7])}</td><td>${n(x[8])}</td><td>${pc(x[9], x[8])}</td></tr>`).join('')}</table>` : '';
+    return `<p class="k">TIME ${Math.floor(sd.tm / 60)}:${String(sd.tm % 60).padStart(2, '0')}</p>${tbl}${roster}`;
+  }
+  function finish(won, why, sd) {
     if (ended) return; ended = true; state = 'end'; stage = null; if (locked()) document.exitPointerLock(); closePad();
-    hostN?.end(won, why); audio.play(won ? 'win' : 'lose', .8); const acc = shots ? Math.round(Math.min(1, hits / shots) * 100) : 0;
+    const me = sd ? sd.me : P.id; sd = sd || statData(); hostN?.end(won, why, sd); audio.play(won ? 'win' : 'lose', .8);
     log('END won=' + won, why || '', `time=${time | 0}s kills=${P.kills} shots=${shots} hits=${hits} score=${score}`);
-    const body = skirmish ? `<p>${won ? 'The UEN holds the field.' : 'The Dominion takes the field.'}</p><p>UEN ${score[0]} — ${score[1]} DOMINION</p>` : `<p>${esc(won ? def.debrief : why || 'Mission failed.')}</p>`;
+    const body = skirmish ? `<p>${won ? 'The UEN holds the field.' : 'The Dominion takes the field.'}</p><p class="num">UEN ${score[0]} — ${score[1]} DOMINION</p>` : `<p>${esc(won ? def.debrief : why || 'Mission failed.')}</p>`;
     showOv(`<div class="card"><h5>${skirmish ? 'SKIRMISH' : esc(ACTS[def.act])}</h5><h1>${won ? (skirmish ? 'VICTORY' : 'MISSION COMPLETE') : (skirmish ? 'DEFEAT' : 'MISSION FAILED')}</h1><h2>${esc(def.name)}</h2>${body}
-<p class="k">KILLS ${P.kills} · DEATHS ${P.deaths} · ACCURACY ${acc}% · TIME ${Math.floor(time / 60)}:${String(time % 60 | 0).padStart(2, '0')}</p><div class="go" style="visibility:hidden">CLICK TO CONTINUE</div></div>`, won ? '' : 'bad');
-    timers.push(setTimeout(() => { if (auto) return done({ won }); const g = ov.querySelector('.go'); if (g) g.style.visibility = 'visible'; ov.dataset.ready = '1'; }, auto ? 200 : 900));
+${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE</div></div>`, won ? '' : 'bad');
+    timers.push(setTimeout(() => { if (auto && !opts.keepEnd) return done({ won }); const g = ov.querySelector('.go'); if (g) g.style.visibility = 'visible'; ov.dataset.ready = '1'; }, auto ? 200 : 900));
   }
   function hostLeft(text) {
     if (ended) return; ended = true; state = 'end'; if (locked()) document.exitPointerLock(); closePad();

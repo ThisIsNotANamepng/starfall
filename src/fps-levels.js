@@ -1,6 +1,6 @@
 // Level + mission data for the FPS module. Pure data/logic (no three.js) so it can be checked in node:
 //   node -e "import('./src/fps-levels.js').then(m=>m.selfCheck())"
-import { CAMPAIGN_LAYOUT_DEFS, buildCampaignLayout, buildCampaignArena } from './fps-layouts.js';
+import { LAYOUTS, CAMPAIGN_LAYOUT_DEFS, buildCampaignLayout, buildCampaignArena } from './fps-layouts.js';
 
 export const CELL = 2, WALL_H = 4, CRATE_H = 1.3;
 export const VOID = 0, FLOOR = 1, WALL = 2, WINDOW = 3, CRATE = 4, DOOR = 5, CONSOLE = 6;
@@ -11,6 +11,7 @@ export class Level {
     this.t = new Uint8Array(w * h); this.out = new Uint8Array(w * h);
     this.lights = []; this.doors = []; this.consoles = []; this.pickups = []; this.ents = []; this.pads = []; this.props = [];
     this.spawns = [[], []]; this.player = null; this.exit = null;
+    this.labels = []; // map room names {name,x,y,w,h} (cells), drawn on the minimap / T map
   }
   get(x, y) { return (x < 0 || y < 0 || x >= this.w || y >= this.h) ? VOID : this.t[x + y * this.w]; }
   set(x, y, v) { this.t[x + y * this.w] = v; }
@@ -78,6 +79,7 @@ export class Level {
 const G = {
   // Tessa Station docking ring: square ring corridor, reactor hub, four corner lounges (also a skirmish map)
   ring(L, sk) {
+    L.labels = [['Reactor Hub', 20, 20, 12, 12], ['North Ring', 20, 7, 28, 3], ['South Ring', 20, 32, 28, 3], ['West Ring', 7, 20, 3, 28], ['East Ring', 33, 20, 3, 28], ['NW Lounge', 3, 4, 4, 7], ['NE Lounge', 37, 4, 4, 7], ['SW Lounge', 3, 35, 4, 7], ['SE Lounge', 37, 35, 4, 7]].map(([name, x, y, w, h]) => ({ name, x, y, w, h }));
     L.r(6, 6, 28, 3).r(6, 31, 28, 3).r(6, 6, 3, 28).r(31, 6, 3, 28).r(14, 14, 12, 12)
       .r(19, 9, 2, 4).r(19, 27, 2, 4).r(9, 19, 4, 2).r(27, 19, 4, 2).r(1, 1, 4, 7).r(35, 1, 4, 7).r(1, 32, 4, 7).r(35, 32, 4, 7)
       .d(19, 13, 20, 13, 19, 26, 20, 26, 13, 19, 13, 20, 26, 19, 26, 20, 5, 6, 5, 7, 34, 6, 34, 7, 5, 32, 5, 33, 34, 32, 34, 33).walls()
@@ -91,6 +93,7 @@ const G = {
   },
   // Kessar IV: open dust yard with prefab blocks, Lattice vault dug into the north ridge (also a skirmish map)
   kessar(L, sk) {
+    L.labels = [['Dust Yard', 22, 24, 38, 25], ['Vault Mouth', 22, 8, 10, 5], ['Lattice Vault', 22, 3, 8, 4]].map(([name, x, y, w, h]) => ({ name, x, y, w, h }));
     L.r(3, 12, 38, 25, true).r(17, 6, 10, 5).r(18, 1, 8, 4).d(21, 11, 22, 11, 21, 5, 22, 5).walls()
       .blk(9, 17, 5, 4).blk(30, 17, 5, 4).blk(9, 28, 5, 4).blk(30, 28, 5, 4)
       .cr(17, 22, 18, 22, 25, 22, 26, 22, 17, 27, 26, 27, 21, 20, 22, 20, 21, 30, 22, 30, 14, 24, 29, 24, 6, 20, 37, 20, 6, 29, 37, 29, 16, 14, 27, 14, 16, 34, 27, 34, 19, 8, 24, 8)
@@ -106,6 +109,7 @@ const G = {
   },
   // Hangar deck with two ready rooms and flanking service corridors (Maw hangar in campaign, flight deck in skirmish)
   deck(L, sk) {
+    L.labels = [['Flight Deck', 21, 15, 22, 16], ['Ready Room W', 5, 15, 7, 12], ['Ready Room E', 36, 15, 7, 12], ['North Service', 21, 3, 34, 2], ['South Service', 21, 27, 34, 2]].map(([name, x, y, w, h]) => ({ name, x, y, w, h }));
     L.r(10, 7, 22, 16).r(2, 9, 7, 12).r(33, 9, 7, 12).r(4, 3, 34, 2).r(4, 5, 2, 3).r(36, 5, 2, 3).r(20, 5, 2, 1)
       .r(4, 26, 34, 2).r(4, 22, 2, 4).r(36, 22, 2, 4).r(20, 24, 2, 2)
       .d(9, 14, 9, 15, 32, 14, 32, 15, 4, 8, 5, 8, 36, 8, 37, 8, 20, 6, 21, 6, 20, 23, 21, 23, 4, 21, 5, 21, 36, 21, 37, 21).walls().blk(20, 14, 2, 2)
@@ -148,6 +152,8 @@ export function selfCheck() {
   const hash = L => { let h = 2166136261; for (const v of L.t) h = Math.imul(h ^ v, 16777619); return h + ':' + L.w + 'x' + L.h; };
   for (const d of CAMPAIGN_DEFS) {
     const L = buildLevel(d, false), n = `#${d.index + 1} ${d.name}`;
+    if (L.labels.length !== LAYOUTS[d.index].rooms.length || L.labels.some(l => !l.name)) fail(n, 'every room needs a names entry');
+    for (const k in LAYOUTS[d.index].names) if (!LAYOUTS[d.index].rooms.some(r => r.name === k)) fail(n, 'names entry for unknown room ' + k);
     if (L.pads.length !== d.pads.length) fail(n, `pad count ${L.pads.length} vs texts ${d.pads.length}`);
     const hs = hash(L); if (hashes.has(hs)) fail(n, 'identical layout to ' + hashes.get(hs)); hashes.set(hs, n);
     const tags = {};
@@ -177,6 +183,7 @@ export function selfCheck() {
   }
   for (const d of MAP_DEFS) {
     const L = buildLevel(d, true), hs = hash(L); if (hashes.has(hs)) fail('map ' + d.id, 'identical layout to ' + hashes.get(hs)); hashes.set(hs, d.id);
+    if (!L.labels.length || L.labels.some(l => !l.name)) fail('map ' + d.id, 'no room labels');
     if (L.spawns[0].length < 4 || L.spawns[1].length < 4 || L.pickups.length < 4) fail('map ' + d.id, 'needs >=4 spawns per team and >=4 pickups');
     console.log('ok map ' + d.id + ` (${L.w}x${L.h}) spawns=${L.spawns[0].length}/${L.spawns[1].length} pickups=${L.pickups.length}`);
   }

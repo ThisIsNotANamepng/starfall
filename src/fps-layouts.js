@@ -111,7 +111,36 @@ export const LAYOUTS = [
     blocks: [[21, 10, 3, 5], [68, 10, 3, 5], [21, 31, 3, 5], [68, 31, 3, 5], [29, 60, 3, 5], [56, 76, 3, 5], [34, 93, 3, 4]], landmarks: [['crown', 45, 24], ['pylonstump', 34, 18], ['pylonstump', 56, 18], ['barge', 8, 103]] },
 ];
 
-export const CAMPAIGN_LAYOUT_DEFS = STORY.map((m, i) => {
+// Map labels (item 12): room id -> the place name the radio and objectives use. Every room must be named (selfCheck).
+const NAMES = [
+  { security: 'Security Office', armory: 'Security Armory', corridor: 'Main Corridor', bay: 'Shuttle Bay', cargo: 'Cargo Hold', quarters: 'Crew Quarters', lift: 'Deck 4 Lift' },
+  { lift: 'Deck Lift', north: 'North Ring', west: 'West Ring', east: 'East Ring', south: 'South Ring', breakerW: 'Breaker West', breakerE: 'Breaker East', breakerS: 'Breaker South', control: 'Reactor Control', science: 'Science Lab' },
+  { dock: 'Docking Ring', north: 'North Concourse', south: 'South Concourse', west: 'West Concourse', east: 'East Concourse', office: 'Dockmaster Office', clampN: 'Clamp North', clampE: 'Clamp East', clampS: 'Clamp South', clampW: 'Clamp West', lift: 'Relay Spire Lift' },
+  { berth: 'Meridian Berth', stacksW: 'Archive Stacks W', stacksE: 'Archive Stacks E', vaultW: 'Lattice Vault W', vaultE: 'Lattice Vault E', vaultN: 'Lattice Vault N', atrium: 'Reactor Atrium', landing1: 'Spire Landing 1', landing2: 'Spire Landing 2', relay: 'Relay Chamber' },
+  { landing: 'Landing Zone', ridge: 'Ridge', camp: 'Dig Camp', rigW: 'Drill Rig W', rigE: 'Drill Rig E', mouth: 'Vault Mouth', vault: 'Lattice Vault' },
+  { arrival: 'Arrival Gate', street: 'Main Street', reactor: 'Reactor District', heatW: 'Heat Exchanger W', heatE: 'Heat Exchanger E', shelter: 'Shelter Dome', causeway: 'Causeway', field: 'Shuttle Field', shuttle: 'Last Shuttle' },
+  { dock: 'Dock', assemblyW: 'Assembly Hall W', assemblyE: 'Assembly Hall E', forgeN: 'Forge Core N', forgeC: 'Forge Core C', forgeS: 'Forge Core S', control: 'Control Gallery', smelter: 'Smelter Gallery' },
+  { airlock: 'Airlock', stern: 'Stern Section', bulkhead: 'Pressured Bulkhead', lab: 'Science Lab', hold: 'Cargo Hold', spine: 'Open Spine', bridge: 'Bridge' },
+  { pod: 'Boarding Pod', trench: 'Hull Trench', blisterW: 'PD Blister W', blisterE: 'PD Blister E', hatch: 'Dorsal Hatch', crew: 'Crew Deck', keel: 'Keel', collar: 'Shuttle Collar' },
+  { security: 'Security Office', armory: 'Armory', corridor: 'Main Corridor', bay: 'Shuttle Bay', cargo: 'Cargo Hold', quarters: 'Crew Quarters', lift: 'Deck 4 Lift', bridge: 'Bridge', vault: 'Shipmind Vault', engNorth: 'Engineering N', engSouth: 'Engineering S', engWest: 'Engineering W', engEast: 'Engineering E', lifeboat: 'Lifeboat Bay' },
+  { checkpoint: 'Annex Checkpoint', office1: 'Offices West', office2: 'Offices East', records: 'Records Vault', stairs: 'Sublevel Stairs', lab: 'Diadem Lab' },
+  { dock: 'Dock', homes1: 'Residential West', homes2: 'Residential East', farm: 'Algae Farm', market: 'Market', hall: 'Hall of Counting', spoke: 'Freight Spoke', departure: 'Departure Dock' },
+  { collar: 'Docking Collar', barracks: 'Guard Barracks', spine: 'Cell Spine', cell1: 'Cell Block 1', cell2: 'Cell Block 2', cell3: 'Cell Block 3', interrogation: 'Interrogation', gallery: "Warden's Gallery", pods: 'Escape Pods' },
+  { landing: 'Landing', ruins: 'Ruins of Kethra', rim: 'Crater Rim', pit: 'Excavation Pit', penW: 'Conscript Pen W', penN: 'Conscript Pen N', penE: 'Conscript Pen E' },
+  { entry: 'Anchor Entry', north: 'North Control Room', west: 'West Gallery', east: 'East Gallery', south: 'South Gallery', controlW: 'Control Room W', controlE: 'Control Room E', coolantW: 'Coolant Gallery W', coolantE: 'Coolant Gallery E', gantry: 'Launch Gantry' },
+  { dock: 'Docking Spine', spine: 'Vow Spine', hallW: 'Crew Hall W', hallE: 'Crew Hall E', cradle: 'Mind-Cradle', reactor: 'Reactor Deck', port: 'Port Doors', starboard: 'Starboard Doors' },
+  { tube: 'Boarding Tube', trench: 'Rail Trench', rail1: 'Launch Rail 1', rail2: 'Launch Rail 2', rail3: 'Launch Rail 3', rail4: 'Launch Rail 4', bunkerFront: 'Bunker Approach', bunker: 'Control Bunker', spire: 'Control Spire' },
+  { entry: 'Breach Point', hangar: 'Hangar Floor', gantryW: 'Gantry West', gantryE: 'Gantry East', ready: 'Ready Room', yard: 'Marshalling Yard' },
+  { breach: 'Breach Point', hall: 'Reactor Hall', cradleNW: 'Cradle NW', cradleNE: 'Cradle NE', cradleSW: 'Cradle SW', cradleSE: 'Cradle SE', evacN: 'Evac Corridor N', evacS: 'Evac Corridor S' },
+  { entry: 'Spine Entry', spine1: 'Command Spine', spine2: 'Upper Spine', chapelW: 'Chapel West', chapelE: 'Chapel East', bridge: 'Bridge', tube: "Vow's Emergency Tube" },
+  { landing: 'Landing Ridge', works: 'Siege Works', gunW: 'Gun W', gunC: 'Gun C', gunE: 'Gun E', shelterW: 'Shelter W', shelterE: 'Shelter E', gate: 'Spire Gate', lockW: 'Gate Lock W', lockE: 'Gate Lock E', barge: 'Landing Barge' },
+  { entry: 'Spire Entry', tier1: 'First Tier', ramp2: 'Second Ramp', tier2: 'Second Tier', ramp3: 'Third Ramp', tier3: 'Third Tier' },
+  { gate: 'Chamber Gate', floor: 'Chamber Floor', galleryN: 'North Gallery', galleryW: 'West Gallery', galleryE: 'East Gallery', dais: 'Crown Dais' },
+  { dais: 'Crown Dais', chamber: 'Crown Chamber', gate: 'Chamber Gate', tier3: 'Third Tier', tier2: 'Second Tier', tier1: 'First Tier', barge: "Kethra's Last" },
+];
+NAMES.forEach((n, i) => { LAYOUTS[i].names = n; });
+
+export const CAMPAIGN_LAYOUT_DEFS =STORY.map((m, i) => {
   const spec = LAYOUTS[i];
   const stages = m.stages.map((stage, j) => {
     const names = [spec.sites[j]].flat(), r = area(spec, names[0]);
@@ -146,6 +175,7 @@ function bfsPath(L, from, to) {
 
 export function buildCampaignLayout(L, def) {
   const spec = LAYOUTS[def.index], rng = mulberry(def.index * 31 + 7), links = geometry(L, spec, def.index, WINDOWED.has(def.index));
+  L.labels = spec.rooms.map(r => ({ name: spec.names[r.name], x: centre(r)[0], y: centre(r)[1], w: r.w, h: r.h }));
   const reserved = new Set(spec.rooms.flatMap(r => corners(r).map(p => p.join(','))));
   const near = (name) => [...new Set(links.filter(l => l.A.name === name || l.B.name === name).map(l => l.A.name === name ? l.B.name : l.A.name))];
   function spot(name, offset = 0) {
@@ -246,13 +276,14 @@ export function buildCampaignLayout(L, def) {
 }
 
 const ARENAS = {
-  forge: { rooms: [R('west', 4, 12, 12, 30), R('east', 37, 12, 12, 30), R('north', 16, 4, 21, 9), R('south', 16, 41, 21, 9), R('hub', 21, 20, 11, 14)], links: ['west-north', 'north-east', 'east-south', 'south-west', 'west-hub', 'hub-east'], blocks: [[8, 20, 3, 12], [41, 20, 3, 12], [25, 24, 3, 6]] },
-  frost: { rooms: [R('west', 3, 20, 15, 20, true), R('east', 42, 20, 15, 20, true), R('reactor', 23, 15, 14, 25, true), R('north', 16, 3, 29, 8, true), R('causeway', 10, 46, 40, 5, true)], links: ['west-reactor', 'east-reactor', 'west-north', 'east-north', 'west-causeway', 'east-causeway'], blocks: [[27, 22, 6, 11], [7, 24, 4, 8], [49, 24, 4, 8]] },
-  sanctum: { rooms: [R('floor', 12, 12, 40, 40), R('west', 3, 15, 6, 34), R('east', 55, 15, 6, 34), R('north', 18, 3, 28, 6), R('south', 18, 55, 28, 6)], links: ['floor-west', 'floor-east', 'floor-north', 'floor-south', 'west-north', 'east-south'], blocks: [[20, 20, 3, 3], [41, 20, 3, 3], [20, 41, 3, 3], [41, 41, 3, 3], [29, 29, 6, 6]] },
+  forge: { names: { west: 'West Assembly', east: 'East Assembly', north: 'North Smelter', south: 'South Smelter', hub: 'Central Hub' }, rooms: [R('west', 4, 12, 12, 30), R('east', 37, 12, 12, 30), R('north', 16, 4, 21, 9), R('south', 16, 41, 21, 9), R('hub', 21, 20, 11, 14)], links: ['west-north', 'north-east', 'east-south', 'south-west', 'west-hub', 'hub-east'], blocks: [[8, 20, 3, 12], [41, 20, 3, 12], [25, 24, 3, 6]] },
+  frost: { names: { west: 'West Works', east: 'East Works', reactor: 'Reactor District', north: 'North Street', causeway: 'Causeway' }, rooms: [R('west', 3, 20, 15, 20, true), R('east', 42, 20, 15, 20, true), R('reactor', 23, 15, 14, 25, true), R('north', 16, 3, 29, 8, true), R('causeway', 10, 46, 40, 5, true)], links: ['west-reactor', 'east-reactor', 'west-north', 'east-north', 'west-causeway', 'east-causeway'], blocks: [[27, 22, 6, 11], [7, 24, 4, 8], [49, 24, 4, 8]] },
+  sanctum: { names: { floor: 'Crown Floor', west: 'West Gallery', east: 'East Gallery', north: 'North Gallery', south: 'South Gallery' }, rooms: [R('floor', 12, 12, 40, 40), R('west', 3, 15, 6, 34), R('east', 55, 15, 6, 34), R('north', 18, 3, 28, 6), R('south', 18, 55, 28, 6)], links: ['floor-west', 'floor-east', 'floor-north', 'floor-south', 'west-north', 'east-south'], blocks: [[20, 20, 3, 3], [41, 20, 3, 3], [20, 41, 3, 3], [41, 41, 3, 3], [29, 29, 6, 6]] },
 };
 export function buildCampaignArena(L, id) {
   const spec = ARENAS[id];
   geometry(L, spec, id.length * 17);
+  L.labels = spec.rooms.map(r => ({ name: spec.names[r.name], x: centre(r)[0], y: centre(r)[1], w: r.w, h: r.h }));
   for (const [team, name] of ['west', 'east'].entries()) for (const [x, y] of corners(area(spec, name))) L.sp(team, x, y);
   // pickups: centre and two inset points per room, nudged to the nearest open cell
   let k = 0;
