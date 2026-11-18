@@ -40,7 +40,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 
 ### ACT I — THE IRON TITHE (missions 1–5): the inciting attack
 1. **Red Alert** (Meridian Deck 4): boarders repelled. It was a feint.
-2. **Dark Decks** (Meridian Engineering): reactor relit. The raiders take Thessaly's rubbings, and Vrax makes her first broadcast.
+2. **Dark Decks** (Meridian Engineering): down through the dark galley and mess, Surgeon Quist's wounded kept alive on the emergency bus, Ilyan's cable run past the patrols, coolant pumps and breakers, Okoye freed and the reactor relit, a spin-up held in Reactor Control, two captured cargo crew cut loose, the boarders' homing beacons destroyed and their last team thrown back at the lock. The raiders still take Thessaly's rubbings, and Vrax makes her first broadcast.
 3. **Tessa Burns** (Tessa Station docking ring, over Tessaly): civilian shuttles launched. Black Helms destroy Shuttle Seven against Vrax's orders.
 4. **Lifeline** (Tessa Charter Archive and relay spire): Thessaly purges the corpus and finds the Diadem access key. War is declared.
 5. **Dustfall** (Kessar IV, red-desert mining colony, Lattice vault): the Crown is named. Vrax lets Vale leave, and Mor's Black Helms try to stop it.
@@ -182,6 +182,7 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Torv | Alive, Ilum Picket | Wounded in mission 10; absent missions 11–12; back in mission 13 |
 | Ilyan | **Dead** (mission 10) | Shuttle *Ilyan* named after him |
 | Hadd | Alive | Joins in mission 3 |
+| Quist (ship's surgeon) | Alive | Mission 2 only (Med Bay, then with Okoye's party); fate on the Meridian at Orrin not stated |
 | HOB (Atlas frame) | Alive | With Torv's squad from mission 3; absent from the Meridian, Halcyon, Admiralty annex (11), Ringhold (12) and the final chamber missions |
 | MERIDIAN | **Gone into the Lattice** (mission 24) | Dark from mission 10 to mission 11, in shuttle *Ilyan* missions 11–15, in the Ashen Vow missions 16–23 |
 | Tarran | **Dead** (mission 10) | |

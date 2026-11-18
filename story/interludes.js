@@ -28,6 +28,8 @@ export const CAST = {
   'HOB': { name: 'HOB', role: 'UEN Atlas combat frame, serial H0-B, attached to Torv\'s squad', faction: 'ai' },
   [H]: { name: 'Cpl. Mira Hadd', role: 'Tessa Station security, UEN marksman', faction: 'concord',
     look: { tone: 1, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'SURG. QUIST': { name: 'Surg. Lt. Neve Quist', role: 'Ship\'s surgeon, UES Meridian (Med Bay, Deck 6)', faction: 'concord',
+    look: { tone: 1, hair: 'bun', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
   [S]: { name: 'MERIDIAN', role: 'Shipmind, UES Meridian', faction: 'ai' },
   [HAL]: { name: 'HALCYON', role: 'Shipmind fragment, UES Halcyon', faction: 'ai' },
   [VH]: { name: 'Vharek Comms', role: 'Intercepted Dominion channel', faction: 'ai' },
