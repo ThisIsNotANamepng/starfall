@@ -1,0 +1,44 @@
+<!doctype html><meta charset=utf-8><title>relay menu</title><script>document.write('<img src="http://127.0.0.1:' + (new URLSearchParams(location.search).get('slow') || 8126) + '/?ms=' + (new URLSearchParams(location.search).get('ms') || 90000) + '">')</script>
+<style>html,body{margin:0;height:100%;background:#000}iframe{position:fixed;top:0;width:50%;height:100%;border:0}#h{left:0}#f{left:50%}</style>
+<iframe id=h src="/index.html"></iframe><iframe id=f src="/index.html?friend"></iframe>
+<script type="module">
+// The real CO-OP menu on both ends of the relay (tools/serve.mjs): left = host (index.html), right = friend (index.html?friend, so localhost acts as a friend).
+// Host: CO-OP (shown because the relay answers, Settings → Multiplayer off) → HOST GAME; friend: callsign → JOIN GAME; the host lists the friend.
+// &fps: then a co-op FPS smoke over the relay: the host starts a skirmish (autoplay, drawEvery 20), the friend's menu shows the side picker → JOIN AS UEN →
+// the friend's client runs, the host sees the remote actor, the host quits → the friend sees "Host left". &hold stops after the lobby for a screenshot.
+// Run: node tools/serve.mjs --root . --host 127.0.0.1 --port <P> &  python3 test/slow.py 8134 &  PORT=<P> test/chrome.sh rmenu "relay-menu.html?slow=8134" real 1280,540 120
+// Prints RMENU PASS / RMENU FAIL <reason>.
+const q = new URLSearchParams(location.search), sleep = ms => new Promise(r => setTimeout(r, ms)), out = (...a) => console.log('RMENU', ...a);
+const wait = async (f, what, ms = 20000) => { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) throw new Error('timeout: ' + what); await sleep(50) } };
+const W = id => document.getElementById(id), D = id => W(id).contentDocument, btnOf = (id, t) => [...D(id).querySelectorAll('#menu button')].find(b => b.firstChild.textContent.includes(t)); // label only, not the subtitle
+const txt = id => D(id).querySelector('#menu').innerText.replace(/\s+/g, ' ');
+try {
+  localStorage.sfcMultiplayer = '0'; localStorage.sfcQuality = 'low'; localStorage.sfcCallsign = 'Pat';
+  await Promise.all(['h', 'f'].map(id => new Promise(r => W(id).contentDocument?.readyState === 'complete' && W(id).contentWindow.location.href !== 'about:blank' ? r() : W(id).addEventListener('load', r))));
+  for (const id of ['h', 'f']) { W(id).contentWindow.addEventListener('error', e => console.log('PAGEERR', id, e.message)); W(id).contentWindow.addEventListener('unhandledrejection', e => console.log('REJECT', id, e.reason?.stack || e.reason)); }
+  await wait(() => btnOf('h', 'CO-OP') && btnOf('f', 'CO-OP'), 'CO-OP on the home screens (relay probe)'); out('home:', btnOf('h', 'CO-OP').innerText.replace(/\s+/g, ' '));
+  btnOf('h', 'CO-OP').click(); await wait(() => btnOf('h', 'HOST GAME'), 'host button'); if (btnOf('h', 'JOIN GAME')) throw new Error('host machine offered JOIN GAME');
+  btnOf('f', 'CO-OP').click(); await wait(() => btnOf('f', 'JOIN GAME'), 'join button'); if (btnOf('f', 'HOST GAME')) throw new Error('friend offered HOST GAME');
+  out('friend before host:', btnOf('f', 'JOIN GAME').innerText.replace(/\s+/g, ' '));
+  if (q.has('holdjoin')) { out('holding for a screenshot'); await new Promise(() => {}); }
+  btnOf('h', 'HOST GAME').click(); await wait(() => /WAITING FOR FRIENDS/.test(txt('h')), 'hosting screen'); out('host:', txt('h').slice(0, 260));
+  btnOf('f', 'JOIN GAME').click(); await wait(() => /CONNECTED · PING \d+/.test(txt('f')), 'friend connected');
+  await wait(() => /HOSTING · 2 PLAYERS/.test(txt('h')) && /Pat\s*PING \d+/.test(D('h').querySelector('.pl')?.textContent || ''), 'host lists Pat'); out('host list:', D('h').querySelector('.pl').innerText.replace(/\s+/g, ' '), '| friend:', txt('f').slice(0, 80));
+  if (q.has('hold')) { out('holding for a screenshot'); await new Promise(() => {}); }
+  if (q.has('fps')) {
+    const hw = W('h').contentWindow, { start } = await hw.Function('return import("./src/fps.js")')(); let H;
+    const hp = start(D('h').getElementById('game'), { mode: 'skirmish', map: 'deck', allies: 1, enemies: 2, difficulty: 0, scoreLimit: 50, autoplay: true, god: true, quality: 'low', timerLoop: true, drawEvery: 20, noLock: true, onReady: d => { H = d } });
+    D('h').getElementById('menu').style.display = 'none';
+    await wait(() => btnOf('f', 'JOIN AS UEN'), 'friend side picker', 60000); out('friend picker:', txt('f').slice(0, 100));
+    btnOf('f', 'JOIN AS UEN').click(); const g = D('f').getElementById('game');
+    await wait(() => g.querySelector('.ov'), 'client briefing', 60000); g.querySelector('.ov').click();
+    await wait(() => H?.actors.some(a => a.remote), 'remote actor on the host', 60000); out('host sees remote, team', H.actors.find(a => a.remote).team, 'name', H.actors.find(a => a.remote).name);
+    await sleep(5000); out('friend HUD:', g.querySelector('.coop')?.textContent);
+    if (!/PING \d+/.test(g.querySelector('.coop')?.textContent || '')) throw new Error('no ping on the friend HUD');
+    H.quit(); await hp; await wait(() => /Host left/i.test(g.innerText), 'host left overlay', 20000); out('friend overlay:', g.querySelector('.ov').innerText.replace(/\s+/g, ' ').slice(0, 60));
+    g.querySelector('.ov').click(); await wait(() => btnOf('f', 'DISCONNECT'), 'friend back in the lobby'); out('friend back in lobby:', txt('f').slice(0, 80));
+  }
+  btnOf('h', 'DISCONNECT ALL').click(); await wait(() => btnOf('h', 'HOST GAME') && btnOf('f', 'JOIN GAME'), 'both back on the start screens'); out('after stop:', txt('f').slice(0, 120));
+  console.log('RMENU PASS');
+} catch (e) { console.log('RMENU FAIL', e.message, '| host:', txt('h')?.slice(0, 200), '| friend:', txt('f')?.slice(0, 200)) }
+</script>

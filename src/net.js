@@ -208,7 +208,7 @@ export function relayHost() {
     const ws = socket('host'), friends = new Map(); let err = '';
     const s = { get open() { return ws.readyState === 1 }, close() { ws.close() }, onclose: null };
     ws.onmessage = ev => {
-      const d = String(ev.data), sp = d.indexOf(' '), id = +d.slice(0, sp), body = d.slice(sp + 1);
+      const d = String(ev.data), sp = d.indexOf(' '), bare = d[0] === '{', id = bare ? 0 : +d.slice(0, sp), body = bare ? d : d.slice(sp + 1); // _ok/_err come bare
       if (id) return friends.get(id)?.recv(body);
       const m = ctl(body); if (!m) return;
       if (m.t === '_ok') { net.relay = s; res(s) }

@@ -13,7 +13,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.wasm': 'application/wasm', '.bin': 'application/octet-stream' };
 export const MAX_FRIENDS = 7, MAX_MSG = 65536, IDLE_MS = 30000;
 export const isLoopback = a => /^(127\.|::1$|::ffff:127\.)/.test(String(a));
-const lanUrls = port => Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => `http://${i.address}:${port}/`);
+const VIRTUAL = /^(docker|br-|veth|virbr|lxc|cni|flannel|vmnet|vboxnet|podman)/; // container/VM bridges: friends never reach the game there
+const lanUrls = port => Object.entries(os.networkInterfaces()).filter(([n]) => !VIRTUAL.test(n)).flatMap(([, l]) => l).filter(i => i.family === 'IPv4' && !i.internal).map(i => `http://${i.address}:${port}/`);
 
 // ---- WebSocket (RFC 6455, server side: text frames, client frames masked) ----
 function frame(op, data) {
