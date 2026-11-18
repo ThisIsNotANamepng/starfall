@@ -56,7 +56,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 11. **Closed Session** (UEN Admiralty annex, Geneva: **on Earth**): Ashborn attack the annex and Diadem is exposed. Ruske offers Vale a promotion.
 12. **Ringhold** (Teshavar): Annock meets Varn in secret and receives Vrax's "third watch" message. Mor attacks the meeting.
 13. **Prisoners of Iron** (brig-ship Penance): Marrow is rescued. Vrax confesses and defects. **Mid-campaign reversal.**
-14. **Ashfall** (Kethra crater): Vale and Vrax visit the grave and free 306 conscripts. Mor takes the Keystone.
+14. **Ashfall** (Kethra crater): Vale and Vrax land on the shuttle ridge, shoot the detonators off the Black Helm clearing charges wired to the marked stones, take the survey post and find stone-tender Aun Ossek in the roofless Hall of the Archons, holding it against the squad sent to collect her. Ossek leads them under the rim by the old transit hall and stays to keep it open. The rim watch is taken quietly, the three conscript pens opened, the dig-master's tally taken from his hut (306 names), the spoil heaps held while Rhae and Tenno wake the diggers, and Dig-Master Ruhl killed at the pit. The cradle winches are cut, but Mor's lifter takes the Keystone anyway under a walker counterattack. The column goes back through the transit hall (Ossek drops the gate behind it), the pursuit is broken in the Hall, the shuttle beacon is lit on the dunes and 306 conscripts board on the ridge.
 15. **The Sky Answers** (Quito Skyhook anchor station, Andes: **on Earth**): Sool makes the Charter Shard sing and Okoye sends it up the cargo line to burn 30 km up. The Assembly votes for Diadem. **The moral dilemma is set.**
 
 ### ACT IV — VARKHUL'S MAW (16–20): the offensive
@@ -209,6 +209,9 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Talon-Leader Ruvek (Black Helm, Fourth Talon) | **Dead** (mission 6) | Rearguard commander on Harrow |
 | Kast (Seren, Teshavar line hand) | Alive | Mission 7 only (voice on the foundry line cameras); takes the last lifeboat home to Teshavar |
 | Dessek (Ulm, Foundry quartermaster) | Alive | Mission 7 only (voice); took the first lifeboat |
+| Ossek (Aun, Kethra stone-tender) | Alive | Mission 14 only; stays on Varkhul with the memorial stones |
+| Rhae, Tenno, Ilsk (Teshavar conscripts) | Alive | Mission 14 only; freed from the pens, among the 306 brought home |
+| Ruhl (Dig-Master, Black Helm overseer) | **Dead** (mission 14) | Boss at the Keystone pit |
 | Ishvan (Keeper of the Halcyon watch, tender Still Water) | **Dead** (mission 8) | Boss at the Halcyon's bow collar; kept the Warden's watch nine years, never relieved |
 | Solano (Capt. Imre, UES Halcyon) | **Dead** (2181) | Mission 8 only (recorded captain's log) |
 
