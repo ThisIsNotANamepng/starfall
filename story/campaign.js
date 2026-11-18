@@ -14,6 +14,8 @@
 //   allies (on a stage): named squadmates who join from this stage on.
 //   scene: set-piece seen outside (windows / sky) when the stage starts; { k, at: 'done' } = when it is completed. k = a key of SCENES in
 //     src/fps-sky.js (debris, shuttles, shuttle-lost, dropship, lift, shuttle-approach, lifeboats, climber, fleet-pass); match the barks around it.
+//   stay: [names] — those squadmates (freed party, stage allies, escort) stop following when this stage STARTS and hold where they stand,
+//     still fighting; they must exist by then (npm test checks). Say it in a `start` bark.
 //   held + heldIn: named UEN party waiting in a room (guarding) until the stage ends, then they follow. lost: squadmates who die as the
 //     stage ends. guards: names of 'defend' props. bossName: boss bar name. `each` barks fire by count, so never name a place in them.
 // NEW mechanics (4, see `note` on first use): alarm (stealth), air (vacuum timer), t:'defend', carry.
@@ -92,8 +94,8 @@ export const CAMPAIGN = [
         start: [[M, "Vale, I'm taking us into the thick of the Drift to shake their escorts. Forty off-shift crew are in quarters. Nothing reaches them."]],
         each: [[S, "Debris impact, port side. Minor."], [V, "They're getting desperate. Good."]],
         done: [[M, "We're in the debris. Their escorts won't follow us in here. Well held."]] },
-      { t: 'reach', text: 'Get to the life support generators',
-        start: [[S, "Lieutenant, Deck 4's air scrubbers have stopped. They did not fail. Someone stopped them."],
+      { t: 'reach', text: 'Get to the life support generators', stay: ['Crew. Abara', 'Crew. Lind'],
+        start: [[V, "Abara, Lind: you stay with the crew and bar that hatch. We have generators to get to."], [S, "Lieutenant, Deck 4's air scrubbers have stopped. They did not fail. Someone stopped them."],
           [V, "Starve the deck, send everyone running for the lifts. Somebody planned this."]],
         done: [[I, "Generators are cold, sir. They pulled the start keys and threw them on the floor."]] },
       { t: 'use', tag: 'e', count: 2, text: 'Restart both air scrubber stacks', reinforce: ['trooper', 'drone'],
@@ -143,11 +145,11 @@ export const CAMPAIGN = [
         start: [['SURG. QUIST', "Seventy-five seconds to switch six beds by hand. Anything that touches that rack, stop it."]],
         each: [['SURG. QUIST', "Beds one and two on the bus."], [I, "Drones coming through the serving hatch!"],
           ['SURG. QUIST', "Four of six. Hold them, Lieutenant."], [S, "I can hear the bus taking load. Thank you."]],
-        done: [['SURG. QUIST', "All six on the bus. Okoye's people will be hurt when you reach them, so I'm coming with you."],
+        done: [['SURG. QUIST', "All six on the bus. Okoye's people will need me, but these six need me more. I'm staying."],
           [I, "Cable run's behind the galley ovens, sir. Lamps low from here."]] },
       // Act 2: the cable run (stealth) and the pumps, then the ring and the breakers.
-      { t: 'reach', alarm: true, reinforce: ['trooper', 'trooper', 'drone'], text: 'Slip down the cable run to the coolant pumps unseen',
-        start: [[S, "Patrols in the cable run. If they see you, they will call the whole team down on you. Stay in the dark."],
+      { t: 'reach', alarm: true, reinforce: ['trooper', 'trooper', 'drone'], text: 'Slip down the cable run to the coolant pumps unseen', stay: ['Surg. Quist'],
+        start: [['SURG. QUIST', "Med Bay stays mine, Lieutenant. Six beds can't walk. Come back with a stretcher if you find one."], [S, "Patrols in the cable run. If they see you, they will call the whole team down on you. Stay in the dark."],
           [I, "They walk the run in pairs. Let them pass, then go. I used to do this to avoid the bosun."]],
         done: [[O, "Vale? A lamp on my pump board. Prime my coolant pumps before you touch a breaker, or she scrams the moment she wakes."]] },
       { t: 'use', tag: 'p', count: 2, text: 'Prime the two coolant pumps', reinforce: ['drone'],
@@ -164,7 +166,8 @@ export const CAMPAIGN = [
         each: [[I, "Cutting crew at the south door! Breacher on the torch!"], [O, "Second team coming down the ladder well. Where are they all coming from?"]],
         done: [[O, "Cutters are down. Pell, Oduya, with me and the Lieutenant. Come in, Vale, mind the cables."],
           ['SURG. QUIST', "Pell's arm is burned. I've got him. Go and wake your reactor, Chief."]] },
-      { t: 'use', tag: 'b', count: 1, text: 'Relight the reactor from Control', power: 1,
+      { t: 'use', tag: 'b', count: 1, text: 'Relight the reactor from Control', power: 1, stay: ['Eng. Pell', 'Tech Oduya'],
+        start: [[O, "Pell, Oduya: you keep the board. I'll walk the Lieutenant aft once she's lit."]],
         done: [[O, "There she is. Hello, you difficult old thing."], [S, "I can see again. Lieutenant, every boarder on the ring is turning toward Control."]] },
       { t: 'hold', time: 90, cap: 6, pool: ['trooper', 'trooper', 'drone', 'brute', 'trooper'], scene: 'debris', spawnIn: ['south'], text: 'Hold Reactor Control while the reactor climbs to full',
         start: [[O, "Ninety seconds before she can carry the shields. Until then their fleet can see our heat. Keep them off my board."],
@@ -174,13 +177,13 @@ export const CAMPAIGN = [
         done: [[S, "Shields holding. Lieutenant, something aboard is still calling their fleet. A homing pulse, aft, in the cargo hold."]] },
       // Act 4: the boarding team's beacons, the spur, the lab.
       { t: 'kill', text: 'Clear the boarding team in the aft cargo hold',
-        start: [[O, "Nobody bolts a beacon to my ship. Pell, Oduya, with me. Doctor, stay behind the Lieutenant."]],
+        start: [[O, "Nobody bolts a beacon to my ship. Pell and Oduya have the board. I'm walking aft with you, Lieutenant."]],
         done: [[I, "Hold's clear. Vharek kit blinking on the frames, and two of ours cuffed to the racks."]] },
       { t: 'use', tag: 'c', count: 2, text: 'Cut the captured cargo crew loose', free: ['Crew. Brandt', 'Crew. Sato'],
         start: [[S, "The beacons will keep a minute. Those two will not, if a stray round finds them."]],
         each: [[I, "One loose. They asked her which deck the science lab is on."], [O, "Both free. Brandt, Sato, stay behind me and keep your heads down."]] },
-      { t: 'destroy', count: 2, text: 'Destroy the two homing beacons',
-        start: [[S, "Two beacons, both pulsing on their fleet's band. Each one is a lantern held up in the Drift."]],
+      { t: 'destroy', count: 2, text: 'Destroy the two homing beacons', stay: ['Crew. Brandt', 'Crew. Sato'],
+        start: [[O, "Brandt, Sato: get behind those cargo racks and stay down. You've done enough."], [S, "Two beacons, both pulsing on their fleet's band. Each one is a lantern held up in the Drift."]],
         each: [[S, "One beacon silent."], [S, "Both silent. Their fleet has lost our heat. They are holding at the edge of the rocks."]],
         done: [[I, "The lock's cycling! Something's coming through!"]] },
       { t: 'waves', text: 'Throw back the last team from the boarding lock',
@@ -313,12 +316,12 @@ export const CAMPAIGN = [
         start: [[VH, "Dig camp to picket. Drill power lost. Retake the plant."], [V, "They noticed. Good. Let them come to us."]],
         each: [['CONST. TEAGUE', "Movement on the north fence."], ['FOREMAN SAYE', "Dome Three's air is turning over. Keep holding."], [I, "Drones over the turbine hall!"]],
         done: [['FOREMAN SAYE', "Scrubbers are on mains. You bought us the night. Now let me buy you something. I'm coming up."]] },
-      { t: 'reach', escort: 'Foreman Saye', text: 'Follow Foreman Saye through the old ore tunnel', reinforce: ['trooper', 'trooper', 'drone'],
-        start: [['FOREMAN SAYE', "The old ore tunnel runs under the ridge to the east shaft head. The Tithe built their camp on top of it and never looked down."],
+      { t: 'reach', escort: 'Foreman Saye', text: 'Follow Foreman Saye through the old ore tunnel', stay: ['Const. Teague', 'Const. Varela'], reinforce: ['trooper', 'trooper', 'drone'],
+        start: [['CONST. TEAGUE', "Varela and I hold the power plant, Lieutenant. Nobody walks in behind you."], ['FOREMAN SAYE', "The old ore tunnel runs under the ridge to the east shaft head. The Tithe built their camp on top of it and never looked down."],
           [V, "Then you walk behind me, Foreman, and we'll both pretend you're not leading."]],
         done: [['FOREMAN SAYE', "East shaft head. Their camp is right above us, and the rigs are west of here."]] },
-      { t: 'destroy', count: 2, text: "Disable the dig camp's two drill rigs",
-        start: [[I, "If the rigs stop, they can't widen the shaft. Fewer of them get in behind us."], ['FOREMAN SAYE', "Hit the coolant line under the cab, not the casing. They'll seize solid."]],
+      { t: 'destroy', count: 2, text: "Disable the dig camp's two drill rigs", stay: ['Foreman Saye'],
+        start: [['FOREMAN SAYE', "I'll wait in the tunnel mouth. I'm a shift boss, not a soldier."], [I, "If the rigs stop, they can't widen the shaft. Fewer of them get in behind us."], ['FOREMAN SAYE', "Hit the coolant line under the cab, not the casing. They'll seize solid."]],
         each: [[V, "One rig down."], [I, "Second rig's done! Shaft's all ours."]] },
       { t: 'kill', text: 'Take the dig command post',
         start: [[V, "Command hut on the west side of the camp. Whoever runs this dig sleeps in there."]],

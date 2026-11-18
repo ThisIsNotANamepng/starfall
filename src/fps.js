@@ -496,7 +496,7 @@ async function run(root, opts, resolve) {
   }
   function slabFront(t, src, w = {}) { if (!src || !t.slab || t.slabT>0 || w.pierce) return false; const d=dist(t,src)||1; return (-(src.pos.x-t.pos.x)*Math.sin(t.yaw)-(src.pos.z-t.pos.z)*Math.cos(t.yaw))/d>Math.SQRT1_2; }
   function damage(t, amt, src, head, weapon = {}, armor = false) {
-    if (!t.alive || ended) return; if ((t.isPlayer || t.kind === 'guard' || t.isVip) && opts.god) amt = 0; if (t.isVip) amt *= .5; // god also shields defend targets (the autoplay bot does not defend)
+    if (t.done && t.alive) { log('retired guard hit', t.name); return; } if (!t.alive || ended) return; if ((t.isPlayer || t.kind === 'guard' || t.isVip) && opts.god) amt = 0; if (t.isVip) amt *= .5; // god also shields defend targets (the autoplay bot does not defend)
     if(slabFront(t,src,weapon)){const was=t.slab;t.slab=Math.max(0,t.slab-amt*(weapon.shieldMult||1));t.model?.shieldHit?.();t.model?.setShield?.(t.slab/t.K.slab);sfx(was>0&&!t.slab?'slabbreak':'slabhit',t.pos);log('slab hit',t.slab|0);return;}
     const rear=t.kind==='walker'&&src&& !slabFacing(t,src);
     if(weapon.melee&&src&& !slabFacing(t,src)) amt*=weapon.backstab||1;
@@ -616,7 +616,7 @@ async function run(root, opts, resolve) {
     const ai = b.ai; let best = null, bs = 1e9;
     const unaware = stage?.alarm && !alarm && b.team === 1 && !ai.alert, blind = stage?.alarm && !alarm && b.team === 0 && !b.isPlayer; // stealth: foes see in a cone, allies hold fire
     if ((b.weapons.length || b.kind === 'mite') && !blind) { cand.length = 0;
-      for (const o of actors) { if (!o.alive || o.team === b.team) continue; const d = dist(b, o); if (d > (ai.alert ? (b.K.sight||90) : unaware ? 16 : 24)) continue;
+      for (const o of actors) { if (!o.alive || o.team === b.team || o.done) continue; const d = dist(b, o); if (d > (ai.alert ? (b.K.sight||90) : unaware ? 16 : 24)) continue;
         if(unaware){const dot=(-(o.pos.x-b.pos.x)*Math.sin(b.yaw)-(o.pos.z-b.pos.z)*Math.cos(b.yaw))/(d||1);if(dot<.68)continue;}
         cand.push({ s: d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0), o }); }
       // same pick as before (lowest score with line of sight), but rays are cast best-first; big battles stop after LOS_CAP misses
@@ -639,7 +639,7 @@ async function run(root, opts, resolve) {
       else if (d > pref * 1.3) goal = best.pos;
       if(b.kind==='sniper'&&d>12&&(d<30||ai.relocate>time)){let bd=-1;for(let i=0;i<24;i++){const x=cellOf(b.pos.x)+Math.round((Math.random()-.5)*16),z=cellOf(b.pos.z)+Math.round((Math.random()-.5)*16);if(!walkable(x,z,false))continue;const p={pos:new THREE.Vector3(cx(x),0,cx(z)),eye:b.eye};const nd=Math.hypot(p.pos.x-best.pos.x,p.pos.z-best.pos.z);if(nd>=25&&nd<=50&&nd>bd&&los(p,best)){goal=p.pos;bd=nd;}}}
       if(b.kind==='bulwark'){const buddy=actors.find(o=>o!==b&&o.team===b.team&&o.alive&&!o.static&&dist(o,b)<12);if(buddy){const v=best.pos.clone().sub(buddy.pos).setY(0).normalize().multiplyScalar(2).add(buddy.pos);if(dist(b,{pos:v})>1)goal=v;}}
-      if(b.kind==='saboteur'){const target=actors.find(o=>o.kind==='guard'&&o.alive)||world.consoles.find(c=>!c.used);if(target)goal=target.pos||{x:target.wx,z:target.wz};if(d<9)goal=findCover(b,best)||{x:b.pos.x+(b.pos.x-best.pos.x),z:b.pos.z+(b.pos.z-best.pos.z)};}
+      if(b.kind==='saboteur'){const target=actors.find(o=>o.kind==='guard'&&o.alive&&!o.done)||world.consoles.find(c=>!c.used);if(target)goal=target.pos||{x:target.wx,z:target.wz};if(d<9)goal=findCover(b,best)||{x:b.pos.x+(b.pos.x-best.pos.x),z:b.pos.z+(b.pos.z-best.pos.z)};}
       if(b.kind==='mite')goal=best.pos;
     } else { goal = goalFor(b);
       if (b.isVip && best) { if (ai.coverCd <= 0) { ai.cover = findCover(b, best); ai.coverCd = 3; ai.coverT = 2.5; } if (ai.coverT > 0 && ai.cover) goal = ai.cover; } }
@@ -678,7 +678,7 @@ async function run(root, opts, resolve) {
     else if (ai.hint && ai.hint.alive && !ai.path && !b.static) wy = Math.atan2(-(ai.hint.pos.x - b.pos.x), -(ai.hint.pos.z - b.pos.z));
     else if (Math.abs(b.vel.x) + Math.abs(b.vel.z) > .5) wy = Math.atan2(-b.vel.x, -b.vel.z);
     let dy = wy - b.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const turn=b.kind==='walker'?1.1:7;if(b.kind!=='breacher'||b.chargeRun<=0)b.yaw += clamp(dy, -turn * dt, turn * dt); b.pitch += (wp - b.pitch) * Math.min(1, 10 * dt);
-    if(b.kind==='saboteur'&&(b.mineT-=dt)<=0&&actors.filter(o=>o.alive&&o.kind==='limpet').length<3){const nearObjective=actors.some(o=>o.kind==='guard'&&o.alive&&dist(b,o)<5)||world.doors.some(o=>Math.hypot(o.wx-b.pos.x,o.wz-b.pos.z)<4)||world.consoles.some(o=>Math.hypot(o.wx-b.pos.x,o.wz-b.pos.z)<5);if(nearObjective){const mine=mkActor('limpet',b.team,b.pos.x,b.pos.z,null,'guard');mine.mineOwner=b;mine.mineT=4;b.mineT=14;log('limpet planted');sfx('limpet',b.pos);}else b.mineT=1;}
+    if(b.kind==='saboteur'&&(b.mineT-=dt)<=0&&actors.filter(o=>o.alive&&o.kind==='limpet').length<3){const nearObjective=actors.some(o=>o.kind==='guard'&&o.alive&&!o.done&&dist(b,o)<5)||world.doors.some(o=>Math.hypot(o.wx-b.pos.x,o.wz-b.pos.z)<4)||world.consoles.some(o=>Math.hypot(o.wx-b.pos.x,o.wz-b.pos.z)<5);if(nearObjective){const mine=mkActor('limpet',b.team,b.pos.x,b.pos.z,null,'guard');mine.mineOwner=b;mine.mineT=4;b.mineT=14;log('limpet planted');sfx('limpet',b.pos);}else b.mineT=1;}
     if (!b.weapons.length) return;
     let held = false;
     if (t && (b.kind!=='walker'||time>=ai.spinAt) && ai.react <= 0 && Math.abs(dy) < .3) { ai.burstT -= dt; if (ai.burstT <= 0) { ai.firing = !ai.firing; ai.burstT = ai.firing ? .35 + Math.random() * .7 : .2 + Math.random() * (b.team === 1 ? 1 - .5 * dlev : .5); } held = ai.firing; }
@@ -713,13 +713,14 @@ async function run(root, opts, resolve) {
     if(stage?.scene&&scn(stage.scene).at==='done')skyPlay(stage);
     if(stage?.power!=null)powerGoal=stage.power;
     for(const n of stage?.lost||[]){const a=actors.find(a=>a.team===0&&a.name===n&&a.alive);if(a)kill(a);} // story deaths (e.g. Ilyan at Orrin) happen as the stage closes
+    if(prevStage?.t==='defend')for(const a of st.targets||[]){a.done=true;log('guard retired',a.name);} // a finished defend stage's props are no longer targets (nor damaged)
     for(const a of actors)if(a.held){a.held=false;a.ai.role='follow';log('freed',a.name);} // a held party is freed when the stage that spawned it is cleared
     // Unfired mid-stage barks are dropped (they used to flood the queue); lines still waiting after 4 s are stale, and the new stage's first line must not wait behind them.
     for(let i=radioQ.length-1;i>=0;i--)if(time-radioQ[i][2]>4)radioQ.splice(i,1);
     if (stage) say(stage.done);
     radioT=0; opts.audit?.({e:'done',i:stageI,time});
     stage = def.stages[++stageI]; exitRing.visible = false; reachAt = null; el.boss.style.display='none';
-    if (!stage) return finish(true);
+    if (!stage) { log('followers', squad().map(a => a.name).join(',') || '-'); return finish(true); }
     if(!['kill','waves','hold','defend','use','destroy','reach','boss'].includes(stage.t)){console.warn('[fps] WARN unknown stage type',stage.t);stage={...stage,t:'kill'};}
     st = { wave: 0, timer: stage.timer || stage.time || 0, spawnT: 2.5, phase: 0, n: 0, pi: 0, each:0, arrived:!stage.area||stage.t==='hold', elapsed:0 };
     if (P.alive && !isClient) { cp = { x: P.pos.x, z: P.pos.z, yaw: P.yaw, ammo: P.weapons.map(w => [w.mag, w.reserve]), gren: { ...grenades } }; if (stageI) toast('Checkpoint'); } // every stage boundary is a checkpoint
@@ -727,6 +728,7 @@ async function run(root, opts, resolve) {
     for(const p of L.props)if(p.stage===stageI&&['core','guard'].includes(p.kind))spawnProp(p);
     for(const p of L.props)if(p.stage===stageI&&p.kind==='held'){const a=mkActor(p.ak||'officer',0,cx(p.x),cx(p.y),p.name,'guard');a.held=true;a.maxHp=a.hp=300;a.maxShield=a.shield=100;}
     for(const ally of stage.allies||[])joinAlly(Array.isArray(ally)?ally[0]:ally,Array.isArray(ally)?ally[1]:'officer');
+    for(const n of stage.stay||[]){const a=actors.find(a=>a.team===0&&a.name===n&&a.alive);if(a){a.held=false;a.ai.role='guard';a.ai.alert=true;a.ai.goalCell=-1;a.ai.order={k:'hold',l:'H',x:a.pos.x,z:a.pos.z};log('stay',n);}} // stays behind: holds where it stands and keeps fighting; leaves squad()
     const escortName=stage.escort || (stage.vip?'Dr. Thessaly':null);
     if(escortName){const p=L.props.find(p=>p.kind==='vip'&&p.name===escortName);st.vip=joinAlly(escortName,'vip',p||L.player);const v=st.vip;v.isVip=true;if(v.maxHp<400){v.maxHp=v.hp=400;v.maxShield=v.shield=150;}}
     if(stage.carry){P.cur=P.weapons.findIndex(w=>w.key==='sidearm');P.charge=P.reloadT=0;pendingW=-1;log('carry',stage.carry);}
@@ -741,6 +743,7 @@ async function run(root, opts, resolve) {
     }
     if(stage.t==='defend'){
       st.targets=actors.filter(a=>a.kind==='guard'&&a.alive&&(a.stage===undefined||a.stage===stageI)&&(!stage.tag||a.tag===stage.tag)).slice(0,stage.count||Infinity);
+      for(const a of st.targets)a.done=false;
       if(!st.targets.length){console.warn('[fps] WARN missing defend props, using exit');const p={kind:'guard',...L.exit};st.targets=[spawnProp(p)];}
     }
     if (stage.t === 'boss') { const kind=stage.kind||'archon';st.boss=actors.find(a=>a.team===1&&a.kind===kind&&a.alive&&(a.stage===stageI||a.stage===undefined)); // team 1 only: ally Warden Vrax is also a 'warden'
