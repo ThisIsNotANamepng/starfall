@@ -13,6 +13,7 @@ import { showLoading, paint } from './loading.js';
 import { uiSlider, bindUiSlider } from './text-scale.js';
 import { net } from './net.js';
 import { hostNet, clientNet } from './fps-net.js';
+import { SHIELD, SHIELD_STAGES, SHIELD_SKIRMISH, SHIELD_RESPAWN, mkShield, shieldHit, behindShield } from './fps-shield.js';
 import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts, isRobot, headMult, stunFor, repairRate, ROBOT } from './fps-arsenal.js';
 
 export const CAMPAIGN = CAMPAIGN_DEFS.map(m => ({ name: m.name, brief: m.brief, act: m.act, place: m.place }));
@@ -66,7 +67,7 @@ const CSS = `
 .sfc .coop{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);padding:6px 14px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8a8a8a}.sfc .coop:empty{display:none}
 .sfc .vit{position:absolute;left:20px;bottom:20px;width:260px;padding:10px 14px}
 .sfc .vit .r{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}.sfc .vit .r:first-child{margin-top:0}.sfc .vit .r b{font-weight:400;font-size:15px}
-.sfc .bar{height:2px;background:rgba(255,255,255,.16);margin-top:4px}.sfc .bar i{display:block;height:100%;background:#f2f2f2;transition:width .12s}.sfc .hp.lo i{background:#ff3b30}.sfc .sh i{background:#8a8a8a}
+.sfc .bar{height:2px;background:rgba(255,255,255,.16);margin-top:4px}.sfc .bar i{display:block;height:100%;background:#f2f2f2;transition:width .12s}.sfc .hp.lo i{background:#ff3b30}.sfc .vit .shr,.sfc .shb{display:none}.sfc .vit.cov .shr{display:flex}.sfc .vit.cov .shb{display:block}.sfc .shb i{background:#ff5a1f}.sfc .sh i{background:#8a8a8a}
 .sfc .ammo{position:absolute;right:20px;bottom:20px;text-align:right;padding:12px 16px;width:270px}.sfc .slots{flex-wrap:wrap}.sfc .ammo .n{font-size:56px;line-height:1.05;margin:2px 0 8px}.sfc .ammo .n small{font-size:18px;color:#8a8a8a}
 .sfc .ammo .mag{display:flex;gap:2px;height:8px}.sfc .ammo .mag i{flex:1;background:rgba(255,255,255,.16)}.sfc .ammo .mag i.on{background:#f2f2f2}.sfc .ammo .bar{margin:6px 0 0}.sfc .ammo .bar i{background:#8a8a8a}
 .sfc .ammo.lo .n{color:#ff5a1f}.sfc .ammo.lo .mag i.on,.sfc .ammo.lo .bar i{background:#ff5a1f}.sfc .ammo.mt .n{color:#ff3b30}.sfc .ammo.mt .mag i,.sfc .ammo.mt .bar i{background:#ff3b30;opacity:.45}.sfc .slots{display:flex;gap:4px;justify-content:flex-end;margin-top:10px}.sfc .gear{font-size:10px;letter-spacing:.16em;white-space:nowrap;text-transform:uppercase;color:#8a8a8a;margin-top:8px}.sfc .gear:empty{display:none}
@@ -121,11 +122,11 @@ async function run(root, opts, resolve) {
 <div class="x"><i></i><i></i><i></i><i></i><b></b></div><div class="hm"></div><div class="chg"><i></i></div><div class="di"><i></i></div><div class="di"><i></i></div><div class="di"><i></i></div>
 <div class="obj pan"><h4>OBJECTIVE</h4><p></p></div><div class="radio"></div><div class="score"></div><div class="boss"><span></span><div><i></i></div></div><div class="timer num"></div>
 <div class="map"><canvas width="180" height="180"></canvas></div><div class="feed"></div>
-<div class="vit pan"><div class="r"><span class="lbl">Shield</span><b class="num shn"></b></div><div class="bar sh"><i></i></div><div class="r"><span class="lbl">Health</span><b class="num hpn"></b></div><div class="bar hp"><i></i></div></div>
+<div class="vit pan"><div class="r"><span class="lbl">Shield</span><b class="num shn"></b></div><div class="bar sh"><i></i></div><div class="r"><span class="lbl">Health</span><b class="num hpn"></b></div><div class="bar hp"><i></i></div><div class="r shr"><span class="lbl">Turret shield</span><b class="num shdn"></b></div><div class="bar shb"><i></i></div></div>
 <div class="ammo pan"><div class="lbl w"></div><div class="n num"></div><div class="mag"></div><div class="bar am"><i></i></div><div class="slots num"></div><div class="gear num"></div></div><div class="prompt"></div><div class="pk num"></div><div class="coop pan"></div><div class="sb pan"></div><div class="padv pan"></div></div><div class="ov"></div></div>`;
   const $ = s => root.querySelector(s), wrap = $('.sfc'), canvas = $('canvas.v'), ov = $('.ov');
   const el = { x: $('.x'), hm: $('.hm'), chg: $('.chg'), chgI: $('.chg i'), vig: $('.vig'), obj: $('.obj p'), radio: $('.radio'), score: $('.score'), boss: $('.boss'), bossI: $('.boss i'), bossN: $('.boss span'), timer: $('.timer'),
-    feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), mag: $('.ammo .mag'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), pk: $('.pk'), coop: $('.coop'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
+    feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), vit: $('.vit'), shdn: $('.shdn'), shb: $('.shb i'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), mag: $('.ammo .mag'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), pk: $('.pk'), coop: $('.coop'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
   const wrapAmmo = $('.ammo'), mapCtx = $('.map canvas').getContext('2d'); let bigMap = false;
   const toggleMap = () => { bigMap = !bigMap; $('.map').classList.toggle('big', bigMap); mapCtx.canvas.width = mapCtx.canvas.height = bigMap ? 720 : 180; mapT = 0; if (bigMap) { const { S, z } = mapScale(); mcx = (S - mapImg.width * z) / 2 + P.pos.x * 5 / CELL * z; mcy = (S - mapImg.height * z) / 2 + P.pos.z * 5 / CELL * z; } };
 
@@ -212,6 +213,10 @@ async function run(root, opts, resolve) {
           if (m === l) p.x = x * CELL - r; else if (m === rr) p.x = (x + 1) * CELL + r; else if (m === t) p.z = z * CELL - r; else p.z = (z + 1) * CELL + r; }
       }
     }
+    if (!fly) for (const s of shields) { // turret shields are solid (a thin oriented box): push out along the nearest face
+      const dx = p.x - s.x, dz = p.z - s.z, u = dx * s.rx + dz * s.rz, f = dx * s.fx + dz * s.fz, du = u - clamp(u, -SHIELD.half, SHIELD.half), df = f - clamp(f, -SHIELD.th, SHIELD.th), d2 = du * du + df * df;
+      if (d2 >= r * r) continue; let pu = 0, pf; if (d2 > 1e-8) { const d = Math.sqrt(d2); pu = du / d * (r - d); pf = df / d * (r - d); } else pf = f >= 0 ? SHIELD.th - f + r : -SHIELD.th - f - r;
+      p.x += pu * s.rx + pf * s.fx; p.z += pu * s.rz + pf * s.fz; }
   }
   let hnx = 0, hny = 0, hnz = 0;
   function rayGrid(ox, oy, oz, dx, dy, dz, maxT) {
@@ -248,7 +253,13 @@ async function run(root, opts, resolve) {
   }
   const dist = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
   const losO = new THREE.Vector3(), losD = new THREE.Vector3();
-  function los(a, b) {
+  const losGrid = (a, b) => losRay(a, b, false);
+  function los(a, b) { return losRay(a, b, true); }
+  function shieldBetween(a, b) { // an enemy turret shield's front face between a's eye and b's centre
+    if (!shields.length) return null; const ox = a.pos.x, oy = a.pos.y + a.eye, oz = a.pos.z, dx = b.pos.x - ox, dy = b.pos.y + b.aimY - oy, dz = b.pos.z - oz, d = Math.hypot(dx, dy, dz) || 1;
+    for (const s of shields) if (shieldHit(s, a.team, ox, oy, oz, dx / d, dy / d, dz / d, d) >= 0) return s; return null; }
+  function losRay(a, b, sh) {
+    if (sh && shieldBetween(a, b)) return false;
     const ox = a.pos.x, oy = a.pos.y + a.eye, oz = a.pos.z, dx = b.pos.x - ox, dy = b.pos.y + b.aimY - oy, dz = b.pos.z - oz, d = Math.hypot(dx, dy, dz);
     if(d<.01)return true;const dir=losD.set(dx/d,dy/d,dz/d);
     return (isRobot(a)||!smoke.length||smokeHit(losO.set(ox,oy,oz),dir,d)>=d-.02) && rayGrid(ox,oy,oz,dir.x,dir.y,dir.z,d)>=d-.02;
@@ -285,7 +296,7 @@ async function run(root, opts, resolve) {
   }
 
   // ------------------------------------------------------------ state
-  const audio = createAudio(), actors = [], projs = [], pickups = [], smoke = [], keys = {};
+  const audio = createAudio(), actors = [], projs = [], pickups = [], smoke = [], keys = {}, shields = []; let shId = 1; // shields: deployable turret shields (item 21, see fps-shield.js)
   const issued = skirmish || opts.allWeapons ? [...ARSENAL, ...GRENADES] : unlockedAt(def.index || 0);
   const gInit = () => Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0])), grenades = gInit();
   let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, nearAir = null, alarm = false;
@@ -347,7 +358,7 @@ async function run(root, opts, resolve) {
   }
   function respawn(a) {
     const s = pickSpawn(a.team), big = animLod && !a.remote && !a.isPlayer, sp = big ? spreadAt(s, 1 + Math.random() * 12) : { x: cx(s.x), z: cx(s.y) }; a.pos.set(sp.x, a.fly ? 2.1 : 0, sp.z); a.vel.set(0, 0, 0);
-    if (a.remote && a.team === 0 && P.alive) { a.pos.set(P.pos.x + Math.cos(P.yaw) * 1.4, 0, P.pos.z - Math.sin(P.yaw) * 1.4); collide(a.pos, a.r, false); } /* a friendly respawns beside the host */ a.hp = a.maxHp; a.shield = a.maxShield; a.alive = true; a.deadT = 0; a.reloadT = a.charge = a.heat = 0;
+    if (a.remote && a.team === 0 && P.alive) { a.pos.set(P.pos.x + Math.cos(P.yaw) * 1.4, 0, P.pos.z - Math.sin(P.yaw) * 1.4); collide(a.pos, a.r, false); } /* a friendly respawns beside the host */ a.hp = a.maxHp; a.shield = a.maxShield; a.alive = true; a.deadT = 0; a.reloadT = a.charge = a.heat = 0; if (skirmish) a.kit = 0; // a skirmish death drops the carried shield; a campaign checkpoint keeps it
     for (const w of a.weapons) { w.mag = w.def.mag; w.reserve = w.def.reserve || 0; }
     a.slab=a.K.slab||0;a.slabT=a.stunT=0;a.chirpT=-1;a.ai.spinAt=0; a.ai.target = null; a.ai.path = null; a.ai.goalCell = -1;
     resetModel(a); a.onGround = true; if (a.isPlayer) P.pitch = 0;
@@ -360,7 +371,7 @@ async function run(root, opts, resolve) {
     const a = mkActor(team ? 'trooper' : 'officer', team, 0, 0, name || (team ? 'Dominion Friend' : 'Ens. Friend'), 'remote');
     Object.assign(a, { K: KINDS.player, remote: true, hp: 100, maxHp: 100, shield: 100, maxShield: 100, eye: 1.62, yaw: P.yaw,
       weapons: ARSENAL.filter(k => issued.includes(k)).map(k => ({ key: k, def: WEAPONS[k], mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve })) }); a.cur = Math.min(1, a.weapons.length - 1);
-    a.net = { n: 0, rs: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: P.yaw, pitch: 0, crouch: false, aim: false, fire: false, pc: 0, rc: 0, gc: 0, gi: 0, uc: 0, slot: a.cur, pressT: 0, gren: gInit(), rc0: 0, gc0: 0, uc0: 0 };
+    a.net = { n: 0, rs: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: P.yaw, pitch: 0, crouch: false, aim: false, fire: false, pc: 0, rc: 0, gc: 0, gi: 0, uc: 0, fc: 0, fc0: 0, slot: a.cur, pressT: 0, gren: gInit(), rc0: 0, gc0: 0, uc0: 0 };
     respawn(a); a.net.x = a.pos.x; a.net.y = a.pos.y; a.net.z = a.pos.z;
     if (!team) uenFriends++; if (skirmish) { const b = actors.findLast(o => o.team === team && !o.isPlayer && !o.remote); a.tookBot = !!b; if (b) dropRemote(b); } // skirmish: a friend takes a CPU slot of their side
     return a;
@@ -372,6 +383,7 @@ async function run(root, opts, resolve) {
     const eT = a.crouch ? 1.05 : 1.62; a.eye += (eT - a.eye) * Math.min(1, 12 * dt); a.headY = a.eye + .08; a.bodyHi = a.eye - .1; a.aimY = a.eye - .45;
     if (n.slot !== a.cur && n.slot >= 0 && n.slot < a.weapons.length && a.switchT <= 0) { a.cur = n.slot; a.reloadT = 0; a.charge = 0; a.switchT = .3; }
     if (n.rc > n.rc0) { n.rc0 = n.rc; reload(a); }
+    if (n.fc > n.fc0) { n.fc0 = n.fc; placeShield(a); }
     if (n.gc > n.gc0) { n.gc0 = n.gc; const k = GRENADES[n.gi]; if (k && n.gren[k] > 0 && issued.includes(k)) { n.gren[k]--; const g = WEAPONS[k], p = a.pitch;
       launch(a, { ...g }, vO.set(a.pos.x, a.pos.y + a.eye, a.pos.z), vD.set(-Math.sin(a.yaw) * Math.cos(p), Math.sin(p) + .18, -Math.cos(a.yaw) * Math.cos(p)).normalize()); } }
     if (n.uc > n.uc0) { n.uc0 = n.uc; if (stage?.t === 'use' && a.team === 0) for (const c of world.consoles) if (!c.used && c.tag === stage.tag && Math.hypot(c.wx - a.pos.x, c.wz - a.pos.z) < 3.4) { useConsole(c); break; } }
@@ -439,6 +451,7 @@ async function run(root, opts, resolve) {
   function hitscan(a, def, d) {
     let wallT=rayGrid(vO.x,vO.y,vO.z,d.x,d.y,d.z,def.range); const nx=hnx,ny=hny,nz=hnz;
     if (def.smokeBlocks) wallT=smokeHit(vO,d,wallT);
+    let shHit = null; for (const sh of shields) { const t = shieldHit(sh, a.team, vO.x, vO.y, vO.z, d.x, d.y, d.z, wallT); if (t >= 0) { wallT = t; shHit = sh; } } // an enemy turret shield stops the shot (and takes it)
     if (def.chain) { let best=null, bd=def.range;
       for(const b of actors) { if(!b.alive || b.team===a.team) continue; const dir=b.pos.clone().add(new THREE.Vector3(0,b.aimY,0)).sub(vO), len=dir.length();
         if(len<bd && dir.normalize().dot(d)>Math.cos(Math.PI/18) && los(a,b)){best=b;bd=len;} }
@@ -460,6 +473,7 @@ async function run(root, opts, resolve) {
       if(b.team!==a.team || blocked)damage(b,dm,a,h.head&&!isRobot(b),def,h.head&&isRobot(b)); if(blocked||remaining--<=0)break;end=wallT;
     }
     v1.copy(vO).addScaledVector(d,end);fx.tracer(vM,v1,def.slug?3:def.beam?2:a.team,def.slug?.014:def.beam?.09:.028,def.slug?.045:def.beam?.28:.07);
+    if(shHit&&end===wallT){hurtShield(shHit,def.dmg*dmgScale(a,P),v1);return;}
     if(end===wallT&&wallT<def.range){fx.burst(v1,6,TEAM_COL[a.team],3.5,.35,nx,ny,nz);fx.decal(v1,nx,ny,nz,def.beam?1.8:1);}
   }
   const coneG = (() => { const v = [0, 0, 0], ix = []; for (let i = 0; i <= 12; i++) { const an = -.824 + 1.648 * i / 12; v.push(Math.sin(an) * 16, 0, -Math.cos(an) * 16); if (i) ix.push(0, i, i + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); return g; })();
@@ -480,19 +494,21 @@ async function run(root, opts, resolve) {
     const dp = pos.distanceTo(camera.position); if (dp < 18) shake = Math.min(2, shake + 1.6 * (1 - dp / 18));
     for (const b of actors) { if (!b.alive || (b.team === owner.team && b !== owner)) continue;
       const dx = b.pos.x - pos.x, dy = b.pos.y + b.aimY - pos.y, dz = b.pos.z - pos.z, d = Math.hypot(dx, dy, dz); if (d > R) continue;
-      if (d > .6 && rayGrid(pos.x, Math.max(.1, pos.y), pos.z, dx / d, dy / d, dz / d, d) < d - .3) continue;
+      if (d > .6 && (rayGrid(pos.x, Math.max(.1, pos.y), pos.z, dx / d, dy / d, dz / d, d) < d - .3 || shields.some(sh => shieldHit(sh, owner.team, pos.x, Math.max(.1, pos.y), pos.z, dx / d, dy / d, dz / d, d) >= 0))) continue;
       if(def.effect==='stun'){if(isRobot(b))b.stunT=Math.max(b.stunT,stunFor(def,b));if(b.slab){b.slabT=4;log('slab disabled');}if(b.kind==='limpet'){kill(b,owner,false);continue;}}
       damage(b, def.dmg * dmgScale(owner, b) * Math.max(.15, 1 - d / R) * (b === owner ? .5 : 1), owner, false, def); }
   }
   function updateProjs(dt) {
     for (const p of projs) { if (!p.on) continue; const def = p.def, sp = p.vel.length(), step = sp * dt, d = v2.copy(p.vel).divideScalar(sp || 1);
-      let t = rayGrid(p.pos.x, p.pos.y, p.pos.z, d.x, d.y, d.z, step), hit = t < step, hitA = null; const nx=hnx,ny=hny,nz=hnz;
-      for (const b of actors) { if (!b.alive || b.team === p.owner.team) continue; const r = rayActor(p.pos.x, p.pos.y, p.pos.z, d.x, d.y, d.z, b, t); if (r >= 0) { t = r; hitA = b; hit = true; } }
+      let t = rayGrid(p.pos.x, p.pos.y, p.pos.z, d.x, d.y, d.z, step), hit = t < step, hitA = null, hitS = null; const nx=hnx,ny=hny,nz=hnz;
+      if (!p.bounce) for (const sh of shields) { const r = shieldHit(sh, p.owner.team, p.pos.x, p.pos.y, p.pos.z, d.x, d.y, d.z, t); if (r >= 0) { t = r; hitS = sh; hit = true; } } // grenades (bounce) fly over/through shields
+      for (const b of actors) { if (!b.alive || b.team === p.owner.team) continue; const r = rayActor(p.pos.x, p.pos.y, p.pos.z, d.x, d.y, d.z, b, t); if (r >= 0) { t = r; hitA = b; hitS = null; hit = true; } }
       p.pos.addScaledVector(d, t); p.vel.y -= def.proj.grav * dt; p.life -= dt; p.mesh.position.copy(p.pos); if (p.gm) { p.gm.position.copy(p.pos); p.gm.rotation.x += dt * 9; }
       fx.p(p.pos.x, p.pos.y, p.pos.z, 0, 0, 0, def.proj.radius ? .25 : .1, p.owner.team ? 0xff5a30 : 0xe0b43a, 0);
       if(p.bounce && hit && p.life>0){p.pos.addScaledVector(d,-.04); const dot=p.vel.x*nx+p.vel.y*ny+p.vel.z*nz;p.vel.x-=1.6*dot*nx;p.vel.y-=1.6*dot*ny;p.vel.z-=1.6*dot*nz;p.vel.multiplyScalar(.7);continue;}
       if ((!p.bounce && hit) || p.life <= 0) { p.on = false; p.mesh.visible = false; if (p.gm) p.gm.visible = false;
-        if (def.proj.radius) boom(p.pos, def, p.owner); else { fx.burst(p.pos, 5, 0xff6a40, 3, .25); if (hitA) damage(hitA, def.dmg * dmgScale(p.owner, hitA), p.owner, false, def); else fx.decal(p.pos,nx,ny,nz,.45); } } }
+        if (hitS) hurtShield(hitS, def.dmg * dmgScale(p.owner, P), p.pos);
+        if (def.proj.radius) boom(p.pos, def, p.owner); else { fx.burst(p.pos, 5, 0xff6a40, 3, .25); if (hitA) damage(hitA, def.dmg * dmgScale(p.owner, hitA), p.owner, false, def); else if (!hitS) fx.decal(p.pos,nx,ny,nz,.45); } } }
   }
   function slabFront(t, src, w = {}) { if (!src || !t.slab || t.slabT>0 || w.pierce) return false; const d=dist(t,src)||1; return (-(src.pos.x-t.pos.x)*Math.sin(t.yaw)-(src.pos.z-t.pos.z)*Math.cos(t.yaw))/d>Math.SQRT1_2; }
   function damage(t, amt, src, head, weapon = {}, armor = false) {
@@ -621,7 +637,7 @@ async function run(root, opts, resolve) {
         cand.push({ s: d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0), o }); }
       // same pick as before (lowest score with line of sight), but rays are cast best-first; big battles stop after LOS_CAP misses
       cand.sort((x, y) => x.s - y.s); const cap = animLod ? LOS_CAP : Infinity;
-      for (let i = 0; i < cand.length && i < cap; i++) if (los(b, cand[i].o)) { bs = cand[i].s; best = cand[i].o; break; } }
+      for (let i = 0; i < cand.length && i < cap; i++) if (los(b, cand[i].o) || ((b.id & 1) && losGrid(b, cand[i].o))) { bs = cand[i].s; best = cand[i].o; break; } } // odd-numbered bots keep shooting at a target behind a turret shield, even ones lose it and flank
     if(best&&unaware){st.seenLast=time;st.seenSince=st.seenSince||time;best=null;}
     if (best && !ai.target) { ai.react = (b.team === 1 ? foeReact : .35) * (.6 + Math.random() * .8) * (isRobot(b) ? ROBOT.reactMult : 1); ai.settle = 1; }
     if (best && !ai.alert) { ai.alert = true; for (const o of actors) if (o.team === b.team && dist(o, b) < 14) o.ai.alert = true; }
@@ -846,7 +862,7 @@ async function run(root, opts, resolve) {
     for (const p of L.props) { if(['core','guard'].includes(p.kind)&&p.stage===undefined)spawnProp(p); else staticProp(p); }
     say(def.intro);
   }
-  if (!isClient) for (const p of L.pickups) addPickup(p.type, cx(p.x), cx(p.y));
+  if (!isClient) { for (const p of L.pickups) addPickup(p.type, cx(p.x), cx(p.y)); for (const [x, z] of shieldSpots()) addPickup('shield', x, z); }
   P.yaw = (() => { const g = findPath(P.pos.x, P.pos.z, cx(W / 2), cx(H / 2), false); const w = g && g[Math.min(2, g.length - 1)]; return w ? Math.atan2(-(w.x - P.pos.x), -(w.z - P.pos.z)) : 0; })();
   const mapImg = (() => { const k = 5, c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = L.t[x + y * W]; if (t === VOID) continue; g.fillStyle = t === FLOOR ? 'rgba(255,255,255,.14)' : t === DOOR ? 'rgba(255,255,255,.3)' : t === CRATE || t === CONSOLE ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.5)'; g.fillRect(x * k, y * k, k, k); }
@@ -860,10 +876,10 @@ async function run(root, opts, resolve) {
   function updatePlayer(dt) {
     const a = P;
     if (!a.alive) { a.deadT += dt; a.eye += (.35 - a.eye) * Math.min(1, 4 * dt); if ((skirmish || cp) && !isClient && (a.respawnT -= dt) <= 0) { respawn(a); a.eye = 1.62; if (!skirmish) toCheckpoint(); } return; }
-    if (auto) { if (!opts.idle) botUpdate(a, dt); a.crouch = false; } // opts.idle: debug, leaves the player standing (screenshots)
+    if (auto) { if (!opts.idle) botUpdate(a, dt); a.crouch = !!inCover(a); } // opts.idle: debug, leaves the player standing (screenshots)
     else {
       let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); const l = Math.hypot(f, s) || 1; f /= l; s /= l;
-      a.crouch = !!(keys.KeyC || keys.ControlLeft);
+      a.crouch = !!(keys.KeyC || keys.ControlLeft || inCover(a)); // behind your own turret shield you crouch by yourself
       const sprint = !!keys.ShiftLeft && f > 0 && !a.crouch && !aiming && !stage?.carry && !mouse0, // firing cancels the sprint
          sp = a.crouch ? 2.6 : sprint ? 7.6 : aiming ? 3.4 : 5, speedMult=(a.weapons[a.cur].def.moveMult||1)*(stage?.carry ? .7 : 1), sy = Math.sin(a.yaw), cy = Math.cos(a.yaw);
       const k = Math.min(1, (a.onGround ? 12 : 2.5) * dt); a.vel.x += ((-sy * f + cy * s) * sp * speedMult - a.vel.x) * k; a.vel.z += ((-cy * f - sy * s) * sp * speedMult - a.vel.z) * k;
@@ -881,13 +897,39 @@ async function run(root, opts, resolve) {
   let toastT = 0; function toast(t) { if (t === 'AMMO FULL' || t === 'HEALTH FULL') { if (time < toastT) return; toastT = time + 1.5; } else toastT = 0; el.pk.textContent = t; el.pk.className = 'pk num'; void el.pk.offsetWidth; el.pk.className = 'pk num on'; }
   function collect(a) { // pickups within reach of a human actor (the host player, or a co-op friend's body)
     for (const p of pickups) { if (!p.on || Math.hypot(p.x - a.pos.x, p.z - a.pos.z) > 1.3 ) continue;
-      if (p.type === 'health') { if (a.hp >= a.maxHp) { if (a.isPlayer) toast('HEALTH FULL'); continue; } a.hp = Math.min(a.maxHp, a.hp + 45); if (a.isPlayer) toast('+45 HEALTH'); }
+      if (p.type === 'shield') { if (a.kit) { if (a.isPlayer) toast('SHIELD CARRIED'); continue; } a.kit = 1; log('shield taken', a.name); if (a.isPlayer) toast('TURRET SHIELD · F TO DEPLOY'); }
+      else if (p.type === 'health') { if (a.hp >= a.maxHp) { if (a.isPlayer) toast('HEALTH FULL'); continue; } a.hp = Math.min(a.maxHp, a.hp + 45); if (a.isPlayer) toast('+45 HEALTH'); }
       else { let any = false; const got = []; // Vharek drops also feed UEN guns (so kill drops always help); UEN crates skip Vharek-pool guns. Current weapon first, empty guns included.
         for (const w of [a.weapons[a.cur], ...a.weapons.filter((_, i) => i !== a.cur)]) { const cap = w.def.reserve * 1.5; if (w.def.melee || w.key === 'sidearm' || (w.def.pool === 'vharek' && p.type !== 'vharek') || w.reserve >= cap) continue;
           const n = Math.min(cap, w.reserve + Math.ceil(w.def.mag * 1.5)) - w.reserve; w.reserve += n; any = true; got.push('+' + n + ' ' + w.def.name.toUpperCase()); }
         const G = a.remote ? a.net.gren : grenades; if (p.type !== 'vharek') for (const k of GRENADES) if (issued.includes(k) && G[k] < WEAPONS[k].reserve) { G[k]++; any = true; got.push('+1 ' + WEAPONS[k].name.toUpperCase()); }
         if (!any) { if (a.isPlayer) toast('AMMO FULL'); continue; } if (a.isPlayer) toast(got.slice(0, 2).join(' · ') + (got.length > 2 ? ' · +' + (got.length - 2) + ' MORE' : '')); }
-      p.on = false; p.mesh.visible = false; p.t = skirmish ? 20 : 1e9; sfx('pickup', a.isPlayer ? null : a.pos); }
+      p.on = false; p.mesh.visible = false; p.t = skirmish ? (p.type === 'shield' ? SHIELD_RESPAWN : 20) : 1e9; sfx('pickup', a.isPlayer ? null : a.pos); }
+  }
+  // ------------------------------------------------------------ turret shield (item 21): pickup -> F places it ahead of you -> solid, absorbs enemy fire from the front, never regenerates
+  function addShield(team, x, z, yaw, hp, id) { const s = mkShield(id ?? shId++, team, x, z, yaw, hp); s.m = models.shield(team); s.m.group.position.set(x, 0, z); s.m.group.rotation.y = yaw; scene.add(s.m.group); shields.push(s); return s; }
+  function removeShield(s) { const i = shields.indexOf(s); if (i >= 0) shields.splice(i, 1); scene.remove(s.m.group); s.m.pane.material.dispose(); }
+  function hurtShield(s, amt, at) {
+    if (s.hp <= 0 || isClient) return; s.hp = Math.max(0, s.hp - amt); s.fl = .2; fx.burst(at, 5, TEAM_COL[s.team], 3, .3); const sp = { x: s.x, y: 1, z: s.z };
+    if (s.hp > 0) { sfx('slabhit', sp, .7); log('shield hit', s.id, s.hp | 0); return; }
+    fx.explode(v1.set(s.x, .8, s.z), 1.3, TEAM_COL[s.team]); sfx('slabbreak', sp, 1); log('shield broken', s.id); removeShield(s);
+  }
+  function placeShield(a) { // host/solo only (a co-op friend's F arrives as a counter and calls this for their body)
+    if (!a.kit || !a.alive || isClient) return false; const fx_ = -Math.sin(a.yaw), fz_ = -Math.cos(a.yaw), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
+    for (const d of [SHIELD.reach, 1.1]) { const x = a.pos.x + fx_ * d, z = a.pos.z + fz_ * d;
+      if (![-1.2, -.6, 0, .6, 1.2].every(u => L.get(cellOf(x + rx * u), cellOf(z + rz * u)) === FLOOR) || shields.some(o => Math.hypot(o.x - x, o.z - z) < 1.2)) continue; // only on open floor (not a doorway), never on top of another shield
+      a.kit = 0; const s = addShield(a.team, x, z, a.yaw); sfx('door', { x, y: 1, z }, .8); log('shield placed', a.name, s.id, x.toFixed(1), z.toFixed(1)); if (a.isPlayer) toast('SHIELD DEPLOYED'); return true; }
+    if (a.isPlayer) toast('NO ROOM FOR SHIELD'); return false;
+  }
+  function stepShields(dt) { for (const s of shields) { s.fl = Math.max(0, s.fl - dt); s.m.pane.material.opacity = .03 + .09 * s.hp / s.max + s.fl * 1.2; } }
+  const inCover = a => shields.length ? shields.find(s => s.team === a.team && behindShield(s, a.pos.x, a.pos.z, a.yaw)) : null;
+  function shieldSpots() { // pickup positions, host/solo: campaign = a table by mission (SHIELD_STAGES), skirmish = seeded random floor cells; deterministic, every one reachable from the start
+    const out = [];
+    if (skirmish) { let sd = [...String(def.id || def.name)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261); const rnd = () => ((sd = Math.imul(sd ^ sd >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0) >>> 0) / 4294967296;
+      for (let t = 0; t < 600 && out.length < SHIELD_SKIRMISH; t++) { const x = rnd() * W | 0, y = rnd() * H | 0; if (!walkable(x, y, false)) continue; const px = cx(x), pz = cx(y);
+        if (Math.hypot(px - P.pos.x, pz - P.pos.z) < 8 || out.some(o => Math.hypot(o[0] - px, o[1] - pz) < 14) || !findPath(P.pos.x, P.pos.z, px, pz, false)) continue; out.push([px, pz]); } }
+    else for (const j of SHIELD_STAGES[def.index] || []) { const ar = def.stages[j]?.area, pth = ar && findPath(cx(ar[0]), cx(ar[1]), P.pos.x, P.pos.z, false), w = pth?.length && pth[Math.min(3, pth.length - 1)]; if (w) out.push([w.x, w.z]); }
+    return out;
   }
   function animate(a, dt) {
     const m = a.model; if (!m) return;
@@ -936,7 +978,7 @@ async function run(root, opts, resolve) {
   const decayFx = dt => { recoil *= Math.exp(-9 * dt); vmKick *= Math.exp(-13 * dt); shake *= Math.exp(-7 * dt); dmgFlash *= Math.exp(-2.5 * dt); };
   // client tick: no AI, no stages. Mirror actors glide along the host's snapshots, the local player moves by prediction, and its state goes back to the host.
   function clientStep(dt) {
-    time += dt; clientN.interp(dt); stepDoors(dt); updatePlayer(dt); for (const a of actors) animate(a, dt); clientN.update(dt);
+    time += dt; clientN.interp(dt); stepDoors(dt); updatePlayer(dt); stepShields(dt); for (const a of actors) animate(a, dt); clientN.update(dt);
     for (const p of pickups) if (p.on) { p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .9 + Math.sin(time * 2 + p.x) * .08; }
     pumpRadio(dt); decayFx(dt);
   }
@@ -950,7 +992,7 @@ async function run(root, opts, resolve) {
     for(const a of actors){if(a.team===1&&a.model&&a.alive&&!a.static&&!a.fly){const on=!!stage?.alarm&&!alarm&&!a.ai.alert;if(on&&!a.cone){a.cone=new THREE.Mesh(coneG,coneM);a.cone.position.y=.06;a.cone.layers.set(1);a.model.group.add(a.cone);}if(a.cone)a.cone.visible=on;}
       if(a.kind==='bulwark'&&a.model?.setShield&&a.alive){const f=a.slabT>0?0:a.slab/a.K.slab;if(f!==a._shv){a._shv=f;a.model.setShield(f);}}
       a.stunT=Math.max(0,a.stunT-dt);a.slabT=Math.max(0,a.slabT-dt);if(a.kind==='mite'&&!a.alive&&a.chirpT>=0){a.chirpT-=dt;if(a.chirpT<=0){a.chirpT=-1;boom(a.pos.clone(),WEAPONS.mite_charge,a);}}}
-    stepDoors(dt); updatePlayer(dt);
+    stepDoors(dt); updatePlayer(dt); stepShields(dt); if (auto && P.kit && P.ai.target && P.alive) placeShield(P); // the autoplay bot deploys it when it has a target
     for (const a of actors) {
       if (a.alive) { const rr=repairRate(a,time-(a.hitT??-99)); if(rr&&a.hp<a.maxHp)a.hp=Math.min(a.maxHp,a.hp+rr*dt); if (a.remote) remoteUpdate(a, dt); else if (!a.isPlayer) botUpdate(a, dt); if (a.maxShield && (a.shieldT -= dt) <= 0 && a.shield < a.maxShield) { if (a.isPlayer && a.shield === 0) sfx('recharge'); a.shield = Math.min(a.maxShield, a.shield + 28 * dt); } }
       else if ((skirmish || a.remote) && !a.isPlayer && (a.respawnT -= dt) <= 0) respawn(a);
@@ -978,8 +1020,9 @@ async function run(root, opts, resolve) {
     el.am.style.width = (w.def.melee || w.key === 'sidearm' ? 100 : Math.min(100, w.reserve / ((w.def.reserve || w.def.mag) * 1.5) * 100)) + '%';
     el.ammoN.innerHTML = w.def.melee ? '<small>MELEE</small>' : P.reloadT > 0 ? '<small>RELOAD</small>' : `${w.mag}<small> / ${w.key === 'sidearm' ? '∞' : w.reserve}</small>`; el.ammoW.textContent = w.def.name;
     el.slots.innerHTML = P.weapons.map((x, i) => `<i class="${i === P.cur ? 'on' : ''}${x.mag + x.reserve === 0 ? ' mt' : ''}">${'1234567890-='[ARSENAL.indexOf(x.key)]}</i>`).join('');
+    const cov = inCover(P); el.vit.classList.toggle('cov', !!cov); if (cov) { el.shdn.textContent = cov.hp | 0; el.shb.style.width = cov.hp / cov.max * 100 + '%'; }
     el.obj.innerHTML = objText;
-    el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air?'O₂ '+Math.max(0,Math.ceil(oxygen))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+ (issued.some(k=>GRENADES.includes(k))?WEAPONS[GRENADES[grenadeI]].name+' ×'+grenades[GRENADES[grenadeI]]+' · G / H':'');
+    el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air?'O₂ '+Math.max(0,Math.ceil(oxygen))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+(P.kit?'SHIELD · F · ':'')+ (issued.some(k=>GRENADES.includes(k))?WEAPONS[GRENADES[grenadeI]].name+' ×'+grenades[GRENADES[grenadeI]]+' · G / H':'');
     if (skirmish) el.score.innerHTML = `<span class="a">${score[0]} <small>UEN</small></span><span class="b"><small>DOMINION</small> ${score[1]}</span>`;
     while (radioEls.length && radioEls[0].t < time) radioEls.shift().d.remove(); while (feedEls.length && feedEls[0].t < time) feedEls.shift().d.remove();
     if (el.sb.style.display === 'block') fillSB();
@@ -1082,7 +1125,7 @@ async function run(root, opts, resolve) {
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
     if (p) {
-      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · Z/X/B/N/M squad: follow/hold/cover/go/patrol · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">${clientN ? 'LEAVE' : 'QUIT'}</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
+      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield · Z/X/B/N/M squad: follow/hold/cover/go/patrol · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">${clientN ? 'LEAVE' : 'QUIT'}</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
       bindUiSlider(ov.querySelector('input[type=range]'));
       ov.style.cursor = 'default';
     }
@@ -1152,6 +1195,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
     else if (e.code === 'KeyT') toggleMap();
     else if (e.code === 'KeyZ') orderSquad('follow'); else if (e.code === 'KeyX') orderSquad('hold'); else if (e.code === 'KeyB') orderSquad('cover');
     else if (e.code === 'KeyN') orderSquad('go', bigMap ? mapPoint() : lookPoint()); else if (e.code === 'KeyM') orderSquad('patrol', bigMap ? mapPoint() : lookPoint());
+    else if (e.code === 'KeyF') { if (clientN) { if (P.kit) clientN.cnt.fc++; } else placeShield(P); }
     else if (e.code === 'KeyR') { reload(P); if (clientN) clientN.cnt.rc++; } else if (e.code === 'KeyE') { interact(); if (clientN) clientN.cnt.uc++; }
   });
   on(window, 'keyup', e => { keys[e.code] = false; if(e.code==='KeyG'&&grenadeHeld)throwGrenade(); if (e.code === 'Tab') el.sb.style.display = 'none'; });
@@ -1168,20 +1212,21 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { sky, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
+  const dbg = { sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
+  if (opts.shield) { P.kit = 1; placeShield(P); if (opts.shield === 'front' && shields[0]) { const s = shields[0]; P.pos.set(s.x + s.fx * 3.5, 0, s.z + s.fz * 3.5); P.yaw += Math.PI; } } // debug: ?shield=place deploys one ahead of the player, =front then views it from the other side
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
-  const nc = { sky, peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
+  const nc = { shields, addShield, removeShield, sky, peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
     get objText() { return objText; }, set objText(v) { objText = v; }, objTargets, set netTargets(v) { netTargets = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
     hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark,
     input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };
   if (isClient) clientN = clientNet(nc); else if (peers.length) hostN = hostNet(nc);
   applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
-  if (clientN) showOv(`<div class="card"><h5>CO-OP · JOINING YOUR FRIEND'S MISSION</h5><h1>${esc(def.name)}</h1><h2>${P.team ? 'DOMINION ENEMY' : 'UEN SQUADMATE'}</h2><p>${skirmish ? 'You join a skirmish already under way.' : esc(def.brief)}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · E interact · TAB roster · ESC leave</p><div class="go">CLICK TO JOIN</div></div>`);
-  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · Z/X/B/N/M squad orders · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
+  if (clientN) showOv(`<div class="card"><h5>CO-OP · JOINING YOUR FRIEND'S MISSION</h5><h1>${esc(def.name)}</h1><h2>${P.team ? 'DOMINION ENEMY' : 'UEN SQUADMATE'}</h2><p>${skirmish ? 'You join a skirmish already under way.' : esc(def.brief)}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · F deploy turret shield · E interact · TAB roster · ESC leave</p><div class="go">CLICK TO JOIN</div></div>`);
+  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield (pick one up first) · Z/X/B/N/M squad orders · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
   else { const nw = Object.keys(UNLOCK).filter(k=>UNLOCK[k]===def.index).map(k=>`<p class="acc">NEW ISSUE — ${esc(WEAPONS[k].name)}</p>`).join('');
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
-<p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · Z/X/B/N/M squad: follow/hold/cover/go/patrol · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
+<p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield · Z/X/B/N/M squad: follow/hold/cover/go/patrol · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
   raf = nextFrame(frame);
   if (fast) { const rr = () => { if (!finished) { try { render(.016); } catch (e) { console.warn('[fps] RENDER ERROR', P.weapons[P.cur].key, e.message); } raf2 = requestAnimationFrame(rr); } }; raf2 = requestAnimationFrame(rr); } // lets a headless screenshot see the timer-driven sim
   if (auto) begin();

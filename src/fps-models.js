@@ -1,4 +1,4 @@
-// EXPORTS: makeModels() -> { actor, viewmodel, pickup, station, grenade, flashT, flashFrame, setClock, mat }, TEAM_COL.
+// EXPORTS: makeModels() -> { actor, viewmodel, pickup (type health|ammo|vharek|shield), shield(team) -> {group, pane}, station, grenade, flashT, flashFrame, setClock, mat }, TEAM_COL.
 //
 // actor(kind, team, scale, name) -> handle { group, upper, head?, legL/legR/shinL/shinR?, flash, blob?, tag?, ...kind extras }. Models face -Z. Humanoid
 //   kinds (officer torv vip frame trooper brute warden archon sniper saboteur bulwark breacher) all share the biped interface fps.js animate() drives
@@ -473,7 +473,19 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
   }
   // pick a random frame of the flash sheet (bots share one, the viewmodel has its own)
   function flashFrame(vm) { (vm ? vmSheet : sheet).offset.set((Math.random() * 2 | 0) * .5, (Math.random() * 2 | 0) * .5); }
+  // deployable turret shield (item 21, hit volume in fps-shield.js): navy frame + gold trim, translucent energy pane on layer 1; front is -z, like every actor
+  function shield(team) {
+    const navy = team ? 0x26211f : 0x14233f, trim = team ? 0xa83a28 : 0xc9a227, g = new THREE.Group(), col = new THREE.Color(TEAM_COL[team]).multiplyScalar(1.5);
+    g.add(mk(merge([[RB(2.5, .34, .3, .03), T(0, .17, 0), navy, .5, .6], [RB(.14, 1.45, .2, .03), T(-1.15, .72, 0), navy, .5, .6], [RB(.14, 1.45, .2, .03), T(1.15, .72, 0), navy, .5, .6],
+      [RB(2.44, .08, .22, .02), T(0, 1.42, 0), trim, .4, .7], [B(2.3, .05, .32), T(0, .34, 0), trim, .4, .7], [Cy(.09, .11, .12, 10), T(-1.15, 1.5, 0), trim, .4, .7], [Cy(.09, .11, .12, 10), T(1.15, 1.5, 0), trim, .4, .7]])));
+    g.add(new THREE.Mesh(merge([[B(2.1, .03, .04), T(0, .4, 0)], [B(2.1, .03, .04), T(0, 1.38, 0)], [B(.03, 1, .04), T(-1.05, .89, 0)], [B(.03, 1, .04), T(1.05, .89, 0)]]), new THREE.MeshBasicMaterial({ color: col })));
+    const pane = fx1(new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }))); pane.position.y = .89; g.add(pane);
+    return { group: g, pane };
+  }
   function pickup(type) {
+    if (type === 'shield') { const g = new THREE.Group(); g.add(mk(merge([[Cy(.13, .15, .36, 14), null, 0x14233f, .45, .6], [Cy(.16, .16, .05, 14), T(0, .14, 0), 0xc9a227, .4, .7], [Cy(.16, .16, .05, 14), T(0, -.14, 0), 0xc9a227, .4, .7], [B(.34, .05, .05), T(0, .02, 0), 0xc9a227, .4, .7]])));
+      g.add(new THREE.Mesh(new THREE.TorusGeometry(.2, .012, 6, 20).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(TEAM_COL[0]).multiplyScalar(1.8) })));
+      const h = fx1(new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: flashT, color: TEAM_COL[0], transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }))); h.position.y = -.42; g.add(h); return g; }
     const c = type === 'health' ? 0x40ff80 : 0xffc040, g = new THREE.Group();
     g.add(mk(type === 'health' ? merge([[Cap(.13, .22, 14), null, 0xe8eef2, .35, .2], [Cy(.134, .134, .09, 16), T(0, 0, 0), 0x18a050, .4, .2], [Cy(.07, .09, .06, 12), T(0, .26, 0), ...GUN], [Cy(.07, .09, .06, 12), T(0, -.26, 0, Math.PI), ...GUN]])
       : merge([[RB(.42, .24, .26, .03), null, 0x2c3540, .45, .7], [RB(.44, .04, .28, .012), T(0, .135, 0), ...GUN], [new THREE.TorusGeometry(.06, .012, 6, 12, Math.PI), T(0, .15, 0), ...St], [B(.3, .1, .265), T(0, -.02, 0), 0xc89020, .5, .3]])));
@@ -481,5 +493,5 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
     const h = fx1(new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: flashT, color: c, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }))); h.position.y = -.42; g.add(h);
     return g;
   }
-  return { actor, viewmodel, pickup, station, grenade, flashT, flashFrame, setClock: f => { clk.f = f; }, mat };
+  return { actor, viewmodel, pickup, shield, station, grenade, flashT, flashFrame, setClock: f => { clk.f = f; }, mat };
 }

@@ -103,6 +103,19 @@ if (q.get('s') === 'stages') {
   const br = F.mkActor('breacher', 1, P.pos.x, z0 - 25, null, 'hunt'); br.ai.alert = true; await sleep(7000); console.log('T: breacher dist now', Math.hypot(br.pos.x - P.pos.x, br.pos.z - z0).toFixed(1)); gone(br);
   const sb = F.mkActor('saboteur', 1, P.pos.x + 3, z0 - 14, null, 'hunt'); sb.ai.alert = true; await sleep(6000); console.log('T: saboteur limpets', F.actors.filter(a => a.kind === 'limpet' && a.alive).length); gone(sb);
   const mt = [0, 1, 2, 3].map(i => F.mkActor('mite', 1, P.pos.x + i - 2, z0 - 14, null, 'hunt')); mt.forEach(m => m.ai.alert = true); await sleep(5000); console.log('T: mites alive', mt.filter(m => m.alive).length, '(kamikaze, expect 0)');
+  // turret shield (item 21): absorbs enemy fire from the front, the owner's side shoots through, no regen, breaks at 0 hp, crouch zone
+  { const sh = F.addShield(0, P.pos.x, z0 - 4, 0), vic = F.mkActor('trooper', 0, P.pos.x, z0 - 2, 'Victim', 'guard'), foe = F.mkActor('trooper', 1, P.pos.x, z0 - 12, null, 'guard'), rw = { key: 'rifle', def: wt.rifle, mag: 999, reserve: 0 };
+    for (const a of [vic, foe]) { a.static = true; a.stunT = 1e9; a.hp = a.maxHp = 1e6; a.shield = a.maxShield = 0; } Object.assign(vic, { crouch: true, eye: 1.05, headY: 1.13, bodyHi: .95, aimY: .6 }); // the owner crouches behind it by itself
+    foe.weapons = [rw]; foe.ai.target = vic; foe.ai.settle = 0; foe.yaw = 0; vic.pos.x = foe.pos.x = P.pos.x;
+    const hp0 = sh.hp; for (let i = 0; i < 12; i++) { foe.fireCd = 0; foe.heat = 0; F.shoot(foe, rw); }
+    ok('shield absorbs enemy fire from the front', sh.hp < hp0 && vic.hp === 1e6, 'shield ' + hp0 + '->' + sh.hp.toFixed(0) + ' victim lost ' + (1e6 - vic.hp));
+    const hp1 = sh.hp; await sleep(1500); ok('shield does not regenerate', sh.hp === hp1, sh.hp.toFixed(0));
+    const tgt = dummy('trooper', 10); P.pos.x = tgt.pos.x; sh.x = P.pos.x; const r0 = await fire('rifle', tgt); ok("owner's shots pass through from behind", r0.hp > 0 && sh.hp === hp1, JSON.stringify(r0));
+    sh.hp = 3; for (let i = 0; i < 6 && F.shields.length; i++) { foe.fireCd = 0; F.shoot(foe, rw); } ok('shield breaks at 0 hp and is removed', F.shields.length === 0, 'shields ' + F.shields.length);
+    const v0 = vic.hp; foe.fireCd = 0; F.shoot(foe, rw); foe.fireCd = 0; F.shoot(foe, rw); ok('without it the victim is hit again', vic.hp < v0, 'lost ' + (v0 - vic.hp).toFixed(1));
+    F.addShield(0, P.pos.x, z0 - 6, 0);
+    ok('crouch zone behind the shield only', !!F.inCover({ team: 0, pos: { x: P.pos.x, z: z0 - 6 + 1.2 }, yaw: 0 }) && !F.inCover({ team: 0, pos: { x: P.pos.x, z: z0 - 6 - 1.2 }, yaw: 0 }));
+    F.shields.slice().forEach(x => F.hurtShield(x, 1e9, { x: 0, y: 0, z: 0 })); gone(tgt); gone(vic); gone(foe); P.pos.set(px, 0, 50); }
   F.finish(true); const r = await pr; console.log('RESULT combat', JSON.stringify(r), 'rootChildren', root.childNodes.length); console.log('ALLDONE');
 }
 </script>
