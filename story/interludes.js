@@ -119,6 +119,10 @@ export const CAST = {
     look: { tone: 3, hair: 'shaved', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
   'CPL. DANSO': { name: 'Cpl. Kofi Danso', role: "UEN Marines, Diadem detachment (Coll's second stick)", faction: 'fleet',
     look: { tone: 5, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'broad' } },
+  'SGT. BRANDVOLD': { name: 'Sgt. Maren Brandvold', role: "UEN Marines, Diadem detachment, lead fire team on the Spindle spire", faction: 'fleet',
+    look: { tone: 0, hair: 'braid', grey: false, beard: false, scar: true, glasses: false, build: 'broad' } },
+  'HONOUR-CAPTAIN SEVETH': { name: 'Honour-Captain Seveth', role: "Commander of Archon Sool's honour guard, Hall of Vigil (Spindle spire)", faction: 'vharek',
+    look: { tone: 3, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
