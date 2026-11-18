@@ -62,7 +62,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 ### ACT IV — VARKHUL'S MAW (16–20): the offensive
 16. **Borrowed Iron** (Ashen Vow in dry dock, Copernicus Yards, **Luna**): a loyalist scuttle attempt is stopped and MERIDIAN is seated in the Speaker's chair.
 17. **Mother of Iron** (Hive carrier hull): the drone screen is broken and Major Coll is introduced.
-18. **Breach** (Maw hangar): Vrax's codes open the dreadnought, and Sool addresses the boarders directly.
+18. **Breach** (Maw hangar): Vrax's codes open the dreadnought. The strike team takes the breach point and the hangar floor; the Maw's crew start to close the outer door, so Vale jams it at Door Control and guards the lock while MERIDIAN rewrites the door logic (Crewman Oran stays on the booth). After the gantry crews are broken, Ringhold levy deckhand Kirrel calls on the hangar address: the Black Helms have locked forty conscripts in the deck crew hold. Vale slips in unseen, kills the guards and opens the hold; Kirrel points out the turret power room, the couplings are pulled and the two turrets over the ready room destroyed. Sappers light igniters on the fuel manifold to burn the hangar: they are shot off and the main valve closed. The ready room is stormed, the blast doors opened and held while Lt. Asante's dropships land the second wave; Vale escorts Okoye up from her shuttle, Coll, Hadd and the marines stay to hold the doors, the marshalling yard is cleared and Black Helm Gate-Captain Drassu is killed at the spine gate. Sool addresses the boarders directly.
 19. **Engine of Ruin** (Maw reactors): the cradles are overloaded, the children evacuated, and Sool escapes with all twelve shards.
 20. **Black Helm** (Maw command spine): Mor is killed (boss) and the Maw is steered into Ilum.
 
@@ -183,7 +183,7 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Ilyan | **Dead** (mission 10) | Shuttle *Ilyan* named after him |
 | Rhee (PO Sun-Ah, Deck 4 medic) | Alive | Missions 1 and 10 (med bay); at Orrin she takes Deck 4's wounded to the boats on evac sleds |
 | Lasko (CPO Teodora, Meridian boat bay chief) | Alive | Launches the boats at Orrin (mission 10, radio), stays at the board and is captured; freed from the Penance cells in mission 13, launches its pods and takes the last one |
-| Oran, Sethe (Meridian crewmen) | Alive | Mission 13 only; freed on the Penance, Oran holds the cell blocks with Torv, Sethe counts the crew through the gallery |
+| Oran, Sethe (Meridian crewmen) | Alive | Missions 13 and 18; freed on the Penance, Oran holds the cell blocks with Torv, Sethe counts the crew through the gallery; Oran is in the Maw strike team (mission 18) and holds Door Control |
 | Helm-Captain Kordh (Black Helm, Penance detachment) | **Dead** (mission 13) | Boss in the Penance pod bay; Mor's man aboard, held launch control against Vrax |
 | Talon-Breacher Oskal (Black Helm) | **Dead** (mission 10) | Boss at the Meridian's shard cradle |
 | Hadd | Alive | Joins in mission 3 |
@@ -224,6 +224,9 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Talon-Leader Hesk (Black Helm, Teshavar garrison) | **Dead** (mission 12) | Boss in the freight hall |
 | Quishpe (Rosa, Quito Skyhook Anchor Chief) | Alive | Mission 15 only; held in North Control with Tech. Arteaga, both stay on the board |
 | Senn (Ashborn cell-leader) | **Dead** (mission 15) | Boss in the Skyhook's Climber Loading Bay; came to Earth on a Harrow refugee ship |
+| Kirrel (Ringhold levy deckhand, the Maw) | Alive | Mission 18 only (voice); freed from the deck crew hold with forty conscripts, walks to the Ashen Vow |
+| Asante (Lt. Kwame, Diadem dropship pilot) | Alive | Mission 18 only (radio); lands the second wave in the Maw's hangar |
+| Gate-Captain Drassu (Black Helm) | **Dead** (mission 18) | Boss at the Maw's spine gate; ordered the hangar fuel store burned |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
