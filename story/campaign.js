@@ -12,6 +12,8 @@
 //   boss: kind (default 'archon'), phases [{at: hp fraction, adds, say}]
 //   escort: 'VIP name' — that VIP follows the player and must survive the stage.
 //   allies (on a stage): named squadmates who join from this stage on.
+//   scene: set-piece seen outside (windows / sky) when the stage starts; { k, at: 'done' } = when it is completed. k = a key of SCENES in
+//     src/fps-sky.js (debris, shuttles, shuttle-lost, dropship, lift, shuttle-approach, lifeboats, climber, fleet-pass); match the barks around it.
 //   held + heldIn: named UEN party waiting in a room (guarding) until the stage ends, then they follow. lost: squadmates who die as the
 //     stage ends. guards: names of 'defend' props. bossName: boss bar name. `each` barks fire by count, so never name a place in them.
 // NEW mechanics (4, see `note` on first use): alarm (stealth), air (vacuum timer), t:'defend', carry.
@@ -52,7 +54,7 @@ export const CAMPAIGN = [
       { t: 'kill', text: 'Clear the raiders dug in on the shuttle bay',
         start: [[V, "Bay's where they dug in. There's a heavy in there. Aim for the seams in the plate."]],
         done: [[I, "That was a brute. I just — that was a brute."], [V, "You can have your minute later, Ensign."]] },
-      { t: 'hold', time: 75, cap: 6, pool: ['trooper', 'trooper', 'drone', 'trooper', 'brute'], text: 'Hold the crew quarters while the Captain runs for the debris', held: ['Crew. Abara', 'Crew. Lind'], heldIn: 'quarters',
+      { t: 'hold', time: 75, cap: 6, pool: ['trooper', 'trooper', 'drone', 'trooper', 'brute'], text: 'Hold the crew quarters while the Captain runs for the debris', scene: 'debris', held: ['Crew. Abara', 'Crew. Lind'], heldIn: 'quarters',
         start: [[M, "Vale, I'm taking us into the thick of the Drift to shake their escorts. Forty off-shift crew are in quarters. Nothing reaches them."]],
         each: [[S, "Debris impact, port side. Minor."], [V, "They're getting desperate. Good."]],
         done: [[M, "We're in the debris. Their escorts won't follow us in here. Well held."]] },
@@ -117,11 +119,11 @@ export const CAMPAIGN = [
         done: [[H, "The Vharek spiked the clamp network. Every clamp has to be thrown by hand, at the alcove."]] },
       { t: 'use', tag: 'a', count: 4, text: 'Release the four docking clamps by hand', reinforce: ['trooper', 'trooper', 'drone'],
         each: [[TS, "First clamp set clear."], [TS, "Second set clear."], [TS, "Third set clear."], [TS, "All clamps clear. Shuttles are spooling."]] },
-      { t: 'hold', time: 150, cap: 9, pool: ['trooper', 'trooper', 'drone', 'trooper', 'brute', 'warden', 'trooper'], text: 'Hold the ring while the shuttles spool',
+      { t: 'hold', time: 150, cap: 9, pool: ['trooper', 'trooper', 'drone', 'trooper', 'brute', 'warden', 'trooper'], text: 'Hold the ring while the shuttles spool', scene: 'shuttles',
         start: [[M, "Two and a half minutes, Vale. Nothing reaches the airlocks."], [HB, "Airlock east. Cycling. Hostiles inbound. Frame holds the door."]],
         each: [[H, "East airlock's cycling — they're coming through!"], [I, "Shuttles One through Four away!"], [V, "Brute on the concourse. Close and ugly, Lieutenant."], [TS, "Five, Six, Eight, Nine away. Seven is clearing the arm."]],
         done: [[M, "Last shuttle's off the clamps. Well held, all of you."]] },
-      { t: 'kill', text: 'Clear the boarders on the concourse',
+      { t: 'kill', text: 'Clear the boarders on the concourse', scene: 'shuttle-lost',
         start: [[TS, "Shuttle Seven — Seven is hit. Seven is breaking up. We've lost Seven."],
           [VH, "Iron Tithe, all hulls: who fired? Who fired on the barge?"], [VH, "Black Helm Fourth acknowledges. The Marshal's word overrides the Warden's."]],
         done: [[I, "That was a civilian hull. They fired on a civilian hull."], [V, "Two hundred and forty-one on Seven. Hold onto that number, Ensign. Don't hold onto it now."]] },
@@ -200,7 +202,7 @@ export const CAMPAIGN = [
       { t: 'reach', text: 'Leave the vault',
         start: [[X, "Earth officer. You stand in the last words of the people who built this place. Take your pictures and go. I will not stop you today."]],
         done: [[V, "She let us walk. Why'd she let us walk?"]] },
-      { t: 'waves', text: 'Survive the Black Helm landing',
+      { t: 'waves', text: 'Survive the Black Helm landing', scene: 'dropship',
         waves: [['warden', 'trooper', 'trooper'], ['warden', 'brute', 'drone', 'drone'], ['warden', 'warden', 'trooper']],
         start: [[VH, "Black Helm Fourth, landing at the vault. The Warden's leniency is noted. No witness leaves Kessar."], [X, "Hadrek, those are my orders on this ground — Hadrek!"], [HB, "Dropship. Ridge north. Armed. Frame engages."]],
         each: [[V, "Dropship on the ridge. Black helmets."], [I, "Another one! They're not stopping!"], [V, "Last of them. Then we run."]],
@@ -243,7 +245,7 @@ export const CAMPAIGN = [
       { t: 'reach', escort: 'Dome Marshal Isse Ketter', text: 'Escort the shelter-dome column across the causeway', reinforce: ['bulwark', 'trooper', 'trooper', 'drone'],
         start: [[AN, "Isse Ketter runs that dome. If she walks, they'll all walk behind her."]],
         done: [[V, "Column's on the field. Count them later."]] },
-      { t: 'hold', time: 90, cap: 8, pool: ['trooper', 'sniper', 'drone', 'trooper', 'bulwark', 'trooper'], text: 'Hold the shuttle field until the last lift',
+      { t: 'hold', time: 90, cap: 8, pool: ['trooper', 'sniper', 'drone', 'trooper', 'bulwark', 'trooper'], text: 'Hold the shuttle field until the last lift', scene: 'lift',
         start: [[M, "Four shuttles in rotation. Six minutes a round trip. Make the six minutes."]],
         each: [[I, "Lift one away, full!"], [H, "Marksman on the tower, I've got him — no I don't."], [I, "Last lift's on the pad!"]],
         done: [[M, "Everyone on that field is off the field. Board, Vale."]] },
@@ -345,7 +347,7 @@ export const CAMPAIGN = [
       { t: 'reach', air: 120, alarm: true, text: 'Cross the hull to the point-defense blisters', reinforce: ['drone', 'drone'],
         start: [[I, "That's Ilum? It's so big. It doesn't look dead."], [V, "Eyes on your feet, Ensign."], [HB, "Vacuum. Air not required. Frame leads on the hull."]],
         done: [[V, "Blisters ahead. They see our shuttle coming, it's over."]] },
-      { t: 'destroy', count: 2, air: 120, text: 'Disable the two point-defense blisters',
+      { t: 'destroy', count: 2, air: 120, text: 'Disable the two point-defense blisters', scene: { k: 'shuttle-approach', at: 'done' },
         each: [[V, "One blister dark."], [TA, "Both down. Shuttle is on approach. Get inside."]] },
       { t: 'use', tag: 'a', count: 1, air: 120, text: 'Cut through the dorsal hatch',
         done: [[I, "We're in. It smells like rust and incense."]] },
@@ -390,7 +392,7 @@ export const CAMPAIGN = [
         note: "NEW mechanic 'carry': the player holds a heavy object — move speed x0.7, sidearm only, cannot sprint; dropping is not allowed. Squadmates prioritize threats to the carrier. Stage ends on reaching the drop point.",
         start: [[V, "I've got your front. Ilyan, Hadd — rear guard."]],
         done: [[O, "Bay's in sight. Boats are filling. Scuttle is armed. Ten minutes starts now."]] },
-      { t: 'hold', time: 120, cap: 9, pool: ['trooper', 'trooper', 'warden', 'drone', 'brute', 'trooper', 'bulwark'], text: 'Hold the lifeboat bay while the crew boards', lost: ['Ens. Ilyan'],
+      { t: 'hold', time: 120, cap: 9, pool: ['trooper', 'trooper', 'warden', 'drone', 'brute', 'trooper', 'bulwark'], text: 'Hold the lifeboat bay while the crew boards', scene: 'lifeboats', lost: ['Ens. Ilyan'],
         start: [[M, "Bay's the last door. Everything comes through it. Hold it."]],
         each: [[H, "Boat four full! Five loading!"], [V, "They keep coming down the spine. Hold the line."], [H, "Boat six is away. Two to go!"], [V, "Tight on the aft door. Nobody gets past it."]],
         done: [[I, "They're through the aft door — I've got it, Sergeant, I've got it—"], [V, "Ilyan's down. Ilyan's — he's gone. I'm hit. I'm fine. Keep shooting."], [H, "Last boat's loaded. Captain, we're ready to launch."]] },
@@ -579,7 +581,7 @@ export const CAMPAIGN = [
         start: [[H, "They're coming for the gantry clamps. Don't let them plant on it."]],
         each: [[O, "First clamp off the housing. My gloves are smoking."], [H, "Shimmer on the catwalk!"], [O, "Last one. Come on. Come on, you stubborn—"]],
         done: [[O, "Climber car's loaded, rail is live. Fire it, Vale. The big red one. Obviously the big red one."]] },
-      { t: 'use', tag: 'b', count: 1, text: 'Fire the cargo-line emergency rail',
+      { t: 'use', tag: 'b', count: 1, text: 'Fire the cargo-line emergency rail', scene: { k: 'climber', at: 'done' },
         done: [[O, "Shard is away. The Charter Shard is away. A hundred years in that cellar, and I just posted it up the line like a parcel."], [H, "Detonation… thirty kilometres up. Cable's holding. Anchor's intact. Anchor's intact."]] },
       { t: 'kill', text: 'Clear the last Ashborn from the coolant galleries',
         done: [[H, "That's the last of them. They had a manifest. They came to Earth on the Harrow refugee ships. All of them."], [O, "Don't. Don't let anyone hear that and do something stupid with it."]] },
@@ -649,7 +651,7 @@ export const CAMPAIGN = [
         done: [[C, "Breach. Marines, in behind the Lieutenant."]] },
       { t: 'kill', text: 'Clear the control bunker',
         done: [[H, "Bunker's clear. Spire access is up the ladder."]] },
-      { t: 'destroy', count: 1, air: 120, text: 'Destroy the drone-control spire',
+      { t: 'destroy', count: 1, air: 120, text: 'Destroy the drone-control spire', scene: { k: 'fleet-pass', at: 'done' },
         done: [[S, "Every drone in her screen just lost its handler. They are falling out of formation like leaves."]] },
       { t: 'reach', timer: 90, air: 120, text: "Return to the Vow's boarding tube", reinforce: ['drone', 'trooper', 'drone', 'trooper'],
         done: [[M, "Tube's sealed. Mother of Iron is adrift. Ruske's fleet is through. Next stop, the Maw."]] },

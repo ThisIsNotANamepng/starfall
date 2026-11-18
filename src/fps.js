@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ACTS } from './lore.js';
 import { CELL, WALL_H, CRATE_H, VOID, FLOOR, CRATE, DOOR, CONSOLE, CAMPAIGN_DEFS, MAP_DEFS, buildLevel } from './fps-levels.js';
 import { buildWorld, makeEnv, disposeAll } from './fps-world.js';
+import { skyShow } from './fps-sky.js';
 import { makeModels, TEAM_COL } from './fps-models.js';
 import { makeFx } from './fps-fx.js';
 import { makePost } from './fps-post.js';
@@ -137,7 +138,7 @@ async function run(root, opts, resolve) {
   const camera = new THREE.PerspectiveCamera(75, 1, .08, 400), vmCam = new THREE.PerspectiveCamera(52, 1, .01, 6);
   camera.rotation.order = 'YXZ'; camera.layers.enable(1); scene.add(camera);
   const world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), quality: qName, ...(noMats ? {} : { mats }) }), th = world.th; scene.add(world.group); // scans are preloaded above (world.ready is already resolved)
-  renderer.toneMappingExposure = th.expo;
+  renderer.toneMappingExposure = th.expo; const sky = skyShow(scene, L, th, { low: qName === 'low' }); // ambient traffic + story set-pieces outside
   scene.fog = new THREE.FogExp2(th.fog, th.fogD);
   const envRT = makeEnv(renderer, world); scene.environment = vmScene.environment = envRT.texture; scene.environmentIntensity = th.env; vmScene.environmentIntensity = Math.max(.45, th.env);
   const lightCol = new THREE.Color(th.light[0], th.light[1], th.light[2]); { const m = Math.max(lightCol.r, lightCol.g, lightCol.b); lightCol.multiplyScalar(1 / m); }
@@ -705,8 +706,11 @@ async function run(root, opts, resolve) {
     spawnWave(stage.reinforce);log('ALARM',reason);sfx('alarm');
   }
   function stageEach(n) { while(st.each<n){ const bark=stage.each&&stage.each[st.each];st.each++;if(bark)say([bark]); } }
+  const scn = s => typeof s === 'string' ? { k: s } : s;
+  function skyPlay(s) { const k = scn(s.scene).k, a = sky.play(k, s.area ? sky.anchor(cx(s.area[0]), cx(s.area[1])) : sky.anchor(P.pos.x, P.pos.z)); if (a) hostN?.ev('sky', k, a.x, a.z, a.ox, a.oz); log('scene', k); }
   function nextStage() {
     const prevStage=stage;
+    if(stage?.scene&&scn(stage.scene).at==='done')skyPlay(stage);
     if(stage?.power!=null)powerGoal=stage.power;
     for(const n of stage?.lost||[]){const a=actors.find(a=>a.team===0&&a.name===n&&a.alive);if(a)kill(a);} // story deaths (e.g. Ilyan at Orrin) happen as the stage closes
     for(const a of actors)if(a.held){a.held=false;a.ai.role='follow';log('freed',a.name);} // a held party is freed when the stage that spawned it is cleared
@@ -744,6 +748,7 @@ async function run(root, opts, resolve) {
       el.boss.style.display = 'block'; el.bossN.textContent = st.boss.name;
     }
     if(stage.reinforce&&!stage.alarm&&stage.t!=='use')spawnWave(stage.reinforce);
+    if(stage.scene&&scn(stage.scene).at!=='done')skyPlay(stage);
     say(stage.start);opts.audit?.({e:'start',i:stageI,t:stage.t,time,area:stage.area&&Math.hypot(P.pos.x-cx(stage.area[0]),P.pos.z-cx(stage.area[1])),q:radioQ.length});log('stage', stageI, stage.t, stage.text);
   }
   function useConsole(c) {
@@ -1020,7 +1025,7 @@ async function run(root, opts, resolve) {
     camera.position.set(P.pos.x + (Math.random() - .5) * sh, P.pos.y + P.eye + Math.sin(bob * 2) * .035 * bobK + (Math.random() - .5) * sh, P.pos.z + (Math.random() - .5) * sh);
     camera.rotation.set(P.pitch + recoil * .012 + (Math.random() - .5) * sh * .4, P.yaw, P.alive ? Math.sin(bob) * .004 * bobK : Math.min(.9, P.deadT * 1.5));
     const zoom = aiming && P.alive ? w.def.zoomFov : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); fx.setScale(renderer.domElement.height, camera.fov); }
-    world.sky.mesh.position.copy(camera.position); squadMarks();
+    world.sky.mesh.position.copy(camera.position); sky.tick(dt, camera); squadMarks();
     fxLight.intensity *= Math.exp(-22 * dt); vmFlash.intensity *= Math.exp(-30 * dt);
     // viewmodel
     swayX *= Math.exp(-10 * dt); swayY *= Math.exp(-10 * dt);
@@ -1149,10 +1154,10 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
+  const dbg = { sky, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
-  const nc = { peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
+  const nc = { sky, peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
     get objText() { return objText; }, set objText(v) { objText = v; }, objTargets, set netTargets(v) { netTargets = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
     hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark,
     input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };

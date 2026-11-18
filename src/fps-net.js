@@ -10,6 +10,7 @@
 //                     join->host `hello` (resend mission), `join` {team,name}, `leave`.
 //            fast:    host->join `snap`, `am` {w:[[mag,reserve],…] (that friend's weapons in slot order), g:{grenadeKey:n}} (the friend's real ammo, host-authoritative; sent when it changes, plus once a second); join->host `in` {n,rs,x,y,z,yaw,pitch,vx,vz,crouch,aim,fire,pc,rc,gc,gi,uc,slot} (pc/rc/gc/uc = running counters of
 //                     presses / reloads / grenade throws / uses so a dropped packet loses nothing).
+// Events in `snap` (host->join) include ['sky', k, x, z, ox, oz]: a story set-piece outside (src/fps-sky.js), played at that anchor.
 // Trust: the host only reads numbers/booleans from `in`; the client only sets text via textContent or a tag-stripped objective line.
 import * as THREE from 'three';
 
@@ -133,6 +134,7 @@ export function clientNet(c) {
     const [k, ...a] = e;
     if (k === 's') { const [name, x, y, z, vol] = a; if (c.WEAPONS[name] && Math.hypot(x - P.pos.x, z - P.pos.z) < 1.5) return; c.sfx(name, { x, y, z }, vol); } // own shots already sounded locally
     else if (k === 'say') c.say([a[0]]);
+    else if (k === 'sky') c.sky.play(String(a[0]), { x: num(a[1]), z: num(a[2]), ox: num(a[3]), oz: num(a[4], 1) }); // story set-piece outside (host's stage machine)
     else if (k === 'k') c.feedKill(a[0], String(a[1]), a[2], a[3], String(a[4]));
     else if (k === 'hm') { if (a[2] === myId) c.hitMark(a[0], a[1]); } // hit marker only for the shooter
     else if (fx[k]) fx[k](...a.map(unV));
