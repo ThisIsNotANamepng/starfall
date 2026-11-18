@@ -130,6 +130,10 @@ export const CAST = {
     look: { tone: 0, hair: 'braid', grey: false, beard: false, scar: true, glasses: false, build: 'broad' } },
   'HONOUR-CAPTAIN SEVETH': { name: 'Honour-Captain Seveth', role: "Commander of Archon Sool's honour guard, Hall of Vigil (Spindle spire)", faction: 'vharek',
     look: { tone: 3, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
+  'SINGER AMMET': { name: 'Ammet', role: "Stone-singer of Sool's barge crew, Kethra's Last", faction: 'vharek',
+    look: { tone: 3, hair: 'long', grey: true, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'BARGE-CAPTAIN HAVETH': { name: 'Barge-Captain Haveth', role: "Master of Kethra's Last, sailed the forty barges", faction: 'vharek',
+    look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
