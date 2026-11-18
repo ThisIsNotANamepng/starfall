@@ -46,7 +46,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 5. **Dustfall** (Kessar IV, red-desert mining colony, Lattice vault): the Crown is named. Vrax lets Vale leave, and Mor's Black Helms try to stop it. On the way Vale's team breaks the Tithe's hold on the colony (Dome Row, the Colonial Guard post, the power plant feeding the dig) and is guided under the ridge by shift boss Nadia Saye; when Mor's second element goes for the domes, the team holds Dome Row while four thousand miners ride the deep-shaft lifts down below the storm.
 
 ### ACT II — THE LONG REACH (6–10): escalation and a costly defeat
-6. **Harrow Gate** (Harrow, ice-moon colony): the colony's crown-lineage shard is lost and 4,000 of 30,000 colonists are lifted out. The frontier grievance is introduced.
+6. **Harrow Gate** (Harrow, ice-moon colony): the jammers come off the colony uplink and Annock speaks to his people; the team slips through the coolant tunnel to free grid techs Joss Ketter and Hal Lund in Reactor Control, but the Black Helm lifter tears the crown-lineage shard out anyway. The backup heat exchangers are lit and Joss and Hal stay to nurse them by hand. The squad pinning the shelter dome is broken, the clinic cleared (the Black Helms had bandaged two colonists), and Dome Marshal Isse Ketter walks her column across the drone-covered causeway. Field tower retaken, fuel lines opened, the field held through the lifts, Talon-Leader Ruvek killed on the causeway: 4,000 of 30,000 are lifted out. The frontier grievance is introduced.
 7. **The Foundry** (Orrin belt): the drone lines are destroyed. Vale sounds the conscripts' evacuation klaxon, and the Halcyon beacon is found.
 8. **Ghost Ship** (Halcyon derelict): the Crown's cradle is found, along with the HALCYON fragment and the Ashen Vow's name.
 9. **Knife Work** (Fang destroyer hull): the nav core is taken. The planted fold schedule carries Mor's handwritten "M." note, which the player can spot.
@@ -195,6 +195,9 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Varn | Alive; signatory of the Ilum Terms | |
 | Saye (Kessar IV shift boss) | Alive | Mission 5 only; rides the last lift cage down |
 | Teague, Varela (Kessar Colonial Guard) | Alive | Mission 5 only; Varela wounded |
+| Isse Ketter (Harrow dome marshal) | Alive | Mission 6 only; leads the shelter-dome column, boards the last lifts |
+| Joss Ketter, Hal Lund (Harrow grid techs) | **Dead** (after mission 6) | Stay at the heat exchangers; die in the cold before the relief convoy (read in INTERLUDES[5]) |
+| Talon-Leader Ruvek (Black Helm, Fourth Talon) | **Dead** (mission 6) | Rearguard commander on Harrow |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
