@@ -47,6 +47,15 @@
   #game .sfc .pan,#game .sfc .radio,#game .sfc .feed,#game .sfc .prompt,#game .sfc .timer,#game .sfc .score,#game .sfc .boss,#game .sfc .ov .card,
   #game .sfc .pn:not(.mini),#game .sfc .pause,#game .sfc .log,#game .sfc .hint,#game .sfc .modal{zoom:var(--ui)}
   input[type=range]{width:220px;accent-color:var(--accent)}
+  /* Mission-control toggle on a plain checkbox (Settings → Multiplayer, Skirmish → Infinite): hairline switch, orange when on, ON/OFF in mono. */
+  input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:64px;height:24px;flex:none;position:relative;cursor:pointer;border:1px solid rgba(255,255,255,.28);background:rgba(8,8,8,.6);transition:border-color .15s,background .15s}
+  input[type=checkbox]::before{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;background:#8a8a8a;transition:left .15s,background .15s}
+  input[type=checkbox]::after{content:'OFF';position:absolute;right:7px;top:0;line-height:22px;font:11px/22px ui-monospace,monospace;letter-spacing:.12em;color:#8a8a8a}
+  input[type=checkbox]:checked{border-color:#ff5a1f;background:rgba(255,90,31,.14)}
+  input[type=checkbox]:checked::before{left:43px;background:#ff5a1f}
+  input[type=checkbox]:checked::after{content:'ON';right:auto;left:8px;color:#f2f2f2}
+  input[type=checkbox]:hover{border-color:rgba(255,255,255,.5)}
+  input[type=checkbox]:focus-visible{outline:1px solid #ff5a1f;outline-offset:2px}
   .ui-scale{flex-wrap:wrap;justify-content:center}
   .ui-scale span{display:flex;align-items:center;gap:8px}
   .ui-scale input{max-width:calc(40vw / var(--ui))}
