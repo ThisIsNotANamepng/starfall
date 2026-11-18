@@ -96,8 +96,8 @@ if (end === 'joinerleft') {
   H.finish(true); await hp; out('host done, rootChildren', hroot.childNodes.length); if (hroot.childNodes.length) probs.push('host root not empty');
 } else {
   if (end === 'won') H.finish(true); else H.quit();
-  await sleep(1200);
-  for (const f of live) { const ovTxt = f.root.querySelector('.ov')?.innerText.replace(/\s+/g, ' ').slice(0, 80); out(`friend ${f.i} overlay:`, ovTxt, 'state', f.J.state);
+  await sleep(1200); if (end === 'won') out('host overlay:', hroot.querySelector('.ov')?.innerText.replace(/\s+/g, ' ').slice(0, 700)); if (q.has('holdend')) await sleep(1e8); // holdend: leave the end cards up for the budget screenshot
+  for (const f of live) { const ovTxt = f.root.querySelector('.ov')?.innerText.replace(/\s+/g, ' ').slice(0, end === 'won' ? 600 : 80); out(`friend ${f.i} overlay:`, ovTxt, 'state', f.J.state);
     if (end === 'hostleft' && !/Host left/i.test(ovTxt)) probs.push(`friend ${f.i}: no Host left overlay`); if (end === 'won' && !/COMPLETE|VICTORY|DEFEAT|FAILED/i.test(ovTxt)) probs.push(`friend ${f.i}: no end overlay`); f.root.querySelector('.ov').click(); }
   const rs = await Promise.all(live.map(f => f.p)); await hp; out(end === 'hostleft' ? 'host-left ok' : 'end ok', 'joiner results', JSON.stringify(rs), 'rootChildren host', hroot.childNodes.length, 'joiners', F.map(f => f.root.childNodes.length).join());
   if (hroot.childNodes.length || F.some(f => f.root.childNodes.length)) probs.push('roots not empty');
