@@ -291,7 +291,7 @@ async function run(root, opts, resolve) {
     const dx = pos.x - camera.position.x, dz = pos.z - camera.position.z, d = Math.hypot(dx, dz), v = vol / (1 + d * d / 90); if (v < .02) return;
     audio.play(name, v, d > .5 ? (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / d : 0);
   }
-  function say(list) { if (list) for (const l of list) if (l) { radioQ.push(l); hostN?.ev('say', l); } }
+  function say(list) { if (list) for (const l of list) if (l) { radioQ.push([l[0], l[1], time]); hostN?.ev('say', l); } }
   const feedKill = (st_, sn, head, tt, tn) => feed(`<span class="c${st_}">${esc(sn)}</span> ${head ? '◎' : '▸'} <span class="c${tt}">${esc(tn)}</span>`);
   function feed(html) { const d = document.createElement('div'); d.innerHTML = html; el.feed.prepend(d); feedEls.push({ d, t: time + 6 }); if (feedEls.length > 6) feedEls.shift().d.remove(); }
 
@@ -650,11 +650,14 @@ async function run(root, opts, resolve) {
   function stageEach(n) { while(st.each<n){ const bark=stage.each&&stage.each[st.each];st.each++;if(bark)say([bark]); } }
   function nextStage() {
     const prevStage=stage;
-    if (stage) { if(stage.each)for(let i=st.each||0;i<stage.each.length;i++)say([stage.each[i]]);say(stage.done); }
+    // Unfired mid-stage barks are dropped (they used to flood the queue); lines still waiting after 4 s are stale, and the new stage's first line must not wait behind them.
+    for(let i=radioQ.length-1;i>=0;i--)if(time-radioQ[i][2]>4)radioQ.splice(i,1);
+    if (stage) say(stage.done);
+    radioT=0; opts.audit?.({e:'done',i:stageI,time});
     stage = def.stages[++stageI]; exitRing.visible = false; reachAt = null; el.boss.style.display='none';
     if (!stage) return finish(true);
     if(!['kill','waves','hold','defend','use','destroy','reach','boss'].includes(stage.t)){console.warn('[fps] WARN unknown stage type',stage.t);stage={...stage,t:'kill'};}
-    st = { wave: 0, timer: stage.timer || stage.time || 0, spawnT: 2.5, phase: 0, n: 0, pi: 0, each:0, arrived:!stage.area, elapsed:0 };
+    st = { wave: 0, timer: stage.timer || stage.time || 0, spawnT: 2.5, phase: 0, n: 0, pi: 0, each:0, arrived:!stage.area||stage.t==='hold', elapsed:0 };
     for(const e of L.ents)if(e.stage===stageI)spawnEntity(e);
     for(const p of L.props)if(p.stage===stageI&&['core','guard'].includes(p.kind))spawnProp(p);
     for(const ally of stage.allies||[])joinAlly(Array.isArray(ally)?ally[0]:ally,Array.isArray(ally)?ally[1]:'officer');
@@ -679,7 +682,7 @@ async function run(root, opts, resolve) {
       el.boss.style.display = 'block'; el.bossN.textContent = st.boss.name;
     }
     if(stage.reinforce&&!stage.alarm&&stage.t!=='use')spawnWave(stage.reinforce);
-    say(stage.start);log('stage', stageI, stage.t, stage.text);
+    say(stage.start);opts.audit?.({e:'start',i:stageI,t:stage.t,time,area:stage.area&&Math.hypot(P.pos.x-cx(stage.area[0]),P.pos.z-cx(stage.area[1])),q:radioQ.length});log('stage', stageI, stage.t, stage.text);
   }
   function useConsole(c) {
     if(c.used || stage?.t!=='use')return;
@@ -700,7 +703,7 @@ async function run(root, opts, resolve) {
       if(oxygen<=0){P.hp=0;return finish(false,'Suit oxygen exhausted.');}}
     let foes = 0; for (const a of actors) if (a.alive && a.team === 1 && !a.static && !a.remote) foes++;
     let extra = '';
-    if(!st.arrived){const d=Math.hypot(P.pos.x-cx(stage.area[0]),P.pos.z-cx(stage.area[1]));if(d<7){st.arrived=true;log('stage area reached',stageI);}else{objText=esc(stage.text)+` — <em>${Math.ceil(d)}m</em>`;return;}}
+    if(!st.arrived){const d=Math.hypot(P.pos.x-cx(stage.area[0]),P.pos.z-cx(stage.area[1]));if(d<7){st.arrived=true;opts.audit?.({e:'arrive',time});log('stage area reached',stageI);}else{objText=esc(stage.text)+` — <em>${Math.ceil(d)}m</em>`;return;}}
     st.elapsed+=dt;
     if(stage.alarm&&!alarm&&st.seenSince){if(time-st.seenLast>.6)st.seenSince=0;else if(time-st.seenSince>=1.5)triggerAlarm('seen for 1.5s');}
     if(!['waves','use','destroy','hold','defend'].includes(stage.t)&&stage.each)stageEach(Math.floor(st.elapsed/4));
@@ -844,7 +847,7 @@ async function run(root, opts, resolve) {
     for (const d of world.doors) { const o = d.open; d.open = clamp(o + (d.near ? 4 : -2.5) * dt, 0, 1); if (d.open !== o) { d.mesh.position.y = WALL_H / 2 + d.open * (WALL_H - .25); if ((o === 0 || o === 1) && d.wx) sfx('door', v1.set(d.wx, 1, d.wz), .6); } }
   }
   function pumpRadio(dt) {
-    if (radioQ.length && (radioT -= dt) <= 0) { const [who, text] = radioQ.shift(), d = document.createElement('div'); if (/VRAX|SOOL/.test(who)) d.className = 'foe'; d.innerHTML = `<b>${esc(who)}</b>${esc(text)}`; el.radio.append(d); radioEls.push({ d, t: time + 4 + text.length * .045 }); radioT = 1.5 + text.length * .02; comms.push([who, text]); sfx('radio'); if (radioEls.length > 3) radioEls.shift().d.remove(); }
+    if (radioQ.length && (radioT -= dt) <= 0) { const [who, text, tq] = radioQ.shift(), d = document.createElement('div'); if (/VRAX|SOOL/.test(who)) d.className = 'foe'; d.innerHTML = `<b>${esc(who)}</b>${esc(text)}`; el.radio.append(d); radioEls.push({ d, t: time + 4 + text.length * .045 }); radioT = 1.5 + text.length * .02; comms.push([who, text]); opts.audit?.({e:'bark',time,lag:time-tq,who}); sfx('radio'); if (radioEls.length > 3) radioEls.shift().d.remove(); }
   }
   const decayFx = dt => { recoil *= Math.exp(-9 * dt); vmKick *= Math.exp(-13 * dt); shake *= Math.exp(-7 * dt); dmgFlash *= Math.exp(-2.5 * dt); };
   // client tick: no AI, no stages. Mirror actors glide along the host's snapshots, the local player moves by prediction, and its state goes back to the host.
