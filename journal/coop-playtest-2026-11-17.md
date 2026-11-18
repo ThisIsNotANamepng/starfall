@@ -51,3 +51,9 @@ History only. Current state and todos live in `AGENTS.md`.
 - **Playtest UI merged** (Sonnet): items 8, 9, 11, 12 and 13 (ammo bars, objective markers, end stats, room names, polish).
   - Verified after the merge: M1 won, stages, co-op 2 friends PASS, M2 T-map screenshot.
   - Follow-ups are listed in AGENTS.md.
+
+## Round 3 started (2026-11-17, after compaction)
+- Three agents in git worktrees, one branch each, coordinator merges + verifies:
+  - `m2-story` (item 16): Dark Decks power-on brightening + a real captain room with breachers cutting in, the captain's party follows as an escort. Sonnet, PORT 8141.
+  - `squad` (item 14): squad orders (follow / hold / take cover / go to a point on the map). Sonnet, PORT 8142.
+  - `skirmish100` (item 0c): up to 100 allies + 100 enemies in skirmish (AI/path staggering, cheap distant bodies, spawn spread, co-op snapshot interest filtering). Opus, PORT 8143.

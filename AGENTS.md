@@ -66,7 +66,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 3. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles).
 
 ## Recent
-- 2026-11-17 (latest): merged 4c-1 session follow, 4c-2 friend ammo, 4d Fleet multiplayer, connection fix (`npm run serve` relay + SF2 short codes), playtest items 0/0b/1–13 except 0c (100v100). **Nothing in flight.** Next: the remaining playtest items (0c, 14–20) + follow-ups listed under item 8–13. Details: `journal/coop-playtest-2026-11-17.md`.
+- 2026-11-17 (latest): merged 4c-1 session follow, 4c-2 friend ammo, 4d Fleet multiplayer, connection fix (`npm run serve` relay + SF2 short codes), playtest items 0/0b/1–13 except 0c (100v100). **In flight (agents in worktrees, branches not merged yet):** `m2-story` (item 16, Sonnet, PORT 8141), `squad` (item 14, Sonnet, PORT 8142), `skirmish100` (item 0c, Opus, PORT 8143). Then: 15, 17–20 + follow-ups listed under items 8–13. Details: `journal/coop-playtest-2026-11-17.md`.
 - 2026-11-17 (later): `coop8` merged (8-player co-op, skirmish bot-slot fix, `opts.drawEvery` test render skip: co-op tests with `draw=20` run in ~1 min instead of 15-25). Nothing in flight.
 - 2026-11-17: loading screen, campaign star map + 3D planet view + detailed orbiting ships, UI size, multiplayer 4a/4b + opt-in setting, static-site build, look fixes. Details: `journal/features-2026-11-17.md`.
 
