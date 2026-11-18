@@ -124,6 +124,8 @@ export const CAST = {
     look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
   'GUNNER VAY': { name: 'Gunner Vay', role: 'Siege-shelter gunner, Spindle east battery', faction: 'vharek',
     look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'STEWARD ILVEN': { name: 'Steward Ilven', role: "Archon Sool's steward, barge Kethra's Last; a Kethra child of the last barges", faction: 'vharek',
+    look: { tone: 3, hair: 'long', grey: true, beard: false, scar: false, glasses: false, build: 'slim' } },
 };
 
 export const INTERLUDES = [

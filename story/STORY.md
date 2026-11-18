@@ -69,7 +69,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 ### ACT V — THE CROWN (21–24): climax and choice
 21. **The Spindle** (Lattice exterior): off the Diadem drop zone, Vale first guards Dropship Two's wreck while Lt. Asante seals four wounded marines into evac bags. The west gun's crew is cleared and its breech wrecked; the firing plot pulled in the west siege shelter shows the guns are laid by a spotter mast and a fire-control bunker. The centre gun is wrecked and its pit held against a sortie from Kethra's Last. Vale slips into the east shelter unseen, where Gunner Vay (who wrote under the shelter notice) and his crew lay down their rifles and give up the mast; its two relay dishes are cut, Black Helm Gun-Master Torrath is killed in the fire-control bunker (boss) and the east gun wrecked. The fleet passes overhead, the walker counterattack is broken, the gate locks are worked and the gate held until Thessaly lands.
 22. **The Tiers** (spire): Thessaly reads all three walls and learns how to set the Crown down. MERIDIAN volunteers.
-23. **Archon** (Crown chamber): Sool is offered surrender, refuses, and is killed (boss). Ruske orders Coll to take the Crown.
+23. **Archon** (Crown chamber): Torv holds the violet seal and Vale walks the processional way alone. At the parley stone Sool's steward Ilven lets Marrow offer surrender in her own voice; Sool answers with his honour guard. The timing slate is taken from the Keystone's empty cradle in the reliquary (Thessaly: the Crown wakes in steps, and field roots feed the dais shield), Vale slips into the Archon's vigil, reads his helm-record and takes the gate keys, then guards the parley stone while Marrow's offer plays to every helm on the Spindle; ninety of the barge crew take their helms off. In the chamber the gallery Wardens are cleared, the three field roots vented, the barge crew coming up the lift broken and the three pylons destroyed. Sool refuses again and is killed (boss); Torv and Vrax come in to hold the dais, the last barge crew are cleared from the gate for Thessaly and Coll, and Ruske orders Coll to take the Crown.
 24. **Set It Down** (Crown chamber and escape): Coll stands aside, MERIDIAN holds the note, the Crown goes inert, and the survivors escape. Epilogue.
 
 ## Character bible
@@ -240,6 +240,7 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Danso (Cpl. Kofi), Ferro (Pvt.) (UEN Marines, Coll's detachment) | Alive | Mission 19 only; freed in the Maw's lifeboat bay, stay with the boats and ride the last one out with the children |
 | Oathkeeper Thrane (Black Helm, Archon's guard) | **Dead** (mission 19) | Boss at the Maw's barge berth |
 | Halra (boat-warden of the Maw's command spine crews) | Alive | Mission 20 only (voice); her six hundred spine crew launch from the Boat Gallery after Vale cuts the clamps Mor locked; leaves on the last boat |
+| Ilven (Steward, Archon Sool's household, Kethra's Last) | Alive | Mission 23 only (voice at the parley stone); a child of the last Kethra barges with Sool; lets Marrow's offer reach every helm and waits at the spire base with ninety unhelmed barge crew to be counted |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
