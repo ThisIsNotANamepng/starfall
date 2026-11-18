@@ -60,15 +60,15 @@ const SKINS = {
   torv: { human: 1, kit: 'torv', N: 0x14233f, N2: 0x22375e, G: 0xc9a227, glove: 0x1b1d22, bulk: 1, sk: 3, hr: 0 },
   vip: { human: 1, kit: 'vip', N: 0x6e82a6, N2: 0x8497b8, G: 0xd8b840, glove: 0xf0eee8, sk: 1, hr: 4 },
   frame: { frame: 1, N: 0x14233f, N2: 0x1f3558, G: 0xc9a227 }, // Atlas combat frame (robot)
-  vharek: { skin: 0x6e7c75, A: 0x3d3639, D: 0x131012, T: 0x9a2018, glow: 0xff2a1a, am: .85, crest: 1 },
-  brute: { skin: 0x7c7067, A: 0x4c3c36, D: 0x161111, T: 0x741410, glow: 0xff3418, am: .85, crest: 1, bulk: 1 },
-  warden: { skin: 0x66707f, A: 0x302b32, D: 0x100e12, T: 0xc79a2a, glow: 0xff3a22, am: .9, crest: 1 },
-  archon: { skin: 0x6f6275, A: 0x261d24, D: 0x0c090b, T: 0xd8a830, glow: 0xff4a28, am: .95, crest: 1, bulk: 1, horns: 1 },
+  vharek: { skin: 0x687f66, A: 0x3d3639, D: 0x131012, T: 0x9a2018, glow: 0xff2a1a, am: .85, crest: 1 },
+  brute: { skin: 0x84574a, A: 0x4c3c36, D: 0x161111, T: 0x741410, glow: 0xff3418, am: .85, crest: 1, bulk: 1, helm: 1 },
+  warden: { skin: 0x636d8c, A: 0x302b32, D: 0x100e12, T: 0xc79a2a, glow: 0xff3a22, am: .9, crest: 1, helm: 1 },
+  archon: { skin: 0x735580, A: 0x261d24, D: 0x0c090b, T: 0xd8a830, glow: 0xff4a28, am: .95, crest: 1, bulk: 1, horns: 1, helm: 1 },
 };
-SKINS.sniper={...SKINS.vharek,A:0x3c3d4a,T:0x696270,glow:0xff1818,cloak:0x2b2d36,hood:1,lean:1};
-SKINS.saboteur={...SKINS.vharek,A:0x252f30,T:0x32625c,glow:0xb5ff7d,cloak:0x1d2a28,hood:1,lean:1};
-SKINS.bulwark={...SKINS.brute,T:0x8a622a,plates:1};
-SKINS.breacher={...SKINS.brute,T:0xc83a17,plates:1};
+SKINS.sniper={...SKINS.vharek,skin:0x6c7088,A:0x3c3d4a,T:0x696270,glow:0xff1818,cloak:0x2b2d36,hood:1,lean:1};
+SKINS.saboteur={...SKINS.vharek,skin:0x56806e,A:0x252f30,T:0x32625c,glow:0xb5ff7d,cloak:0x1d2a28,hood:1,lean:1};
+SKINS.bulwark={...SKINS.brute,skin:0x7a6248,T:0x8a622a,plates:1};
+SKINS.breacher={...SKINS.brute,skin:0x8a4c3c,T:0xc83a17,plates:1};
 const GUN = [0x1c1e23, .36, .9], GLV = [0x15171b, .72, .1];
 // rifle carried at the shoulder (right grip at gx, left hand on the foregrip); acc = accent colour of the top rail
 const rifleParts = (gx, acc) => [[RB(.065, .12, .44, .016), T(gx, .37, -.5), ...GUN], [B(.03, .025, .3), T(gx, .44, -.5), ...GLV], [Cy(.022, .022, .34, 10), T(gx, .385, -.88, Z), ...GUN], [Cy(.032, .032, .08, 10), T(gx, .385, -1.05, Z), 0x2c2f35, .3, 1],
@@ -189,14 +189,15 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
   // ---- Vharek (living aliens): grey skin, elongated crested skull, slanted red eyes, tusked mandibles; dark iron armour over the body
   function skinGeo(name) {
     if (cache[name]) return cache[name];
-    const s = SKINS[name], k = s.bulk ? 1.2 : s.lean ? .88 : 1, A = [s.A, .6, s.am * .55], D = [s.D, .86, 0], Tm = [s.T, .55, .3], Sk = [mix(s.skin, 0x0c0808, .32), .9, 0], Sd = [mix(s.skin, 0x1a0f12, .6), .92, 0], Cl = [mix(s.A, s.T, .08), .95, 0];
+    const s = SKINS[name], k = s.bulk ? 1.2 : s.lean ? .88 : 1, A = [s.A, .6, s.am * .55], D = [s.D, .86, 0], Tm = [s.T, .55, .3], Sk = [mix(s.skin, 0x0c0808, .08), .5, 0], Sd = [mix(s.skin, 0x1a0f12, .4), .6, 0], Sm = [mix(s.skin, 0x2a1418, .22), .55, 0], Cl = [mix(s.A, s.T, .08), .95, 0];
     const sx = .27 * k, gx = .13;
     const upper = merge([
       [Sp(.15), T(0, .02, 0, 0, 0, 0, 1.15 * k, .75, .9), ...D], [Cy(.15, .15, .07, 16), T(0, .1, 0, 0, 0, 0, 1.1 * k, 1, .85), ...GUN], [Cap(.125, .1, 12), T(0, .2, 0, 0, 0, 0, 1.1 * k, 1, .85), ...D],
-      [lathe([[.1, .26], [.17, .3], [.2, .42], [.2, .52], [.15, .6], [.07, .645]]), T(0, 0, 0, 0, 0, 0, 1.33 * k, 1, .95), ...A],
+      [lathe([[.1, .26], [.17, .3], [.2, .42], [.2, .52], [.15, .6], [.07, .645]]), T(0, 0, 0, 0, 0, 0, 1.33 * k, 1, .95), ...Sm], [RB(.3 * k, .24, .06, .03), T(0, .5, -.2), ...A], [RB(.2 * k, .05, .05, .02), T(0, .38, -.22), ...A],
+      ...[1, -1].flatMap(x => [[B(.2 * k, .012, .01), T(x * .1 * k, .44 + .04, -.172, 0, 0, x * .1), 0x20100f, .8, 0], [B(.2 * k, .012, .01), T(x * .1 * k, .39, -.176, 0, 0, x * .1), 0x20100f, .8, 0]]),
       [RB(.27 * k, .17, .07, .03), T(0, .47, -.165), ...Tm], [RB(.09, .04, .02, .008), T(-.06 * k, .5, -.203), ...Tm], [new THREE.TorusGeometry(.085, .03, 8, 14), T(0, .64, 0, Z), ...Sd],
       [RB(.28, .36, .13, .045), T(0, .44, .2), ...GUN], [Cap(.045, .2), T(.08, .46, .275), ...A], [Cap(.045, .2), T(-.08, .46, .275), ...A],
-      [Sp(.13), T(sx + .01, .6, 0, 0, 0, -.4, 1.3 * k, .68, 1.35), ...Tm], [Sp(.13), T(-sx - .01, .6, 0, 0, 0, .4, 1.3 * k, .68, 1.35), ...Tm], [RB(.1, .17, .13, .03), T(.17 * k, .0, 0), ...A], [RB(.1, .17, .13, .03), T(-.17 * k, .0, 0), ...A],
+      [Sp(.1), T(sx + .01, .6, 0, 0, 0, -.4, 1.3 * k, .62, 1.3), ...Tm], [Sp(.1), T(-sx - .01, .6, 0, 0, 0, .4, 1.3 * k, .62, 1.3), ...Tm], [RB(.1, .17, .13, .03), T(.17 * k, .0, 0), ...A], [RB(.1, .17, .13, .03), T(-.17 * k, .0, 0), ...A],
       [...seg(sx, .56, 0, sx, .33, -.06, .066), ...Sd], [...seg(sx, .33, -.06, gx + .02, .3, -.33, .052), ...Sk], [...seg(sx, .33, -.06, sx - .05, .31, -.2, .066), ...A], [Sp(.056), T(gx + .02, .3, -.34), ...Sk], ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.009, .05, 5), T(gx + .02 + i * .025, .3, -.4, -Z), 0x1a1214, .4, .3]),
       [...seg(-sx, .56, 0, -sx + .02, .34, -.2, .066), ...Sd], [...seg(-sx + .02, .34, -.2, gx - .03, .3, -.7, .052), ...Sk], [...seg(-sx + .02, .34, -.2, -sx - .02, .32, -.42, .066), ...A], [Sp(.056), T(gx - .03, .31, -.71), ...Sk], ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.009, .05, 5), T(gx - .03 + i * .025, .31, -.77, -Z), 0x1a1214, .4, .3]),
       [...seg(0, .6, .03, 0, .73, -.06, .062), ...Sk], [Sp(.1, 12, 8), T(0, .64, .05, 0, 0, 0, 1.5, .75, 1), ...Sd], ...[.64, .68, .72].map(y => [new THREE.TorusGeometry(.06, .01, 5, 12), T(0, y, y * .0 - (y - .6) * .6 + .03, Z + .5, 0, 0), ...Sd]),
@@ -207,7 +208,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
       [RB(.17, .03, .07, .012), T(0, .158, -.1, .15), ...Sd], ...[1, -1].map(x => [Sp(.03, 8, 6), T(x * .05, .128, -.1, 0, 0, x * .4, 1.5, .7, .8), ...Sd]),
       ...[1, -1].map(x => [B(.006, .016, .01), T(x * .011, .078, -.138), 0x1a1214, .5, 0]), [B(.075, .009, .02), T(0, .04, -.112), 0x1a0e10, .5, 0],
       ...[1, -1].flatMap(x => [[new THREE.ConeGeometry(.007, .045, 5), T(x * .036, .052, -.122), 0xcfc8b0, .4, 0], [...seg(x * .055, .06, -.085, x * .07, -.005, -.115, .011), ...Sd], [new THREE.ConeGeometry(.016, .075, 5), T(x * .105, .15, .07, 0, 0, -x * (Z - .35)), ...Sd]]),
-      [new THREE.SphereGeometry(.105, 16, 10, Math.PI / 2 - 1.3, 2.6, .3, 1.7), T(0, .14, .05, 0, 0, 0, .92 * 1.06, 1.08 * 1.06, 1.7 * 1.04), ...A],
+      ...(s.helm ? [[new THREE.SphereGeometry(.105, 16, 10, Math.PI / 2 - 1.3, 2.6, .3, 1.7), T(0, .14, .05, 0, 0, 0, .92 * 1.06, 1.08 * 1.06, 1.7 * 1.04), ...A]] : [[Sp(.045, 8, 6), T(0, .2, -.02, 0, 0, 0, 1.6, .5, 2.6), ...Sd], [RB(.15, .012, .05, .006), T(0, .19, -.115, .1), ...Sd]]),
       ...(s.crest ? [[RB(.022, .05, .34, .01), T(0, .252, .09, .3), ...Sd], [B(.01, .008, .26), T(0, .283, .09, .3), ...Tm], ...[0, 1, 2, 3].map(i => [new THREE.ConeGeometry(.012, .05, 5), T(0, .27 - i * .012, .0 + i * .085, -.3 + i * .15), ...Sd])] : []),
       ...(s.horns ? [[new THREE.ConeGeometry(.04, .3, 8), T(.13, .3, 0, 0, 0, -.5), ...Tm], [new THREE.ConeGeometry(.04, .3, 8), T(-.13, .3, 0, 0, 0, .5), ...Tm]] : [])]);
     const visor = merge(eyeP);

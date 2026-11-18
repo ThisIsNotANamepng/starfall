@@ -21,7 +21,7 @@ export function start(root, opts = {}) {
 }
 
 // skirmish Vharek mix: troopers, drones/mites, brutes, wardens, plus the newer kinds at low frequency
-const SK_FOES = ['trooper', 'trooper', 'drone', 'trooper', 'brute', 'mite', 'trooper', 'sniper', 'warden', 'breacher', 'bulwark', 'walker'];
+const SK_FOES = ['trooper', 'trooper', 'drone', 'trooper', 'brute', 'trooper', 'trooper', 'sniper', 'warden', 'breacher', 'bulwark', 'walker'];
 const SKIRMISH_NAMES = [['Sgt. Torv', 'Ens. Ilyan', 'Cpl. Hadd', 'Crew. Oran', 'Crew. Sethe', 'Ens. Mirov', 'PO Quill', 'Cpl. Denholm'], ['Krath', 'Vorzag', 'Dhurn', 'Sketh', 'Morvak', 'Ghazr', 'Ulvek', 'Tharn', 'Brokk', 'Zhev', 'Ragan', 'Yurth']];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
