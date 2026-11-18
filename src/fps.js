@@ -2,7 +2,7 @@
 // Debug hook: opts.autoplay (or ?bot in the URL) lets an AI drive the player; opts.timeScale runs N sim steps per frame; opts.god = invulnerable.
 import * as THREE from 'three';
 import { ACTS } from './lore.js';
-import { CELL, WALL_H, CRATE_H, VOID, FLOOR, CRATE, DOOR, CONSOLE, CAMPAIGN_DEFS, MAP_DEFS, buildLevel } from './fps-levels.js';
+import { CELL, WALL_H, CRATE_H, VOID, FLOOR, CRATE, DOOR, CONSOLE, CAMPAIGN_DEFS, MAP_DEFS, RANGE_DEF, buildLevel } from './fps-levels.js';
 import { buildWorld, makeEnv, disposeAll } from './fps-world.js';
 import { skyShow } from './fps-sky.js';
 import { makeModels, TEAM_COL } from './fps-models.js';
@@ -73,7 +73,7 @@ const CSS = `
 .sfc .ammo .mag{display:flex;gap:2px;height:8px}.sfc .ammo .mag i{flex:1;background:rgba(255,255,255,.16)}.sfc .ammo .mag i.on{background:#f2f2f2}.sfc .ammo .bar{margin:6px 0 0}.sfc .ammo .bar i{background:#8a8a8a}
 .sfc .ammo.lo .n{color:#ff5a1f}.sfc .ammo.lo .mag i.on,.sfc .ammo.lo .bar i{background:#ff5a1f}.sfc .ammo.mt .n{color:#ff3b30}.sfc .ammo.mt .mag i,.sfc .ammo.mt .bar i{background:#ff3b30;opacity:.45}.sfc .slots{display:flex;gap:4px;justify-content:flex-end;margin-top:10px}.sfc .gear{font-size:10px;letter-spacing:.16em;line-height:1.6;text-transform:uppercase;color:#8a8a8a;margin-top:8px}.sfc .gear:empty{display:none}
 .sfc .slots i{font-style:normal;font-size:11px;padding:1px 0;flex:0 1 23px;min-width:0;text-align:center;border:1px solid rgba(255,255,255,.16);color:#8a8a8a}.sfc .slots i.on{border-color:#ff5a1f;color:#f2f2f2}.sfc .slots i.mt{color:#ff3b30}
-.sfc .sqm{position:absolute;transform:translate(-50%,-100%);min-width:16px;text-align:center;font-size:11px;line-height:16px;color:#f2f2f2;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.3);pointer-events:none}.sfc .sqm.on{color:#ff5a1f;border-color:#ff5a1f}.sfc .sqm.sel{color:#080808;background:#ff5a1f;border-color:#ff5a1f}
+.sfc .sqm{position:absolute;transform:translate(-50%,-100%);min-width:16px;text-align:center;font-size:11px;line-height:16px;color:#f2f2f2;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.3);pointer-events:none}.sfc .sqm.on{color:#ff5a1f;border-color:#ff5a1f}.sfc .sqm.sel{color:#080808;background:#ff5a1f;border-color:#ff5a1f}.sfc .dmgc{position:absolute;transform:translate(-50%,-100%);font-size:26px;line-height:30px;color:#f2f2f2;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.16);padding:2px 12px 4px;text-align:center;pointer-events:none}.sfc .dmgc small{display:block;font-size:11px;line-height:14px;letter-spacing:.14em;color:#ff5a1f}
 .sfc .prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:12px;letter-spacing:.18em;text-transform:uppercase;background:rgba(8,8,8,.6);padding:7px 16px;border:1px solid rgba(255,255,255,.16);display:none}.sfc .prompt b{color:#ff5a1f;font-weight:500}
 .sfc .timer{position:absolute;left:50%;top:96px;transform:translateX(-50%);font-size:28px;color:#ff5a1f;display:none}
 .sfc .sb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;display:none;min-width:520px}
@@ -96,7 +96,7 @@ const CSS = `
 async function run(root, opts, resolve) {
   const skirmish = opts.mode === 'skirmish';
   const skFoes = SK_FOES.filter(k => !Array.isArray(opts.foes) || opts.foes.includes(k)), foes = skFoes.length ? skFoes : SK_FOES; // opts.foes = chosen enemy kinds; the trooper weighting of SK_FOES is kept
-  const base = opts.testDef || (skirmish ? (MAP_DEFS.find(m => m.id === opts.map) || MAP_DEFS[0]) : CAMPAIGN_DEFS[clamp(opts.level | 0, 0, CAMPAIGN_DEFS.length - 1)]);
+  const base = opts.testDef || (opts.range ? RANGE_DEF : skirmish ? (MAP_DEFS.find(m => m.id === opts.map) || MAP_DEFS[0]) : CAMPAIGN_DEFS[clamp(opts.level | 0, 0, CAMPAIGN_DEFS.length - 1)]);
   const vr = !skirmish && opts.variant && base.variants && base.variants[opts.variant]; // finale choice: same layout and stage mechanics, new words
   const def = vr ? { ...base, ...vr, stages: base.stages.map((s, j) => ({ ...s, ...(vr.stages && vr.stages[j]) })) } : base;
   const auto = !!opts.autoplay || /[?&]bot\b/.test(location.search), tscale = Math.max(1, opts.timeScale | 0);
@@ -305,6 +305,7 @@ async function run(root, opts, resolve) {
   let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, nearAir = null, alarm = false;
   let animLod = false, stepN = 0; // big skirmish (> 60 actors, set per step): LOS cap, path budget, animation LOD, spread spawns (see CLAUDE.md)
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
+  let dummy = null, dmgEl = null; // firing range (opts.range): the target dummy and its damage counter
   let swingT = 0, mouse0 = false, pressed = false, aiming = false, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, tst = [{ k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }, { k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }], lastLog = 0, failT = 0, failWhy = '', ventT = 0, cp = null; // cp = campaign checkpoint (item 20): where/with what the player respawns after dying
   let nearLimpet = null, stageI = -1, stage = null, st = {}, reachAt = null, objText = '', nearCon = null, nearPad = null;
   const radioQ = [], comms = []; let radioT = 0; const radioEls = [], feedEls = [];
@@ -522,6 +523,7 @@ async function run(root, opts, resolve) {
     if(weapon.melee&&src&& !slabFacing(t,src)) amt*=weapon.backstab||1;
     if(t.kind==='guard'&&amt>0){sfx('guardhit',t.pos,.6);}
     const parts=damageParts(amt,t,weapon,rear), sh0=t.shield, hp0=t.hp; t.shield-=parts.shield; const rem=parts.hp;
+    if (t.dummy) { const d = parts.shield + parts.hp; t.dmg = (time < t.dmgT ? t.dmg : 0) + d; t.last = d; t.dmgT = time + 3; t.shield = sh0; t.hp = t.maxHp + rem; log('dummy hit', d.toFixed(1), 'total', t.dmg.toFixed(1), weapon.key || weapon.id || '', head ? 'head' : ''); } // range dummy: full damage counted, health always back to full
     if (src && src.team !== t.team && !t.static && t.kind !== 'guard' && t.kind !== 'core') { const dealt = Math.max(0, Math.min(sh0, parts.shield) + Math.min(hp0, rem)); src.st.dd += dealt; t.st.dt += dealt; tst[src.team].dd += dealt; tst[t.team].dt += dealt; src.st.ht++; tst[src.team].ht++; if (head && !isRobot(t)) { src.st.hs++; tst[src.team].hs++; } }
     t.shieldT = 4; t.hp -= rem; if(t.kind==='guard'&&t.model?.setDamage){t.model.setDamage(clamp(1-t.hp/t.maxHp,0,1));log('guard damage',(1-t.hp/t.maxHp).toFixed(2));} t.flinch = isRobot(t) ? 0 : 1; t.hitT = time; if(stunFor(weapon,t)>t.stunT)t.stunT=stunFor(weapon,t); t.ai.alert = true; if (src && src.team !== t.team) t.ai.hint = src;
     if (t.isPlayer && amt > 0) { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx(t.shield > 0 ? 'shield' : 'hurt', null, .8);
@@ -645,6 +647,11 @@ async function run(root, opts, resolve) {
     if (o.k === 'patrol' && d < 1.5) { [o.x, o.ax] = [o.ax, o.x]; [o.z, o.az] = [o.az, o.z]; }
     else if (o.k === 'go' && d < 1.5) { o.k = 'hold'; o.l = 'H'; }
     return d > (o.k === 'hold' ? 2.5 : 1) ? o : null; }
+  function dummyMark() { if (!dummy) return; // damage counter over the dummy's head: running total + last hit, gone 3 s after the last hit
+    if (!dmgEl) { dmgEl = document.createElement('div'); dmgEl.className = 'dmgc num'; wrap.append(dmgEl); }
+    const v = dummy.pos.clone(); v.y += 2.4 * dummy.sc; v.project(camera); const on = time < dummy.dmgT && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !bigMap;
+    dmgEl.style.display = on ? '' : 'none'; if (!on) return; const f = x => String(Math.round(x * 10) / 10);
+    dmgEl.innerHTML = `${f(dummy.dmg)}<small>LAST HIT ${f(dummy.last)}</small>`; dmgEl.style.left = (v.x * .5 + .5) * 100 + '%'; dmgEl.style.top = (.5 - v.y * .5) * 100 + '%'; }
   const sqEls = []; // pooled HUD markers above allies: letter = current order (F = following)
   function squadMarks() {
     const s = clientN || bigMap || !P.alive ? [] : squad(); let n = 0;
@@ -701,7 +708,7 @@ async function run(root, opts, resolve) {
     } else { ai.path = null; ai.goalCell = -1; }
   }
   function botUpdate(b, dt) {
-    const ai = b.ai;
+    const ai = b.ai; if (b.dummy) { b.vel.set(0, 0, 0); return; } // firing-range dummy: never moves, never shoots
     if(b.kind==='limpet'){b.mineT-=dt;if(b.model?.glowMat)b.model.glowMat.color.setHex(Math.sin(time*(b.mineT>0?14:5))>0?0xff3020:0x220400);if(b.mineT<=0&&actors.some(o=>o.alive&&o.team!==b.team&&dist(b,o)<3)){kill(b,b.mineOwner||b,false);}return;}
     if(b.stunT>0){b.vel.multiplyScalar(.7);b.charge=0;return;}
     ai.thinkT -= dt; ai.react -= dt; ai.coverT -= dt; ai.coverCd -= dt; ai.settle = Math.max(0, ai.settle - dt * 1.5);
@@ -822,7 +829,7 @@ async function run(root, opts, resolve) {
   }
   function missionTick(dt) {
     if (failT > 0) { failT -= dt; if (failT <= 0) finish(false, failWhy); return; }
-    if (skirmish) { objText = scoreLimit === Infinity ? 'Team deathmatch — <em>no score limit</em>' : `Team deathmatch — first to <em>${scoreLimit}</em>`; if (score[0] >= scoreLimit || score[1] >= scoreLimit) finish(score[0] >= scoreLimit); return; }
+    if (skirmish) { objText = opts.range ? 'Shoot the dummy: damage shows over its head' : scoreLimit === Infinity ? 'Team deathmatch — <em>no score limit</em>' : `Team deathmatch — first to <em>${scoreLimit}</em>`; if (score[0] >= scoreLimit || score[1] >= scoreLimit) finish(score[0] >= scoreLimit); return; }
     if (!stage) return;
     const active=stage;
     if(st.vip&&!st.vip.alive)return finish(false,st.vip.name+' was lost.');
@@ -887,10 +894,11 @@ async function run(root, opts, resolve) {
   }
   if (isClient) { for (const p of L.props) staticProp(p); } // everything alive comes from the host's snapshots
   else if (skirmish) {
-    const na = clamp(opts.allies | 0, 0, 100), ne = clamp(opts.enemies | 0 || 1, 1, 100), big = na + ne > 60, N0 = L.spawns[0].length, N1 = L.spawns[1].length, nm = (t, i) => SKIRMISH_NAMES[t][i % SKIRMISH_NAMES[t].length] + (i >= SKIRMISH_NAMES[t].length ? ' ' + (1 + i / SKIRMISH_NAMES[t].length | 0) : '');
+    const na = opts.range ? 0 : clamp(opts.allies | 0, 0, 100), ne = clamp(opts.enemies | 0 || 1, 1, 100), big = na + ne > 60, N0 = L.spawns[0].length, N1 = L.spawns[1].length, nm = (t, i) => SKIRMISH_NAMES[t][i % SKIRMISH_NAMES[t].length] + (i >= SKIRMISH_NAMES[t].length ? ' ' + (1 + i / SKIRMISH_NAMES[t].length | 0) : '');
     const nr = opts.robots == null ? -1 : clamp(opts.robots | 0, 0, na), isFrame = i => nr < 0 ? i % 4 === 3 : Math.floor((i + 1) * nr / na) > Math.floor(i * nr / na); // opts.robots = how many allies are Atlas Frames (spread evenly)
     for (let i = 0; i < na; i++) { const s = L.spawns[0][(i + 1) % N0], at = spreadAt(s, big ? (i + 1) / N0 | 0 : 0), a = mkActor(isFrame(i) ? 'frame' : i === 0 ? 'torv' : 'officer', 0, at.x, at.z, isFrame(i) ? 'Frame H' + (i >> 2) + '-' + (10 + i) : nm(0, i), 'hunt'); if (i % 3 === 2 && a.kind === 'officer') { a.weapons[0] = { key: 'scatter', def: WEAPONS.scatter, mag: 6, reserve: 0 }; } }
-    for (let i = 0; i < ne; i++) { const s = L.spawns[1][i % N1], at = spreadAt(s, big ? i / N1 | 0 : 0); mkActor(foes[i % foes.length], 1, at.x, at.z, nm(1, i), 'hunt'); }
+    if (opts.range) { const s = L.spawns[1][0]; dummy = mkActor('trooper', 1, cx(s.x), cx(s.y), 'Target Dummy', 'hunt'); dummy.dummy = true; dummy.yaw = Math.PI; dummy.dmg = dummy.last = 0; dummy.dmgT = -1; } // TEST mode: one unkillable, motionless target
+    else for (let i = 0; i < ne; i++) { const s = L.spawns[1][i % N1], at = spreadAt(s, big ? i / N1 | 0 : 0); mkActor(foes[i % foes.length], 1, at.x, at.z, nm(1, i), 'hunt'); }
   } else {
     (def.allies||[]).forEach((entry,i)=>{const [name,kind]=Array.isArray(entry)?entry:[entry,/Torv/.test(entry)?'torv':'officer'];const s=L.spawns[0][i%L.spawns[0].length];joinAlly(name,kind,s);});
     for (const e of L.ents) if(e.stage===undefined)spawnEntity(e);
@@ -937,9 +945,10 @@ async function run(root, opts, resolve) {
       else { let any = false; const got = []; // Vharek drops also feed UEN guns (so kill drops always help); UEN crates skip Vharek-pool guns. Current weapon first, empty guns included.
         for (const w of [a.weapons[a.cur], ...a.weapons.filter((_, i) => i !== a.cur)]) { const cap = w.def.reserve * 1.5; if (w.def.melee || w.key === 'sidearm' || (w.def.pool === 'vharek' && p.type !== 'vharek') || w.reserve >= cap) continue;
           const n = Math.min(cap, w.reserve + Math.ceil(w.def.mag * 1.5)) - w.reserve; w.reserve += n; any = true; got.push('+' + n + ' ' + w.def.name.toUpperCase()); }
-        const G = a.remote ? a.net.gren : grenades; if (p.type !== 'vharek') for (const k of GRENADES) if (issued.includes(k) && G[k] < WEAPONS[k].reserve) { G[k]++; any = true; got.push('+1 ' + WEAPONS[k].name.toUpperCase()); }
+        const G = a.remote ? a.net.gren : grenades, have = GRENADES.reduce((n, k) => n + (issued.includes(k) ? G[k] : 0), 0), gk = [GRENADES[a.remote ? a.net.gi : grenadeI], ...GRENADES].find(k => k && issued.includes(k)); // any ammo box: +1 grenade (selected type) while under 3 in total
+        if (gk && have < 3) { G[gk]++; any = true; got.push('+1 ' + WEAPONS[gk].name.toUpperCase()); }
         if (!any) { if (a.isPlayer) toast('AMMO FULL'); continue; } if (a.isPlayer) toast(got.slice(0, 2).join(' · ') + (got.length > 2 ? ' · +' + (got.length - 2) + ' MORE' : '')); }
-      p.on = false; p.mesh.visible = false; p.t = skirmish ? (p.type === 'shield' ? SHIELD_RESPAWN : 20) : 1e9; sfx('pickup', a.isPlayer ? null : a.pos); }
+      p.on = false; p.mesh.visible = false; p.t = opts.range ? .3 : skirmish ? (p.type === 'shield' ? SHIELD_RESPAWN : 20) : 1e9; /* range: the ammo box is back at once */ sfx('pickup', a.isPlayer ? null : a.pos); }
   }
   // ------------------------------------------------------------ turret shield (item 21): pickup -> F places it ahead of you -> solid, absorbs enemy fire from the front, never regenerates
   function addShield(team, x, z, yaw, hp, id) { const s = mkShield(id ?? shId++, team, x, z, yaw, hp); s.m = models.shield(team); s.m.group.position.set(x, 0, z); s.m.group.rotation.y = yaw; scene.add(s.m.group); shields.push(s); return s; }
@@ -1061,7 +1070,7 @@ async function run(root, opts, resolve) {
     const cov = inCover(P); el.vit.classList.toggle('cov', !!cov); if (cov) { el.shdn.textContent = cov.hp | 0; el.shb.style.width = cov.hp / cov.max * 100 + '%'; }
     el.obj.innerHTML = objText;
     el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air?'O₂ '+Math.max(0,Math.ceil(oxygen))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+(P.kit?'SHIELD · F · ':'')+ (issued.some(k=>GRENADES.includes(k))?WEAPONS[GRENADES[grenadeI]].name+'\u00a0×'+grenades[GRENADES[grenadeI]]+' ·\u00a0G\u00a0/\u00a0H':'');
-    if (skirmish) el.score.innerHTML = `<span class="a">${score[0]} <small>UEN</small></span><span class="b"><small>DOMINION</small> ${score[1]}</span>`;
+    if (skirmish && !opts.range) el.score.innerHTML = `<span class="a">${score[0]} <small>UEN</small></span><span class="b"><small>DOMINION</small> ${score[1]}</span>`;
     while (radioEls.length && radioEls[0].t < time) radioEls.shift().d.remove(); while (feedEls.length && feedEls[0].t < time) feedEls.shift().d.remove();
     if (el.sb.style.display === 'block') fillSB();
     findNear();
@@ -1124,7 +1133,7 @@ async function run(root, opts, resolve) {
     camera.position.set(P.pos.x + (Math.random() - .5) * sh, P.pos.y + P.eye + Math.sin(bob * 2) * .035 * bobK + (Math.random() - .5) * sh, P.pos.z + (Math.random() - .5) * sh);
     camera.rotation.set(P.pitch + recoil * .012 + (Math.random() - .5) * sh * .4, P.yaw, P.alive ? Math.sin(bob) * .004 * bobK : Math.min(.9, P.deadT * 1.5));
     const zoom = aiming && P.alive ? w.def.zoomFov : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); fx.setScale(renderer.domElement.height, camera.fov); }
-    world.sky.mesh.position.copy(camera.position); sky.tick(dt, camera); squadMarks(); fadeTags();
+    world.sky.mesh.position.copy(camera.position); sky.tick(dt, camera); squadMarks(); fadeTags(); dummyMark();
     fxLight.intensity *= Math.exp(-22 * dt); vmFlash.intensity *= Math.exp(-30 * dt);
     // viewmodel
     swayX *= Math.exp(-10 * dt); swayY *= Math.exp(-10 * dt);
@@ -1265,10 +1274,10 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
     get objText() { return objText; }, set objText(v) { objText = v; }, objTargets, set netTargets(v) { netTargets = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
     hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark,
     input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };
-  if (isClient) clientN = clientNet(nc); else if (peers.length) hostN = hostNet(nc);
+  if (isClient) clientN = clientNet(nc); else if (peers.length && !opts.range) hostN = hostNet(nc); // the firing range is solo (friends have no range level)
   applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   if (clientN) showOv(`<div class="card"><h5>CO-OP · JOINING YOUR FRIEND'S MISSION</h5><h1>${esc(def.name)}</h1><h2>${P.team ? 'DOMINION ENEMY' : 'UEN SQUADMATE'}</h2><p>${skirmish ? 'You join a skirmish already under way.' : esc(def.brief)}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · F deploy turret shield · E interact · TAB roster · ESC leave</p><div class="go">CLICK TO JOIN</div></div>`);
-  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield (pick one up first) · Y select the ally you face (again = deselect, Shift+Y = clear; orders then go to the selected only) · Z/X/B/N/M squad: follow/hold/cover/go/patrol (B/N/M: the spot you aim at, or the T-map cursor; T map: drag = spread on a line, Shift+click or Shift+N = split between points) · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
+  else if (skirmish) showOv(`<div class="card"><h5>${opts.range ? 'TEST MODE' : 'SKIRMISH — TEAM DEATHMATCH'}</h5><h1>${esc(def.name)}</h1><p>${opts.range ? 'Every skirmish weapon is issued. The dummy cannot move, shoot or die: its counter shows the damage you deal and resets 3 s after the last hit. The ammo box refills at once. Quit from the pause menu (Esc).' : ''}${opts.range ? '' : scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield (pick one up first) · Y select the ally you face (again = deselect, Shift+Y = clear; orders then go to the selected only) · Z/X/B/N/M squad: follow/hold/cover/go/patrol (B/N/M: the spot you aim at, or the T-map cursor; T map: drag = spread on a line, Shift+click or Shift+N = split between points) · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
   else { const nw = Object.keys(UNLOCK).filter(k=>UNLOCK[k]===def.index).map(k=>`<p class="acc">NEW ISSUE — ${esc(WEAPONS[k].name)}</p>`).join('');
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
 <p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield · Y select the ally you face (again = deselect, Shift+Y = clear; orders then go to the selected only) · Z/X/B/N/M squad: follow/hold/cover/go/patrol (B/N/M: the spot you aim at, or the T-map cursor; T map: drag = spread on a line, Shift+click or Shift+N = split between points) · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }

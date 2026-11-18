@@ -60,6 +60,7 @@ function home() {
   const p = h('<div class=panel></div>'); menu.append(p);
   btn(p, 'CAMPAIGN', 'First-person story missions: the United Earth Navy against the Vharek invasion', campaign);
   btn(p, 'SKIRMISH', 'First-person team battle with CPU squadmates and enemies', skirmish);
+  btn(p, 'FIRING RANGE', 'Test mode: every weapon, a dummy that shows the damage it takes, an endless ammo box', () => play('./fps.js', { mode: 'skirmish', map: 'range', range: true, allies: 0, enemies: 1, difficulty: 1, scoreLimit: Infinity }, home));
   btn(p, 'FLEET COMMAND', 'Command starships in tactical fleet battles', fleet);
   if (save.mp || relayUp) btn(p, 'CO-OP', relayUp ? 'Play with friends through this server' : 'Connect to friends (peer to peer, copy-paste codes)', coop);
   btn(p, 'SETTINGS', 'UI size, multiplayer', settings);

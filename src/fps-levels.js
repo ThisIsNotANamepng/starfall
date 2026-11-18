@@ -107,6 +107,12 @@ const G = {
     }
     L.player = { x: 21, y: 35 };
   },
+  // Firing range (main menu TEST mode): one bare hall, player at the south end with an ammo box, the target dummy's spot 20 cells north
+  range(L) {
+    L.labels = [{ name: 'Firing Range', x: 2, y: 2, w: 16, h: 28 }];
+    L.r(2, 2, 16, 28).walls().sp(0, 10, 27).sp(1, 10, 7).pk('ammo', 12, 27);
+    L.player = { x: 10, y: 27 };
+  },
   // Hangar deck with two ready rooms and flanking service corridors (Maw hangar in campaign, flight deck in skirmish)
   deck(L, sk) {
     L.labels = [['Flight Deck', 21, 15, 22, 16], ['Ready Room W', 5, 15, 7, 12], ['Ready Room E', 36, 15, 7, 12], ['North Service', 21, 3, 34, 2], ['South Service', 21, 27, 34, 2]].map(([name, x, y, w, h]) => ({ name, x, y, w, h }));
@@ -125,6 +131,7 @@ const G = {
 };
 
 export const CAMPAIGN_DEFS = CAMPAIGN_LAYOUT_DEFS;
+export const RANGE_DEF = { id: 'range', name: 'Firing Range', gen: 'range', size: [20, 32], theme: 'concord' }; // TEST mode only: not in MAP_DEFS (menu list, selfCheck counts)
 export const MAP_DEFS = [
   { id: 'deck', name: 'Meridian Flight Deck', gen: 'deck', size: [42, 30], theme: 'concord' },
   { id: 'ring', name: 'Tessa Docking Ring', gen: 'ring', size: [40, 40], theme: 'tessa' },
