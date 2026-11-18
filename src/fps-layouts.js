@@ -207,7 +207,7 @@ export const LAYOUTS = [
       R('gate', 32, 70, 18, 11), R('floor', 15, 19, 52, 45), R('galleryN', 13, 5, 56, 9), R('galleryW', 3, 16, 9, 49), R('galleryE', 71, 16, 8, 49), R('dais', 29, 26, 25, 23),
       R('roots', 86, 30, 20, 20), R('lift', 86, 3, 20, 14)],
     links: ['seal-processional', 'processional-reliquary', 'processional-vigil', 'processional-gate',
-      'gate-floor', 'floor-galleryN', 'floor-galleryW', 'floor-galleryE', 'galleryW-galleryN', 'galleryE-galleryN', 'galleryE-roots', 'galleryN-lift'],
+      'gate-floor', 'floor-galleryN', 'floor-galleryW', 'floor-galleryE', 'galleryW-galleryN', 'galleryE-galleryN', 'galleryE-roots', 'galleryN-lift', 'roots-lift'],
     sites: ['processional', 'processional', 'processional', 'reliquary', 'reliquary', 'vigil', 'vigil', 'processional', 'floor', ['galleryN', 'galleryW', 'galleryE'],
       'roots', ['roots', 'roots', 'roots'], 'lift', ['dais', 'dais', 'dais'], 'dais', 'dais', 'gate', 'dais'],
     blocks: [[21, 25, 3, 5], [59, 25, 3, 5], [21, 53, 3, 5], [59, 53, 3, 5], [12, 92, 2, 4], [22, 96, 2, 4], [58, 96, 2, 4], [68, 92, 2, 4], [92, 36, 3, 2], [98, 44, 3, 2]],
