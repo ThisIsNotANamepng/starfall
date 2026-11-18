@@ -17,7 +17,7 @@ const tile = () => g.appendChild(document.createElement('div'));
 const hroot = tile(), prs = Array.from({ length: N }, () => pair(num('lat', 50), num('drop', 0))), A = prs.map(p => p[0]);
 const F = Array.from({ length: N }, (_, i) => ({ i, B: prs[i][1], root: tile(), team: teams[i], snaps: 0, bytes: 0, hm: 0, left: false })); // F[i]: friend i's client
 let H, t0 = 0; const evKinds = {};
-for (const f of F) f.B.on('snap', m => { f.snaps++; const nb = JSON.stringify(m).length; f.bytes += nb; f.max = Math.max(f.max || 0, nb); f.lastA = m.a.length; f.ids = new Set(m.a.map(r => r[0])); f.filt = !!m.f; for (const e of m.ev) { if (f.i === 0) evKinds[e[0]] = (evKinds[e[0]] || 0) + 1; if (e[0] === 'hm' && f.R && e[3] === f.R.id) f.hm++ } });
+for (const f of F) f.B.on('snap', m => { f.snaps++; const nb = JSON.stringify(m).length; f.bytes += nb; f.max = Math.max(f.max || 0, nb); f.lastA = m.a.length; f.lastRows = m.a; f.ids = new Set(m.a.map(r => r[0])); f.filt = !!m.f; for (const e of m.ev) { if (f.i === 0) evKinds[e[0]] = (evKinds[e[0]] || 0) + 1; if (e[0] === 'hm' && f.R && e[3] === f.R.id) f.hm++ } });
 const mission = new Promise(res => F[0].B.on('mission', res));
 const o = q.has('sk') ? { mode: 'skirmish', map: q.get('map') || 'deck', allies: +(q.get('allies') ?? 3), enemies: +(q.get('enemies') ?? 5), difficulty: 1, scoreLimit: 999 } : { mode: 'campaign', level: num('level', 0) };
 const hp = start(hroot, { ...o, autoplay: true, god: true, quality: 'low', drawEvery: q.has('draw') ? num('draw', 1) : undefined, timerLoop: true, timeScale: num('ts', 1), peers: A, onReady: d => { H = d } });
@@ -63,7 +63,7 @@ await sleep(1400);
 for (let i = 0; i < 300 && !live.every(f => f.R.alive && f.J.P.alive); i++) await sleep(100); await sleep(1400); // a big page runs slower than real time: wait for respawns (a dead friend can't pick up)
 const am = f => f.R.weapons.map(w => w.mag + '/' + w.reserve).join(' '), cm = f => f.J.P.weapons.map(w => w.mag + '/' + w.reserve).join(' '), amOut = [];
 for (const f of live) if (!f.R.deaths && !f.R.weapons.some(w => w.key !== 'sidearm' && w.mag + w.reserve !== w.def.mag + w.def.reserve)) probs.push(`friend ${f.i}: remote ammo never changed`); // != not <: drops and pickups can refill past full
-for (const f of live) { const R = f.R, pre = `friend ${f.i}: `; if (am(f) !== cm(f)) probs.push(pre + `ammo host [${am(f)}] client [${cm(f)}]`);
+for (const f of live) { const R = f.R, pre = `friend ${f.i}: `; for (let i = 0; i < 100 && !R.alive; i++) await sleep(100); R.hp = R.maxHp = 1e6; /* a death mid-check respawns the friend elsewhere with default reserve: not what this checks */ if (am(f) !== cm(f)) probs.push(pre + `ammo host [${am(f)}] client [${cm(f)}]`);
   const wi = R.weapons.findIndex(w => w.key !== 'sidearm' && !w.def.melee && w.def.pool !== 'vharek'), w = R.weapons[wi]; if (!w) continue; w.reserve = 0; for (let i = 0; i < 100 && f.J.P.weapons[wi].reserve !== 0; i++) await sleep(100);
   for (const o of live) if (o !== f) o.R.weapons[wi].reserve = o.R.weapons[wi].def.reserve * 1.5; // friends piled on one spot: only this one may take it
   if (f.J.P.weapons[wi].reserve !== 0) probs.push(pre + 'client reserve not zeroed by host');
@@ -77,14 +77,14 @@ out(`snapshots (friend 0) ${F[0].snaps} in ${sec.toFixed(1)}s = ${(F[0].snaps / 
 out(`host sends that per friend: ${N} x ${(F[0].bytes / Math.max(1, F[0].snaps)) | 0} B x ${(F[0].snaps / sec).toFixed(1)}/s = ${((F[0].bytes / Math.max(1, F[0].snaps)) * (F[0].snaps / sec) * N / 1024).toFixed(0)} KB/s upload (peak ~${((F.reduce((s, f) => s + f.lastA, 0)) | 0)} actor rows total)`);
 const hostN = H.actors.length, hostFoes = H.actors.filter(a => a.team === 1 && a.alive && !a.remote).length;
 for (const f of live) {
-  const inSet = a => !f.filt || f.ids.has(a.id), expN = f.filt ? H.actors.filter(inSet).length : hostN; // filtered snaps (big skirmish): the client mirrors only its interest set
+  const inSet = a => !f.filt || f.ids.has(a.id), expN = f.filt ? H.actors.filter(inSet).length : f.lastA; /* unfiltered: the last snapshot's rows = the host's actors when it was sent (a wave spawning after the last snap is not a client error) */ // filtered snaps (big skirmish): the client mirrors only its interest set
   const J = f.J, R = f.R, cliN = J.actors.length, cliFoes = J.actors.filter(a => a.team === 1 && a.alive && a !== J.P && !a.remote).length, rate = f.snaps / sec;
   const posErr = Math.hypot(J.P.pos.x - R.pos.x, J.P.pos.z - R.pos.z), hostMirror = J.actors.find(a => a !== J.P && a.name === H.P.name), mirErr = hostMirror ? d2(hostMirror, H.P) : 99;
   const others = F.filter(k => k !== f && !k.left).map(k => J.actors.find(a => a !== J.P && a.name === k.R.name)), otherErr = others.map((a, i) => a ? 0 : 1).reduce((s, v) => s + v, 0);
   out(`friend ${f.i} (${R.name}, team ${R.team}): moved ${f.dist.toFixed(0)} m, shots ${R.shotN}, kills ${R.kills}, deaths ${R.deaths}, hp+shield min ${f.minHp | 0}, hitmarkers ${f.hm}, rate ${rate.toFixed(1)}/s; actors host ${hostN} client ${cliN}; pos err ${posErr.toFixed(2)} m, host mirror err ${mirErr.toFixed(2)} m, other friends missing ${otherErr}; label "${f.root.querySelector('.coop').textContent}"`);
   const pre = `friend ${f.i}: `;
   if (rate < 10 || rate > 25) probs.push(pre + 'snapshot rate ' + rate.toFixed(1)); if (cliN !== expN) probs.push(pre + `actor count host ${expN} vs client ${cliN}`); if (Math.max(...F.map(f => f.max | 0)) > 15000) probs.push(pre + 'snapshot over 15 KB');
-  const hf = f.filt ? H.actors.filter(a => a.team === 1 && a.alive && !a.remote && inSet(a)).length : hostFoes;
+  const hf = f.filt ? H.actors.filter(a => a.team === 1 && a.alive && !a.remote && inSet(a)).length : (f.lastRows || []).filter(r => r[2] === 1 && (r[12] & 1) && !H.actors.find(a => a.id === r[0])?.remote).length;
   if (Math.abs(hf - cliFoes) > 2) probs.push(pre + `foes host ${hf} client ${cliFoes}`); /* several friends pile onto one foe and the host's bodies push each other apart; a respawn adds a bit more */ if (posErr > (N > 1 ? 4 : 1.5)) probs.push(pre + 'remote pos error ' + posErr.toFixed(2));
   if (mirErr > 1.5) probs.push(pre + 'host player mirror error ' + mirErr.toFixed(2)); if (otherErr) probs.push(pre + 'other friends not mirrored'); if (!R.shotN) probs.push(pre + 'remote never fired'); if (f.dist < 3) probs.push(pre + 'remote barely moved');
   if (f.team === 1 && f.minHp >= 200 && !R.deaths) probs.push(pre + 'team-1 remote never took damage'); if (f.team === 0 && !f.hm) probs.push(pre + 'remote dealt no damage (no hit markers)');
