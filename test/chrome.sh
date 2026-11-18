@@ -5,7 +5,8 @@
 # Needs a static server on 8124: python3 -m http.server 8124 --bind 127.0.0.1   (snap chromium can only write under ~/snap/chromium/common)
 VT=--virtual-time-budget=${3:-8000}; [ "$3" = real ] && VT=   # budget "real" = no virtual time (WebRTC needs real I/O; see test/net.html)
 S=$HOME/snap/chromium/common; name=$1; log=$S/$name.log
-timeout ${5:-600} "${CHROMIUM:-chromium}" --headless --no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader \
+# own profile per run name: parallel runs on the shared default profile could hand a page to another run (seen 2026-11-18)
+timeout ${5:-600} "${CHROMIUM:-chromium}" --headless --user-data-dir="$S/prof/$name" --no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader \
   --window-size=${4:-960,540} $VT ${CHROME_ARGS:+"$CHROME_ARGS"} --enable-logging=stderr --v=0 --screenshot="$S/$name.png" \
   "${URL:-http://localhost:${PORT:-8124}/test/$2}" > "$log" 2>&1
 grep -a CONSOLE "$log" | grep -av AudioContext | sed 's/", source.*//; s/^.*CONSOLE:[0-9]*\] "//'
