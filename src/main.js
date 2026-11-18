@@ -263,18 +263,22 @@ function codex() {
 }
 
 async function skirmish() {
-  const { MAPS } = await import('./fps.js');
+  const { MAPS, SK_KINDS } = await import('./fps.js');
   screen('SKIRMISH', p => {
     p.append(h(`<label>Arena <select id=map>${MAPS.map(m => `<option value="${m.id}">${m.name}`).join('')}</select></label>`),
-      h('<label>CPU teammates <input id=allies type=number min=0 max=100 value=3></label>'),
-      h('<label>CPU enemies <input id=enemies type=number min=1 max=100 value=4></label>'),
+      h('<label>UEN soldiers (CPU) <input id=allies type=number min=0 max=100 value=3></label>'),
+      h('<label>UEN robots (Atlas Frames) <input id=robots type=number min=0 max=100 value=1></label>'),
+      h('<label>Vharek enemies (CPU) <input id=enemies type=number min=1 max=100 value=4></label>'),
       h(`<label>Difficulty <select id=diff>${DIFF}</select></label>`),
       h('<label>Score limit <input id=score type=number min=5 max=1000 step=5 value=20></label>'),
-      h('<label>Infinite <input id=inf type=checkbox aria-label="No score limit"></label>'));
+      h('<label>Infinite <input id=inf type=checkbox aria-label="No score limit"></label>'),
+      h(`<fieldset class=foes><legend>Vharek enemy types</legend>${SK_KINDS.map(k => `<label>${k.name}${k.robot ? ' (robot)' : ''} <input type=checkbox data-foe=${k.id} checked></label>`).join('')}</fieldset>`));
     p.querySelector('#inf').onchange = e => { p.querySelector('#score').disabled = e.target.checked; };
     const v = id => p.querySelector('#' + id).value, n = (id, lo, hi) => Math.min(hi, Math.max(lo, +v(id) || lo));
-    btn(p, 'DEPLOY', '', () => play('./fps.js', { mode: 'skirmish', map: v('map'), allies: n('allies', 0, 100),
-      enemies: n('enemies', 1, 100), difficulty: +v('diff'), scoreLimit: p.querySelector('#inf').checked ? Infinity : n('score', 5, 1000) }, skirmish));
+    btn(p, 'DEPLOY', '', () => { const men = n('allies', 0, 100), robots = Math.min(n('robots', 0, 100), 100 - men), // 100 UEN CPUs at most, soldiers first
+      foes = [...p.querySelectorAll('[data-foe]:checked')].map(c => c.dataset.foe); // none ticked = the default mix
+      play('./fps.js', { mode: 'skirmish', map: v('map'), allies: men + robots, robots, foes,
+      enemies: n('enemies', 1, 100), difficulty: +v('diff'), scoreLimit: p.querySelector('#inf').checked ? Infinity : n('score', 5, 1000) }, skirmish); });
   });
 }
 

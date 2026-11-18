@@ -24,6 +24,7 @@ export function start(root, opts = {}) {
 
 // skirmish Vharek mix: troopers, drones/mites, brutes, wardens, plus the newer kinds at low frequency
 const SK_FOES = ['trooper', 'trooper', 'drone', 'trooper', 'brute', 'trooper', 'trooper', 'sniper', 'warden', 'breacher', 'bulwark', 'walker'];
+export const SK_KINDS = [...new Set(SK_FOES)].map(id => ({ id, name: KINDS[id].label, robot: !!KINDS[id].machine })); // skirmish menu: enemy types to pick from
 const SKIRMISH_NAMES = [['Sgt. Torv', 'Ens. Ilyan', 'Cpl. Hadd', 'Crew. Oran', 'Crew. Sethe', 'Ens. Mirov', 'PO Quill', 'Cpl. Denholm'], ['Krath', 'Vorzag', 'Dhurn', 'Sketh', 'Morvak', 'Ghazr', 'Ulvek', 'Tharn', 'Brokk', 'Zhev', 'Ragan', 'Yurth']];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -94,6 +95,7 @@ const CSS = `
 
 async function run(root, opts, resolve) {
   const skirmish = opts.mode === 'skirmish';
+  const skFoes = SK_FOES.filter(k => !Array.isArray(opts.foes) || opts.foes.includes(k)), foes = skFoes.length ? skFoes : SK_FOES; // opts.foes = chosen enemy kinds; the trooper weighting of SK_FOES is kept
   const base = opts.testDef || (skirmish ? (MAP_DEFS.find(m => m.id === opts.map) || MAP_DEFS[0]) : CAMPAIGN_DEFS[clamp(opts.level | 0, 0, CAMPAIGN_DEFS.length - 1)]);
   const vr = !skirmish && opts.variant && base.variants && base.variants[opts.variant]; // finale choice: same layout and stage mechanics, new words
   const def = vr ? { ...base, ...vr, stages: base.stages.map((s, j) => ({ ...s, ...(vr.stages && vr.stages[j]) })) } : base;
@@ -378,7 +380,7 @@ async function run(root, opts, resolve) {
     return a;
   }
   function dropRemote(a) { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); a.alive = false; if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); }
-    if (a.remote) { if (!a.team) uenFriends--; if (skirmish && a.tookBot) { const s = L.spawns[a.team][nid % L.spawns[a.team].length]; mkActor(a.team ? SK_FOES[nid % SK_FOES.length] : 'officer', a.team, cx(s.x), cx(s.y), SKIRMISH_NAMES[a.team][nid % SKIRMISH_NAMES[a.team].length], 'hunt'); } } } // ...and the CPU slot comes back when they leave
+    if (a.remote) { if (!a.team) uenFriends--; if (skirmish && a.tookBot) { const s = L.spawns[a.team][nid % L.spawns[a.team].length]; mkActor(a.team ? foes[nid % foes.length] : 'officer', a.team, cx(s.x), cx(s.y), SKIRMISH_NAMES[a.team][nid % SKIRMISH_NAMES[a.team].length], 'hunt'); } } } // ...and the CPU slot comes back when they leave
   function remoteUpdate(a, dt) {
     const n = a.net, k = Math.min(1, 20 * dt); a.pos.x += (n.x - a.pos.x) * k; a.pos.y += (n.y - a.pos.y) * k; a.pos.z += (n.z - a.pos.z) * k; a.vel.set(n.vx, 0, n.vz); a.yaw = n.yaw; a.pitch = n.pitch; a.crouch = n.crouch; a.aim = n.aim;
     const eT = a.crouch ? 1.05 : 1.62; a.eye += (eT - a.eye) * Math.min(1, 12 * dt); a.headY = a.eye + .08; a.bodyHi = a.eye - .1; a.aimY = a.eye - .45;
@@ -609,13 +611,14 @@ async function run(root, opts, resolve) {
     for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { if (!walkable(bx + i, bz + j, false) || !(solidAt(bx + i + 1, bz + j) || solidAt(bx + i - 1, bz + j) || solidAt(bx + i, bz + j + 1) || solidAt(bx + i, bz + j - 1))) continue; const d = i * i + j * j; if (d < bd) { bd = d; best = { x: cx(bx + i), z: cx(bz + j) }; } }
     return best; }
   function orderSquad(k, pt) {
-    if (clientN || state !== 'play') return; const s = squad(); if (!s.length || (k === 'go' || k === 'patrol') && !pt) return;
+    if (clientN || state !== 'play') return; const s = squad(), n = s.length; if (!n || (k === 'go' || k === 'patrol') && !pt) return;
+    if (skirmish) for (const a of actors) if (!a.alive && a.team === 0 && !a.isPlayer && !a.remote && !a.static && (a.ai.role === 'follow' || a.ai.role === 'hunt')) s.push(a); // skirmish dead respawn: they get the order too (it survives respawn)
     for (const b of s) { const ai = b.ai; ai.goalCell = -1;
       if (k === 'follow') { ai.order = null; if (skirmish) ai.role = 'follow'; }
       else if (k === 'go') ai.order = { k, l: 'G', x: pt.x, z: pt.z };
       else if (k === 'patrol') ai.order = { k, l: 'P', x: pt.x, z: pt.z, ax: P.pos.x, az: P.pos.z };
-      else { const c = k === 'cover' && coverCell(b) || b.pos; ai.order = { k: 'hold', l: k === 'cover' ? 'C' : 'H', x: c.x, z: c.z }; } }
-    radioQ.push(['SQUAD', SQ_SAY[k], time]); log('squad order', k, s.length);
+      else { const c = !b.alive ? P.pos : k === 'cover' && coverCell(b) || b.pos; /* the dead hold where the player stood */ ai.order = { k: 'hold', l: k === 'cover' ? 'C' : 'H', x: c.x, z: c.z }; } }
+    radioQ.push(['SQUAD', SQ_SAY[k], time]); log('squad order', k, n, '+dead', s.length - n);
   }
   function orderGoal(b) { const o = b.ai.order, d = Math.hypot(o.x - b.pos.x, o.z - b.pos.z);
     if (o.k === 'patrol' && d < 1.5) { [o.x, o.ax] = [o.ax, o.x]; [o.z, o.az] = [o.az, o.z]; }
@@ -864,8 +867,9 @@ async function run(root, opts, resolve) {
   if (isClient) { for (const p of L.props) staticProp(p); } // everything alive comes from the host's snapshots
   else if (skirmish) {
     const na = clamp(opts.allies | 0, 0, 100), ne = clamp(opts.enemies | 0 || 1, 1, 100), big = na + ne > 60, N0 = L.spawns[0].length, N1 = L.spawns[1].length, nm = (t, i) => SKIRMISH_NAMES[t][i % SKIRMISH_NAMES[t].length] + (i >= SKIRMISH_NAMES[t].length ? ' ' + (1 + i / SKIRMISH_NAMES[t].length | 0) : '');
-    for (let i = 0; i < na; i++) { const s = L.spawns[0][(i + 1) % N0], at = spreadAt(s, big ? (i + 1) / N0 | 0 : 0), a = mkActor(i === 0 ? 'torv' : i % 4 === 3 ? 'frame' : 'officer', 0, at.x, at.z, i % 4 === 3 ? 'Frame H' + (i >> 2) + '-' + (10 + i) : nm(0, i), 'hunt'); if (i % 3 === 2 && a.kind === 'officer') { a.weapons[0] = { key: 'scatter', def: WEAPONS.scatter, mag: 6, reserve: 0 }; } }
-    for (let i = 0; i < ne; i++) { const s = L.spawns[1][i % N1], at = spreadAt(s, big ? i / N1 | 0 : 0); mkActor(SK_FOES[i % SK_FOES.length], 1, at.x, at.z, nm(1, i), 'hunt'); }
+    const nr = opts.robots == null ? -1 : clamp(opts.robots | 0, 0, na), isFrame = i => nr < 0 ? i % 4 === 3 : Math.floor((i + 1) * nr / na) > Math.floor(i * nr / na); // opts.robots = how many allies are Atlas Frames (spread evenly)
+    for (let i = 0; i < na; i++) { const s = L.spawns[0][(i + 1) % N0], at = spreadAt(s, big ? (i + 1) / N0 | 0 : 0), a = mkActor(isFrame(i) ? 'frame' : i === 0 ? 'torv' : 'officer', 0, at.x, at.z, isFrame(i) ? 'Frame H' + (i >> 2) + '-' + (10 + i) : nm(0, i), 'hunt'); if (i % 3 === 2 && a.kind === 'officer') { a.weapons[0] = { key: 'scatter', def: WEAPONS.scatter, mag: 6, reserve: 0 }; } }
+    for (let i = 0; i < ne; i++) { const s = L.spawns[1][i % N1], at = spreadAt(s, big ? i / N1 | 0 : 0); mkActor(foes[i % foes.length], 1, at.x, at.z, nm(1, i), 'hunt'); }
   } else {
     (def.allies||[]).forEach((entry,i)=>{const [name,kind]=Array.isArray(entry)?entry:[entry,/Torv/.test(entry)?'torv':'officer'];const s=L.spawns[0][i%L.spawns[0].length];joinAlly(name,kind,s);});
     for (const e of L.ents) if(e.stage===undefined)spawnEntity(e);
@@ -1235,7 +1239,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   if (isClient) clientN = clientNet(nc); else if (peers.length) hostN = hostNet(nc);
   applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   if (clientN) showOv(`<div class="card"><h5>CO-OP · JOINING YOUR FRIEND'S MISSION</h5><h1>${esc(def.name)}</h1><h2>${P.team ? 'DOMINION ENEMY' : 'UEN SQUADMATE'}</h2><p>${skirmish ? 'You join a skirmish already under way.' : esc(def.brief)}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · F deploy turret shield · E interact · TAB roster · ESC leave</p><div class="go">CLICK TO JOIN</div></div>`);
-  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield (pick one up first) · Z/X/B/N/M squad orders · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
+  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield (pick one up first) · Z/X/B/N/M squad: follow/hold/cover/go/patrol (N/M: the spot you look at, or click on the T map) · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
   else { const nw = Object.keys(UNLOCK).filter(k=>UNLOCK[k]===def.index).map(k=>`<p class="acc">NEW ISSUE — ${esc(WEAPONS[k].name)}</p>`).join('');
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
 <p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · F deploy turret shield · Z/X/B/N/M squad: follow/hold/cover/go/patrol · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
