@@ -59,6 +59,10 @@ export const CAST = {
     look: { tone: 1, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
   [VA]: { name: 'Speaker Oleth Varn', role: 'Speaker of Ringhold Teshavar', faction: 'vharek',
     look: { tone: 3, hair: 'bald', grey: true, beard: true, scar: false, glasses: false, build: 'slim' } },
+  'HAND KAST': { name: 'Seren Kast', role: 'Line hand, Teshavar levy, Orrin Foundry', faction: 'vharek',
+    look: { tone: 3, hair: 'shaved', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
+  'QM DESSEK': { name: 'Quartermaster Ulm Dessek', role: 'Quartermaster, Orrin Foundry', faction: 'vharek',
+    look: { tone: 4, hair: 'bald', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
