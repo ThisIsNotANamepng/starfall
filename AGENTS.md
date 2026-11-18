@@ -12,6 +12,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 - `main` has: Earth rewrite + realism pass (photo-scanned CC0 surfaces, `assets/materials/`), loading screen, campaign **star map → 3D planet view** (Fleet ship models + procedural stations in orbit), **UI size** setting (75–250 %), **multiplayer** (opt-in via Settings: WebRTC copy-paste codes, CO-OP lobby, FPS co-op for up to 8 players (host + 7) in a running mission, friend picks UEN or Vharek), static-site build (`npm run site`), mission look fixes (Ashfall, Skyhook, Ringhold, Maw). All merged with `npm test` + targeted headless checks; per-branch verification details are in `journal/features-2026-11-17.md`.
 - Last full campaign regression was before the realism pass (all green); sample regression after it green; co-op merge re-checked M1 single-player and a co-op skirmish.
 - Never verified (needs the human on the real laptop: Iris Xe + RTX 3050 Ti, 4K panel): real-GPU fps (sky shaders, scan layer, glTF allies, planet view), audio, mouse feel, difficulty/mission length, **co-op between two real machines over the internet**.
+- Since then (2026-11-17, later): co-op 4c-1 session follow, 4c-2 friend ammo, 4d Fleet multiplayer, playtest fixes 0/0b/1–7/10 merged; details and verification in `journal/coop-playtest-2026-11-17.md`.
 - Still dark by design: Dark Decks (M2), Ghost Ship (M8). Luna ceiling slightly hot near fixtures.
 
 ## Todo queue (user's priorities, in order)

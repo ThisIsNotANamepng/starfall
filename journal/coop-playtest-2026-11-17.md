@@ -1,0 +1,41 @@
+# Co-op 4c/4d + first playtest fixes (2026-11-17, Claude Opus coordinating Sonnet/Opus subagents)
+
+History only. Current state and todos live in `AGENTS.md`.
+
+## Merged into main (each verified by the coordinator on main after the merge)
+- **4c-1 session follow** (`coop-follow`, by the coordinator):
+  - `main.js` `hookHost`/`hookJoin`: a friend picks a side once; every later `mission` auto-launches for them.
+  - The host's interlude sends `scene` {i,v,n} per line, and `lobby` on the way back to the menu. A friend's `hello` re-sends the current scene. Friends never write their own save.
+  - Found the `fn?.(++n)` gotcha (`?.` skips the `++`), now in CLAUDE.md.
+  - Verified: `coop-menu.html` MENUCOOP PASS for team 0 and 1, codex scene, host lobby.
+- **4c-2 friend ammo** (Sonnet):
+  - Host-authoritative ammo. The per-friend `am` message is sent on change and once a second. Friends have real grenades and take ammo pickups once.
+  - Verified: COOP PASS (campaign, 3 friends, skirmish, level 2 Vharek) with exact ammo match; MENUCOOP PASS; M1 won.
+- **4d Fleet multiplayer** (Opus, `src/fleet-net.js`):
+  - A UEN friend gets the builder's Allied CPU ships; Vharek friends get the enemy ships, split round-robin. The host validates orders. Only the host pauses, and the pause applies to everyone. Snapshots ~12 Hz, ≤ 6 KB at 45 ships.
+  - Verified: FLEETCOOP PASS for both sides on main, SYSTEMS PASS 10, MENUCOOP PASS; the friend-view screenshot was looked at.
+  - Untested: more than one friend, real machines.
+- **Playtest items 1–7** (Sonnet):
+  - Drops are now 25 % (were 40 %), and firing cancels the sprint.
+  - Allies keep up with the player.
+  - Head multipliers are 1.5–3 on every weapon; robots get an armor marker instead.
+  - Dry guns can be held; Vharek drops also refill UEN guns (the cause of "can't pick up ammo"); a pickup toast shows what was taken.
+  - Dark Decks glare is down; frags are issued from M1.
+  - Verified: M2 won, 2-friend co-op PASS, M2 before/after screenshots.
+- **Item 10 stage timing** (Sonnet):
+  - Root causes: on a stage change, unfired `each` barks were dumped into the radio queue (about 3 s per line ahead of the new stage's first line), and `hold` stages waited for the player to be within 7 m.
+  - New `test/stage-audit.html`: the first bark lag is 0 s on all 148 stages; 5 long walks to a far `reach` were kept.
+  - The coordinator fixed a flaky co-op ammo check: the test now requires "changed", not "decreased", because drops can refill past full.
+- **Items 0/0b** (coordinator): the skirmish score limit goes up to 1000; the checkboxes are CSS mission-control toggles.
+
+## Decisions (user)
+- A friend never advances their own campaign save, and only the host advances interludes.
+- 4e (public hosting) is skipped for now.
+- Backgrounds: ambient traffic plus scripted story set-pieces. Interiors: procedural room-type prop kits.
+- Start the playtest list in parallel with the multiplayer work.
+
+## In flight at time of writing
+- Connection fix (Opus): the user reported that copy-paste codes failed over the internet and are too long.
+  - Likely causes: several friends reusing one offer code, the 2-minute answer timeout, and NAT with only STUN.
+  - Plan: a `tools/serve.mjs` WebSocket relay on the host's own server (no codes needed), compact SF2 codes, and one code per friend.
+- HUD/map/stats/room labels (items 8, 9, 11, 12, 13; Sonnet).
