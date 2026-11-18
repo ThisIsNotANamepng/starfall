@@ -208,3 +208,4 @@ Main = `7c5b3df` (clean, `npm test` green). Item 20 step 3 is done and merged fo
 - Now: M22, M23, M24 agents still running (see the table above); coordinator waits for their reports, audits each and merges.
 - M24 agent reported: `longer-m24` @ `fed5d4c`, 16 stages, both endings won (~1120 s base / ~1110 s take), COOP PASS; allies die early in autoplay so its two `stay` stages never fired. Coordinator now running its own base audit + take autoplay (names `cau23`, `cvar23`, port 8179).
 - M23 agent reported: `longer-m23` @ `ceca9dd`, 18 stages, ~1140-1190 s, no FLAG on its 2nd audit, COOP PASS. Note for difficulty: 130 ents (kill stages use the act-4 garrison of 16). Coordinator audit queued (`cau22`, port 8180).
+- M23 merged (coordinator audit: won 1131 s, 18 stages, 0 FLAG; merged JSON == branch).
