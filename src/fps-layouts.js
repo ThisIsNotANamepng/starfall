@@ -198,7 +198,7 @@ export const LAYOUTS = [
   { size: [124, 106], rooms: [R('lz', 33, 92, 24, 10, true), R('landing', 33, 73, 24, 12, true), R('works', 18, 49, 57, 17, true), R('gunW', 4, 28, 19, 14, true), R('gunC', 36, 25, 19, 15, true), R('gunE', 69, 27, 20, 15, true), R('shelterW', 9, 45, 12, 11), R('shelterE', 74, 45, 12, 11), R('gate', 30, 5, 34, 13), R('lockW', 10, 5, 14, 13), R('lockE', 70, 5, 14, 13), R('barge', 73, 65, 17, 18, true),
       R('crash', 4, 86, 22, 15, true), R('mast', 98, 48, 20, 14, true), R('firectl', 98, 22, 20, 15)],
     links: ['landing-works', 'works-gunW', 'works-gunC', 'works-gunE', 'gunW-shelterW', 'gunE-shelterE', 'gunW-lockW', 'gunE-lockE', 'gunC-gate', 'lockW-gate', 'lockE-gate', 'works-barge',
-      'lz-landing', 'lz-crash', 'shelterE-mast', 'mast-firectl', 'gunE-firectl'],
+      'lz-landing', 'lz-crash', 'crash-shelterW', 'shelterE-mast', 'mast-firectl', 'gunE-firectl'],
     sites: ['landing', 'crash', 'crash', 'gunW', 'gunW', 'shelterW', 'shelterW', 'works', 'gunC', 'gunC', 'shelterE', 'shelterE', 'mast', 'mast', 'firectl', 'firectl', 'gunE', 'works', 'gate', ['lockW', 'lockE'], 'gate'],
     blocks: [[26, 53, 5, 7], [62, 53, 5, 7], [40, 54, 12, 4], [40, 95, 3, 3], [50, 95, 3, 3], [18, 90, 3, 2], [102, 52, 3, 2], [112, 57, 3, 2], [103, 26, 2, 4], [112, 31, 2, 4]],
     landmarks: [['gun', 14, 34], ['gun', 45, 31], ['gun', 79, 34], ['barge', 82, 74], ['wreck', 12, 92], ['antenna', 108, 53]] },
