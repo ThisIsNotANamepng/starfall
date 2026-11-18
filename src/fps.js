@@ -632,7 +632,7 @@ async function run(root, opts, resolve) {
   function fadeTags() {
     if (!animLod || opts.allTags) { if (tagsFaded) { tagsFaded = false; for (const a of actors) { const t = a.model?.tag; if (t) { t.material.opacity = 1; t.visible = a.alive; } } } return; }
     tagsFaded = true; const cp = camera.position, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw); tagBest.fill(1e9);
-    for (const a of actors) { const t = a.model?.tag; if (!t || !a.alive) continue; const dx = a.pos.x - cp.x, dz = a.pos.z - cp.z; let d2 = dx * dx + dz * dz; a.tagD = dx * sy + dz * cy > 0 && d2 > 4 ? 1e9 : d2; // behind the camera (or on top of it) never takes a slot
+    for (const a of actors) { const t = a.model?.tag; if (!t || !a.alive) continue; const dx = a.pos.x - cp.x, dz = a.pos.z - cp.z; let d2 = dx * dx + dz * dz; d2 = a.tagD = dx * sy + dz * cy > 0 || d2 < 4 ? 1e9 : d2; // behind the camera (or on top of it) never takes a slot
       for (let i = 0; i < TAG_N && d2 < 1e9; i++) if (d2 < tagBest[i]) { const o = tagBest[i]; tagBest[i] = d2; d2 = o; } }
     const cut = tagBest[TAG_N - 1];
     for (const a of actors) { const t = a.model?.tag; if (!t || !a.alive) continue; const k = a.tagD > cut ? 0 : Math.min(1, Math.max(0, (26 - Math.sqrt(a.tagD)) / 12)); t.visible = k > 0; t.material.opacity = k; } }
