@@ -70,6 +70,7 @@ const CSS = `
 .sfc .ammo .mag{display:flex;gap:2px;height:8px}.sfc .ammo .mag i{flex:1;background:rgba(255,255,255,.16)}.sfc .ammo .mag i.on{background:#f2f2f2}.sfc .ammo .bar{margin:6px 0 0}.sfc .ammo .bar i{background:#8a8a8a}
 .sfc .ammo.lo .n{color:#ff5a1f}.sfc .ammo.lo .mag i.on,.sfc .ammo.lo .bar i{background:#ff5a1f}.sfc .ammo.mt .n{color:#ff3b30}.sfc .ammo.mt .mag i,.sfc .ammo.mt .bar i{background:#ff3b30;opacity:.45}.sfc .slots{display:flex;gap:4px;justify-content:flex-end;margin-top:10px}.sfc .gear{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8a8a8a;margin-top:8px}.sfc .gear:empty{display:none}
 .sfc .slots i{font-style:normal;font-size:11px;padding:1px 7px;border:1px solid rgba(255,255,255,.16);color:#8a8a8a}.sfc .slots i.on{border-color:#ff5a1f;color:#f2f2f2}.sfc .slots i.mt{color:#ff3b30}
+.sfc .sqm{position:absolute;transform:translate(-50%,-100%);min-width:16px;text-align:center;font-size:11px;line-height:16px;color:#f2f2f2;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.3);pointer-events:none}.sfc .sqm.on{color:#ff5a1f;border-color:#ff5a1f}
 .sfc .prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:12px;letter-spacing:.18em;text-transform:uppercase;background:rgba(8,8,8,.6);padding:7px 16px;border:1px solid rgba(255,255,255,.16);display:none}.sfc .prompt b{color:#ff5a1f;font-weight:500}
 .sfc .timer{position:absolute;left:50%;top:96px;transform:translateX(-50%);font-size:28px;color:#ff5a1f;display:none}
 .sfc .sb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;display:none;min-width:520px}
@@ -125,7 +126,7 @@ async function run(root, opts, resolve) {
   const el = { x: $('.x'), hm: $('.hm'), chg: $('.chg'), chgI: $('.chg i'), vig: $('.vig'), obj: $('.obj p'), radio: $('.radio'), score: $('.score'), boss: $('.boss'), bossI: $('.boss i'), bossN: $('.boss span'), timer: $('.timer'),
     feed: $('.feed'), sh: $('.sh i'), hp: $('.hp i'), hpB: $('.hp'), shn: $('.shn'), hpn: $('.hpn'), am: $('.am i'), mag: $('.ammo .mag'), ammoN: $('.ammo .n'), ammoW: $('.ammo .w'), slots: $('.slots'), gear: $('.gear'), prompt: $('.prompt'), pk: $('.pk'), coop: $('.coop'), sb: $('.sb'), padv: $('.padv'), di: [...root.querySelectorAll('.di')] };
   const wrapAmmo = $('.ammo'), mapCtx = $('.map canvas').getContext('2d'); let bigMap = false;
-  const toggleMap = () => { bigMap = !bigMap; $('.map').classList.toggle('big', bigMap); mapCtx.canvas.width = mapCtx.canvas.height = bigMap ? 720 : 180; mapT = 0; };
+  const toggleMap = () => { bigMap = !bigMap; $('.map').classList.toggle('big', bigMap); mapCtx.canvas.width = mapCtx.canvas.height = bigMap ? 720 : 180; mapT = 0; if (bigMap) { const { S, z } = mapScale(); mcx = (S - mapImg.width * z) / 2 + P.pos.x * 5 / CELL * z; mcy = (S - mapImg.height * z) / 2 + P.pos.z * 5 / CELL * z; } };
 
   // ------------------------------------------------------------ renderer / scenes / quality
   // LOW = forward render only (no shadows/post). MEDIUM adds shadows + bloom + lens finish. HIGH adds GTAO, bigger shadow map, up to ~1440p.
@@ -563,6 +564,38 @@ async function run(root, opts, resolve) {
       const m = Math.hypot(cx(x) - b.pos.x, cx(z) - b.pos.z); if (m < bd) { bd = m; best = { x: cx(x), z: cx(z) }; } }
     return best;
   }
+
+  // ---- squad orders (host/solo only). ai.order = {k:'hold'|'go'|'patrol', l:marker letter, x,z, ax,az}; null = default behaviour (follow / hunt).
+  const squad = () => actors.filter(a => a.alive && a.team === 0 && !a.isPlayer && !a.remote && !a.isVip && !a.static && a.kind !== 'vip' && a.kind !== 'guard' && (a.ai.role === 'follow' || a.ai.role === 'hunt'));
+  const SQ_SAY = { follow: 'FOLLOWING', hold: 'HOLDING', cover: 'TAKING COVER', go: 'MOVING OUT', patrol: 'PATROLLING' };
+  function snapWalk(x, z) { const c = cellOf(x), r = cellOf(z); for (let R = 0; R < 5; R++) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (Math.max(Math.abs(i), Math.abs(j)) === R && walkable(c + i, r + j, false)) return { x: cx(c + i), z: cx(r + j) }; return null; }
+  function lookPoint() { const dx = -Math.sin(P.yaw), dz = -Math.cos(P.yaw), d = Math.min(rayGrid(P.pos.x, 1.2, P.pos.z, dx, 0, dz, 40), 40) - 1; return snapWalk(P.pos.x + dx * d, P.pos.z + dz * d); }
+  let mcx = 0, mcy = 0; // T-map cursor (canvas px): the mouse is locked, so it is driven by movementX/Y
+  const mapScale = () => { const S = mapCtx.canvas.width; return { S, z: Math.min(S / mapImg.width, S / mapImg.height) }; };
+  function mapPoint() { const { S, z } = mapScale(), k = 5 / CELL; return snapWalk(((mcx - (S - mapImg.width * z) / 2) / z) / k, ((mcy - (S - mapImg.height * z) / 2) / z) / k); }
+  function coverCell(b) { let best = null, bd = 1e9; const bx = cellOf(b.pos.x), bz = cellOf(b.pos.z);
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { if (!walkable(bx + i, bz + j, false) || !(solidAt(bx + i + 1, bz + j) || solidAt(bx + i - 1, bz + j) || solidAt(bx + i, bz + j + 1) || solidAt(bx + i, bz + j - 1))) continue; const d = i * i + j * j; if (d < bd) { bd = d; best = { x: cx(bx + i), z: cx(bz + j) }; } }
+    return best; }
+  function orderSquad(k, pt) {
+    if (clientN || state !== 'play') return; const s = squad(); if (!s.length || (k === 'go' || k === 'patrol') && !pt) return;
+    for (const b of s) { const ai = b.ai; ai.goalCell = -1;
+      if (k === 'follow') { ai.order = null; if (skirmish) ai.role = 'follow'; }
+      else if (k === 'go') ai.order = { k, l: 'G', x: pt.x, z: pt.z };
+      else if (k === 'patrol') ai.order = { k, l: 'P', x: pt.x, z: pt.z, ax: P.pos.x, az: P.pos.z };
+      else { const c = k === 'cover' && coverCell(b) || b.pos; ai.order = { k: 'hold', l: k === 'cover' ? 'C' : 'H', x: c.x, z: c.z }; } }
+    radioQ.push(['SQUAD', SQ_SAY[k], time]); log('squad order', k, s.length);
+  }
+  function orderGoal(b) { const o = b.ai.order, d = Math.hypot(o.x - b.pos.x, o.z - b.pos.z);
+    if (o.k === 'patrol' && d < 1.5) { [o.x, o.ax] = [o.ax, o.x]; [o.z, o.az] = [o.az, o.z]; }
+    else if (o.k === 'go' && d < 1.5) { o.k = 'hold'; o.l = 'H'; }
+    return d > (o.k === 'hold' ? 2.5 : 1) ? o : null; }
+  const sqEls = []; // pooled HUD markers above allies: letter = current order (F = following)
+  function squadMarks() {
+    const s = clientN || bigMap || !P.alive ? [] : squad(); let n = 0;
+    for (const a of s) { if (n >= 16 || dist(a, P) > 35) continue; const v = a.pos.clone(); v.y += 2.5 * a.sc; v.project(camera); if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
+      let d = sqEls[n]; if (!d) { d = sqEls[n] = document.createElement('div'); d.className = 'sqm num'; wrap.append(d); }
+      const l = a.ai.order?.l || 'F'; d.textContent = l; d.className = 'sqm num' + (l === 'F' ? '' : ' on'); d.style.cssText = `left:${(v.x * .5 + .5) * 100}%;top:${(.5 - v.y * .5) * 100}%`; n++; }
+    for (let i = 0; i < sqEls.length; i++) sqEls[i].style.display = i < n ? '' : 'none'; }
   function think(b) {
     const ai = b.ai; let best = null, bs = 1e9;
     const unaware = stage?.alarm && !alarm && b.team === 1 && !ai.alert, blind = stage?.alarm && !alarm && b.team === 0 && !b.isPlayer; // stealth: foes see in a cone, allies hold fire
@@ -591,6 +624,7 @@ async function run(root, opts, resolve) {
     } else { goal = goalFor(b);
       if (b.isVip && best) { if (ai.coverCd <= 0) { ai.cover = findCover(b, best); ai.coverCd = 3; ai.coverT = 2.5; } if (ai.coverT > 0 && ai.cover) goal = ai.cover; } }
     if(b.isPlayer&&auto&&stage&&((st.vip?.alive&&dist(b,st.vip)>14)||!st.arrived||stage.t==='reach'||stage.air&&oxygen<30))goal=autoGoal();
+    if (ai.order) goal = orderGoal(b);
     if (goal) { const gc = cellOf(goal.x) + cellOf(goal.z) * W;
       if (gc !== ai.goalCell || time > ai.repath || !ai.path) { ai.path = findPath(b.pos.x, b.pos.z, goal.x, goal.z, b.fly); ai.pi = 0; ai.goalCell = gc; ai.repath = time + .8 + Math.random() * .6; }
       if (ai.path) while (ai.pi + 1 < ai.path.length && walkClear(b, ai.path[ai.pi + 1])) ai.pi++;
@@ -605,7 +639,7 @@ async function run(root, opts, resolve) {
     const t = ai.target && ai.target.alive ? ai.target : null; let mx = 0, mz = 0;
     if (!b.static) {
       if (ai.path && ai.pi < ai.path.length) { const wp = ai.path[ai.pi], dx = wp.x - b.pos.x, dz = wp.z - b.pos.z, d = Math.hypot(dx, dz); if (d < .5) ai.pi++; else { mx = dx / d; mz = dz / d; } }
-      else if (t && !b.isVip && b.kind !== 'vip') { const dx = t.pos.x - b.pos.x, dz = t.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1, tx = dx / d, tz = dz / d;
+      else if (t && !ai.order && !b.isVip && b.kind !== 'vip') { const dx = t.pos.x - b.pos.x, dz = t.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1, tx = dx / d, tz = dz / d;
         ai.strafeT -= dt; if (ai.strafeT <= 0) { ai.strafeT = .7 + Math.random() * 1.4; ai.strafe = Math.random() < .2 ? 0 : Math.random() < .5 ? -1 : 1; }
         mx = -tz * ai.strafe * .7; mz = tx * ai.strafe * .7; if (d < (b.weapons[b.cur]?.def.pref ?? 0) * .5) { mx -= tx * .7; mz -= tz * .7; }
         if (solidAt(cellOf(b.pos.x + mx * 1.4), cellOf(b.pos.z + mz * 1.4), b.fly)) { ai.strafe = -ai.strafe; mx = mz = 0; } }
@@ -931,7 +965,8 @@ async function run(root, opts, resolve) {
     for (const p of world.pads) if (!p.read) dot(p.wx, p.wz, '#8a8a8a', 2);
     for (const a of actors) { if (!a.alive || a === P) continue; if (a.team === 0) dot(a.pos.x, a.pos.z, '#ffffff'); else if (a.kind === 'core') dot(a.pos.x, a.pos.z, '#ff5a1f', 4.5); else if (dist(a, P) < 26) dot(a.pos.x, a.pos.z, '#ff3b30'); }
     const ring = (x, y, r) => { g.strokeStyle = '#ff5a1f'; g.fillStyle = '#ff5a1f'; g.lineWidth = 1.5 * (bigMap ? 1.3 / z : 1); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * .35, 0, 7); g.fill(); };
-    if (bigMap) { for (const t of tg) ring(t.x * k, t.z * k, 7 * 1.3 / z); g.translate(P.pos.x * k, P.pos.z * k); g.rotate(-P.yaw); g.scale(1.6 / z, 1.6 / z); }
+    const sq = clientN ? [] : squad().filter(a => a.ai.order && a.ai.order.k !== 'hold'), pin = (x, y, r, l) => { g.strokeStyle = '#fff'; g.lineWidth = 1.5 * (bigMap ? 1.3 / z : 1); g.strokeRect(x - r, y - r, r * 2, r * 2); g.fillStyle = '#fff'; g.font = `600 ${r * 1.5}px ui-monospace, Menlo, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, x, y); };
+    if (bigMap) { for (const t of tg) ring(t.x * k, t.z * k, 7 * 1.3 / z); for (const a of sq) pin(a.ai.order.x * k, a.ai.order.z * k, 6 * 1.3 / z, a.ai.order.l); g.translate(P.pos.x * k, P.pos.z * k); g.rotate(-P.yaw); g.scale(1.6 / z, 1.6 / z); }
     else { // minimap: markers in screen space; off-map targets become an edge arrow with the distance
       g.setTransform(1, 0, 0, 1, S / 2, S / 2); const c = Math.cos(P.yaw), s = Math.sin(P.yaw), lim = S / 2 - 14;
       g.font = '500 10px ui-monospace, Menlo, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -939,10 +974,12 @@ async function run(root, opts, resolve) {
         if (m <= lim) { ring(sx, sy, 6); continue; }
         const f = lim / m, ax = sx * f, ay = sy * f, ang = Math.atan2(sy, sx); g.save(); g.translate(ax, ay); g.rotate(ang); g.fillStyle = '#ff5a1f'; g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, -5); g.lineTo(-5, 5); g.fill(); g.restore();
         g.fillStyle = '#ff5a1f'; g.fillText(Math.round(Math.hypot(t.x - P.pos.x, t.z - P.pos.z)) + 'm', ax - Math.cos(ang) * 26, ay - Math.sin(ang) * 18); }
+      for (const a of sq) { const o = a.ai.order, dx = (o.x - P.pos.x) * k, dz = (o.z - P.pos.z) * k, sx = c * dx - s * dz, sy = s * dx + c * dz; if (Math.abs(sx) < lim && Math.abs(sy) < lim) pin(sx, sy, 5, o.l); }
       const here = L.labels.filter(l => Math.abs(P.pos.x / CELL - .5 - l.x) <= l.w / 2 && Math.abs(P.pos.z / CELL - .5 - l.y) <= l.h / 2).sort((a, b) => a.w * a.h - b.w * b.h)[0];
       if (here) { g.textAlign = 'left'; g.font = '500 9px Inter, Helvetica, Arial, sans-serif'; g.fillStyle = 'rgba(242,242,242,.75)'; g.fillText(here.name.toUpperCase(), 6 - S / 2, S / 2 - 8); }
     }
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.fill();
+    if (bigMap && !clientN) { g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = '#ff5a1f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(mcx - 10, mcy); g.lineTo(mcx + 10, mcy); g.moveTo(mcx, mcy - 10); g.lineTo(mcx, mcy + 10); g.stroke(); g.fillStyle = '#ff5a1f'; g.font = '500 11px ui-monospace, Menlo, monospace'; g.textAlign = 'left'; g.fillText('CLICK / N: GO TO · M: PATROL', 10, S - 10); }
   }
   let drawN = 0;
   function render(dt) {
@@ -950,7 +987,7 @@ async function run(root, opts, resolve) {
     camera.position.set(P.pos.x + (Math.random() - .5) * sh, P.pos.y + P.eye + Math.sin(bob * 2) * .035 * bobK + (Math.random() - .5) * sh, P.pos.z + (Math.random() - .5) * sh);
     camera.rotation.set(P.pitch + recoil * .012 + (Math.random() - .5) * sh * .4, P.yaw, P.alive ? Math.sin(bob) * .004 * bobK : Math.min(.9, P.deadT * 1.5));
     const zoom = aiming && P.alive ? w.def.zoomFov : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); fx.setScale(renderer.domElement.height, camera.fov); }
-    world.sky.mesh.position.copy(camera.position);
+    world.sky.mesh.position.copy(camera.position); squadMarks();
     fxLight.intensity *= Math.exp(-22 * dt); vmFlash.intensity *= Math.exp(-30 * dt);
     // viewmodel
     swayX *= Math.exp(-10 * dt); swayY *= Math.exp(-10 * dt);
@@ -993,7 +1030,7 @@ async function run(root, opts, resolve) {
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
     if (p) {
-      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">${clientN ? 'LEAVE' : 'QUIT'}</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
+      showOv(`<div class="card"><h5>PAUSED</h5><h1>${esc(def.name)}</h1><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · Z/X/B/N/M squad: follow/hold/cover/go/patrol · E interact · T map · TAB roster</p><button data-a="resume">RESUME</button><button data-a="quit">${clientN ? 'LEAVE' : 'QUIT'}</button>${comms.length ? `<p class="k" style="border:0;margin:14px 0 0;padding:0">COMMS LOG</p><div class="clog">${comms.slice(-8).map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('')}</div>` : ''}<p class="k" style="border:0;margin:14px 0 0;padding:0">GRAPHICS QUALITY</p><div class="qrow">${['low', 'medium', 'high'].map(n => `<button data-q="${n}" class="${n === qName ? 'on' : ''}">${n}</button>`).join('')}</div><label class="ui-scale">UI size ${uiSlider()}</label></div>`);
       bindUiSlider(ov.querySelector('input[type=range]'));
       ov.style.cursor = 'default';
     }
@@ -1061,21 +1098,25 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
     else if(e.code==='KeyH'){for(let i=1;i<=GRENADES.length;i++){const n=(grenadeI+i)%GRENADES.length;if(issued.includes(GRENADES[n])){grenadeI=n;break;}}}
     else if(e.code==='KeyV'&&issued.includes('hookaxe')&&P.fireCd<=0)shoot(P,{key:'hookaxe',def:WEAPONS.hookaxe});
     else if (e.code === 'KeyT') toggleMap();
+    else if (e.code === 'KeyZ') orderSquad('follow'); else if (e.code === 'KeyX') orderSquad('hold'); else if (e.code === 'KeyB') orderSquad('cover');
+    else if (e.code === 'KeyN') orderSquad('go', bigMap ? mapPoint() : lookPoint()); else if (e.code === 'KeyM') orderSquad('patrol', bigMap ? mapPoint() : lookPoint());
     else if (e.code === 'KeyR') { reload(P); if (clientN) clientN.cnt.rc++; } else if (e.code === 'KeyE') { interact(); if (clientN) clientN.cnt.uc++; }
   });
   on(window, 'keyup', e => { keys[e.code] = false; if(e.code==='KeyG'&&grenadeHeld)throwGrenade(); if (e.code === 'Tab') el.sb.style.display = 'none'; });
   on(window, 'blur', () => { for (const k in keys) keys[k] = false; mouse0 = false; aiming = false; });
-  on(document, 'mousemove', e => { if (!locked() || state !== 'play' || paused || reading || !P.alive) return;
+  on(document, 'mousemove', e => { if (bigMap && state === 'play' && !paused) { const { S } = mapScale(), r = mapCtx.canvas.getBoundingClientRect(); mcx = clamp(mcx + e.movementX * S / r.width, 0, S); mcy = clamp(mcy + e.movementY * S / r.height, 0, S); return; }
+    if (!locked() || state !== 'play' || paused || reading || !P.alive) return;
     const s = .0022 * (opts.sensitivity || 1) * camera.fov / 75; P.yaw -= e.movementX * s; P.pitch = clamp(P.pitch - e.movementY * s, -1.5, 1.5);
     swayX = clamp(swayX - e.movementX * .00012, -.03, .03); swayY = clamp(swayY + e.movementY * .00012, -.03, .03); });
   on(wrap, 'mousedown', e => { if (state !== 'play' || paused) return; if (reading) return closePad(); if (!locked() && !auto) return lock();
+    if (bigMap && e.button === 0) return orderSquad('go', mapPoint());
     if (e.button === 0) { mouse0 = true; pressed = true; if (clientN) clientN.cnt.pc++; } else if (e.button === 2) aiming = true; });
   on(window, 'mouseup', e => { if (e.button === 0) mouse0 = false; else if (e.button === 2) aiming = false; });
   on(wrap, 'contextmenu', e => e.preventDefault());
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
+  const dbg = { orderSquad, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
   const nc = { peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
@@ -1085,10 +1126,10 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   if (isClient) clientN = clientNet(nc); else if (peers.length) hostN = hostNet(nc);
   applyQuality(); hud(); drawMap(); camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   if (clientN) showOv(`<div class="card"><h5>CO-OP · JOINING YOUR FRIEND'S MISSION</h5><h1>${esc(def.name)}</h1><h2>${P.team ? 'DOMINION ENEMY' : 'UEN SQUADMATE'}</h2><p>${skirmish ? 'You join a skirmish already under way.' : esc(def.brief)}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G grenade · E interact · TAB roster · ESC leave</p><div class="go">CLICK TO JOIN</div></div>`);
-  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
+  else if (skirmish) showOv(`<div class="card"><h5>SKIRMISH — TEAM DEATHMATCH</h5><h1>${esc(def.name)}</h1><p>${scoreLimit === Infinity ? 'No score limit: fight as long as you like, then quit from the pause menu (Esc).' : `First side to ${scoreLimit} kills holds the field.`}</p><p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · Z/X/B/N/M squad orders · TAB scores · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`);
   else { const nw = Object.keys(UNLOCK).filter(k=>UNLOCK[k]===def.index).map(k=>`<p class="acc">NEW ISSUE — ${esc(WEAPONS[k].name)}</p>`).join('');
     showOv(`<div class="card"><h5>${esc(ACTS[def.act])} · MISSION ${def.index + 1} OF ${CAMPAIGN_DEFS.length}</h5><h1>${esc(def.name)}</h1><h2>${esc(def.place)}</h2><p>${esc(def.brief)}</p>${nw}
-<p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
+<p class="k">WASD move · SHIFT sprint · SPACE jump · C crouch · LMB fire · RMB aim · R reload · 1–9 / 0 / − / = / wheel weapons · G throw grenade (hold to cook) · H grenade type · V melee · Z/X/B/N/M squad: follow/hold/cover/go/patrol · E interact / read · TAB roster · ESC pause</p><div class="go">CLICK TO DEPLOY</div></div>`); }
   raf = nextFrame(frame);
   if (fast) { const rr = () => { if (!finished) { try { render(.016); } catch (e) { console.warn('[fps] RENDER ERROR', P.weapons[P.cur].key, e.message); } raf2 = requestAnimationFrame(rr); } }; raf2 = requestAnimationFrame(rr); } // lets a headless screenshot see the timer-driven sim
   if (auto) begin();
