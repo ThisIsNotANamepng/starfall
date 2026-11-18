@@ -707,7 +707,13 @@ async function run(root, opts, resolve) {
   }
   function stageEach(n) { while(st.each<n){ const bark=stage.each&&stage.each[st.each];st.each++;if(bark)say([bark]); } }
   const scn = s => typeof s === 'string' ? { k: s } : s;
-  function skyPlay(s) { const k = scn(s.scene).k, a = sky.play(k, s.area ? sky.anchor(cx(s.area[0]), cx(s.area[1])) : sky.anchor(P.pos.x, P.pos.z)); if (a) hostN?.ev('sky', k, a.x, a.z, a.ox, a.oz); log('scene', k); }
+  // Set-pieces play where the player can see them (sky.pick: window / sky in the view cone, aimed along the line of sight). Not seeable yet: wait, polled every .3 s,
+  // at most SKY_WAIT s, then play at the story anchor anyway. A newer set-piece flushes a waiting one. Co-op joiners get the host's final anchor in the `sky` event.
+  const SKY_WAIT = 25; let skyWait = null;
+  const skyAt = s => sky.pick(P.pos.x, P.pos.z, P.yaw, s.area ? cx(s.area[0]) : null, s.area ? cx(s.area[1]) : null, scn(s.scene).k);
+  function skyGo(s, p) { const k = scn(s.scene).k, a = sky.play(k, p.a); if (a) hostN?.ev('sky', k, a.x, a.z, a.ox, a.oz); log('sky', k, 'anchor', a && a.x | 0, a && a.z | 0, 'inView', p.seen ? 1 : 0, skyWait ? 'deferred, played after ' + (time - skyWait.t0).toFixed(1) + 's' : 'at once'); }
+  function skyPlay(s) { if (skyWait) { const w = skyWait; skyGo(w.s, skyAt(w.s)); skyWait = null; } const p = skyAt(s); if (p.seen) skyGo(s, p); else skyWait = { s, t0: time, next: time + .3 }; }
+  function skyPoll() { const w = skyWait; w.next = time + .3; const p = skyAt(w.s); if (p.seen || time - w.t0 >= SKY_WAIT) { skyGo(w.s, p); skyWait = null; } }
   function nextStage() {
     const prevStage=stage;
     if(stage?.scene&&scn(stage.scene).at==='done')skyPlay(stage);
@@ -939,7 +945,7 @@ async function run(root, opts, resolve) {
   function timedStep(dt) { const t0 = performance.now(); step(dt); const d = performance.now() - t0; simT += d; simN++; if (d > simPk) simPk = d; }
   function step(dt) {
     stepN++; animLod = skirmish && actors.length > 60; pathBudget = animLod ? 6 : Infinity; // BFS searches per step in big battles; bots over budget keep their old path and retry next think
-    time += dt; grenadeCd-=dt; if(grenadeHeld){grenadeCook+=dt;if(grenadeCook>=WEAPONS[grenadeHeld].fuse)throwGrenade();}
+    time += dt; if (skyWait && time >= skyWait.next) skyPoll(); grenadeCd-=dt; if(grenadeHeld){grenadeCook+=dt;if(grenadeCook>=WEAPONS[grenadeHeld].fuse)throwGrenade();}
     for(let i=smoke.length-1;i>=0;i--){const c=smoke[i];c.life-=dt;if(c.life<=0){smoke.splice(i,1);continue;}if(tscale<3&&!fx.smokeCloud)for(let j=0;j<3;j++)fx.smoke(c.pos.x+(Math.random()-.5)*c.radius,c.pos.y+(Math.random()-.5)*2,c.pos.z+(Math.random()-.5)*c.radius,0,.12,0,2,c.radius*.9,.25,0x737780);}
     for(const a of actors){if(a.team===1&&a.model&&a.alive&&!a.static&&!a.fly){const on=!!stage?.alarm&&!alarm&&!a.ai.alert;if(on&&!a.cone){a.cone=new THREE.Mesh(coneG,coneM);a.cone.position.y=.06;a.cone.layers.set(1);a.model.group.add(a.cone);}if(a.cone)a.cone.visible=on;}
       if(a.kind==='bulwark'&&a.model?.setShield&&a.alive){const f=a.slabT>0?0:a.slab/a.K.slab;if(f!==a._shv){a._shv=f;a.model.setShield(f);}}
