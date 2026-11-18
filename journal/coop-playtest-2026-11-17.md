@@ -105,3 +105,38 @@ History only. Current state and todos live in `AGENTS.md`.
 - `admiral` merged: the only difficulty cheat was enemy accuracy (.95 vs player .88); set to .88. Admiral keeps lvl-2 AI (focus 220, ability gating, retreat). Mirrored: before 3/10 and 6/30, after 8/30: the old 1/10 was noise; compare with N=30. `balance.sh` takes `WRAP=`.
 - `solidmarks` merged: tile `LM`=7 (fps.js treats unknown tiles as walls up to WALL_H). `solidLandmarks()` in `fps-layouts.js` (last step of the campaign build, BFS guard, keeps rings around consoles/doors). The agent stopped before verifying. Coordinator found and fixed two bugs: (1) the light bake skipped non-open cells, so pieces were black; (2) `solidPiece` glow panels sat at half distance, inside the box. Verified with screenshots (M19 crystal, M5 reactor + drill, M14 memorial, M1 breach), M5 won rootChildren 0, COOP PASS level 4.
 - `stay` merged: `stage.stay` (hold order + guard role, leaves `squad()`, `npm test` validates the names). Defend props get `done` when their stage ends (not targeted, not damaged). M1 logged 97 guard hits, all before "guard retired". Post-merge M2 won: Pell, Oduya, Brandt and Sato stayed; Ilyan, Okoye and Thessaly followed. Quist's stay has never fired, because she dies in god-less autoplay defend.
+
+## HANDOVER 2026-11-18 (coordinator out of usage; another agent continues)
+Six subagents were launched from the Claude session and run in git worktrees under `.claude/worktrees/`. If they are still running, let them finish. If the session died, they died with it: check each worktree's `git status` / `git log main..<branch>` and either finish the work (verify, commit) or relaunch from the brief.
+
+| Branch | Worktree (`.claude/worktrees/…`) | Model | Port | Task | State at handover |
+|---|---|---|---|---|---|
+| `skyfix` | `agent-ade6438b77114246e` | Sonnet | 8132 | Item 18 follow-up. (1) Screenshot all 9 set-pieces in their missions, fix what looks wrong (`test/shots/sky-<k>.png`). (2) Scenes play where the player can see them: `sky.pick` picks a window/sky in the view cone; if none, poll every .3 s and play after at most `SKY_WAIT`=25 s at the story anchor. The camera is never turned. Co-op joiners get the host's anchor. | Edits in `src/fps-sky.js`, `src/fps.js` (skyPlay/skyGo/skyPoll), `test/fps.html` (`freeze` hook), uncommitted. All 9 shots taken; re-shooting. Still to do: autoplay M1 + M10, COOP level 0. |
+| `longer-m3` | `agent-a8fcddee87b4d6a9a` | Opus | 8141 | Item 20 step 3: M3 Tessa Burns (index 2) ~3x longer | Just started |
+| `longer-m4` | `agent-ae555ad3c4c781add` | Opus | 8142 | M4 Lifeline (index 3) ~3x longer | Just started |
+| `longer-m6` | `agent-a9b9f0d012dd98c51` | Opus | 8143 | M6 Harrow Gate (index 5) ~3x longer | Just started |
+| `longer-m7` | `agent-ad3bf98a2d31a17a6` | Opus | 8144 | M7 The Foundry (index 6) ~3x longer | Just started |
+| `shield` | `agent-a340baaa2c17a429e` | Sonnet | 8145 | Item 21 deployable turret shield (spec in AGENTS.md item 21 + the prompt summary below) | Just started |
+
+- **Mission brief** (shared by the 4 `longer-*` agents): `journal/item20-step3-brief.md`.
+  - Approach of the approved pilots (M1/M2/M5): ~3x stages and game time, new named rooms, 1–2 new characters with CAST entries, STORY.md continuity, `stay` so at most ~3 allies follow at the end.
+  - Agents touch only their own mission entries. They must not edit `fps.js`, `AGENTS.md`, `CLAUDE.md` or the journal.
+  - Verify: `npm test`, autoplay won + rootChildren 0 with before/after game time, stage audit with no FLAG, 2 room shots + T map, `COOP PASS` with run=30.
+- **Shield prompt summary:**
+  - Pickup at defend/hold points in a few campaign missions (a small data table, not mission entries) and at seeded random spots in Skirmish.
+  - A key places it facing the look direction. Standing right behind it auto-crouches the player.
+  - 300–400 HP, no regen, breaks with an effect. A 2px HP bar shows while behind it.
+  - Blocks enemy shots and LOS from the front; the owner's shots pass. Bots shoot it or flank it.
+  - Procedural model with a layer-1 energy pane.
+  - Host-authoritative co-op: snapshot pos/yaw/hp, friends can place one.
+  - Tests: unit/combat assertions, front/behind screenshots, skirmish + one campaign autoplay, co-op PASS.
+  - Updates CLAUDE.md.
+- **Browser limiter:** every agent runs chrome through `slot.sh`. The Claude scratchpad copy is `/tmp/claude-1000/-home-jack-code-vibe-gaming-saltline/2600bd8b-e73a-4c08-be10-e7c39938f058/scratchpad/slot.sh`, kept in the repo as `test/slot.sh`. It allows at most 2 headless browsers machine-wide (flock, nice 10). Usage: `test/slot.sh env PORT=<p> test/chrome.sh …`.
+- **Coordinator merge recipe:** (main is 32dacdd + this handover commit)
+  1. Merge one branch at a time with `git merge --no-ff <branch>`.
+  2. Conflicts in `src/fps-layouts.js` (names), `story/STORY.md` and the `story/interludes.js` CAST are expected: keep both sides.
+  3. After each merge run `npm test`. Run an autoplay of that mission from main (server `python3 -m http.server 8124 --bind 127.0.0.1`, `test/slot.sh test/chrome.sh m "fps.html?levels=<i>&ts=60&q=low" 900000 320,180 1100 | grep RESULT`), plus `COOP PASS` for any fps.js change (`coop.html?team=0&level=0&run=30&draw=20&end=hostleft`, budget 90000).
+  4. Look at screenshots yourself.
+  5. Lessons: subagents sometimes stop before verifying or committing (solidmarks did). Check their claims: the coordinator found two rendering bugs only by reading screenshots.
+- **After this batch:** the remaining 17 missions in batches of ~4: act 2 M8–M10 (indices 7–9), act 3 M11–M15 (10–14), act 4 M16–M20 (15–19), act 5 M21–M24 (20–23). The finale's `variants.take` must mirror the base stages (`npm test` checks). Then do a full campaign regression.
+- **Waiting on the user:** 4e (GitHub repo + Pages) needs approval. Never push.
