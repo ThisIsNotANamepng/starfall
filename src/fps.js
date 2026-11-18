@@ -10,7 +10,7 @@ import { makeFx } from './fps-fx.js';
 import { makePost } from './fps-post.js';
 import { createAudio } from './fps-audio.js';
 import { showLoading, paint } from './loading.js';
-import { uiSlider, bindUiSlider } from './text-scale.js';
+import { uiSlider, bindUiSlider, uiScale } from './text-scale.js';
 import { net } from './net.js';
 import { hostNet, clientNet } from './fps-net.js';
 import { SHIELD, SHIELD_STAGES, SHIELD_SKIRMISH, SHIELD_RESPAWN, mkShield, shieldHit, behindShield } from './fps-shield.js';
@@ -76,8 +76,8 @@ const CSS = `
 .sfc .sqm{position:absolute;transform:translate(-50%,-100%);min-width:16px;text-align:center;font-size:11px;line-height:16px;color:#f2f2f2;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.3);pointer-events:none}.sfc .sqm.on{color:#ff5a1f;border-color:#ff5a1f}.sfc .sqm.sel{color:#080808;background:#ff5a1f;border-color:#ff5a1f}.sfc .dmgc{position:absolute;transform:translate(-50%,-100%);font-size:26px;line-height:30px;color:#f2f2f2;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.16);padding:2px 12px 4px;text-align:center;pointer-events:none}.sfc .dmgc small{display:block;font-size:11px;line-height:14px;letter-spacing:.14em;color:#ff5a1f}
 .sfc .prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:12px;letter-spacing:.18em;text-transform:uppercase;background:rgba(8,8,8,.6);padding:7px 16px;border:1px solid rgba(255,255,255,.16);display:none}.sfc .prompt b{color:#ff5a1f;font-weight:500}
 .sfc .timer{position:absolute;left:50%;top:96px;transform:translateX(-50%);font-size:28px;color:#ff5a1f;display:none}
-.sfc .sb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;display:none;min-width:520px}
-.sfc .sb table{width:100%;border-collapse:collapse;font-size:13px}.sfc .sb td,.sfc .sb th{padding:4px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)}.sfc .sb .me td{color:#ff5a1f}
+.sfc .sb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;display:none;min-width:520px;z-index:5}
+.sfc .sb table{width:100%;border-collapse:collapse;font-size:13px}.sfc .sbw{display:flex;gap:26px}.sfc .sbt h6{margin:0 0 6px;font-size:11px;font-weight:500;letter-spacing:.18em;display:flex;justify-content:space-between;gap:12px}.sfc .sbt h6 span{color:#8a8a8a}.sfc .sbg{display:grid;grid-auto-flow:column;grid-auto-columns:170px;column-gap:18px}.sfc .sbg .r{display:grid;grid-template-columns:1fr 24px 24px 10px;gap:4px;align-items:center;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}.sfc .sbg .r b{font-weight:400;overflow:hidden;text-overflow:ellipsis}.sfc .sbg .r i{font-style:normal;text-align:right;font-family:ui-monospace,Menlo,monospace}.sfc .sbg .r.me b{color:#ff5a1f}.sfc .sb td,.sfc .sb th{padding:4px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)}.sfc .sb .me td{color:#ff5a1f}
 .sfc .padv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,80%);padding:22px 26px;display:none;background:rgba(8,8,8,.85)}
 .sfc .padv h3{margin:0 0 12px;font-weight:500;letter-spacing:.24em;color:#ff5a1f;font-size:11px;text-transform:uppercase}.sfc .padv p{margin:0 0 14px;font-size:15px;line-height:1.6}.sfc .padv small{color:#8a8a8a;letter-spacing:.24em;font-size:11px}
 .sfc .ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.72);text-align:left;cursor:pointer}
@@ -1077,7 +1077,13 @@ async function run(root, opts, resolve) {
   }
   function fillSB() {
     const row = a => `<tr class="${a === P ? 'me' : ''}"><td class="c${a.team}">${esc(a.name)}</td><td>${a.kills}</td><td>${a.deaths}</td><td>${a.alive ? '' : '✕'}</td></tr>`;
-    const tm = t => actors.filter(a => a.team === t && !a.static).sort((a, b) => b.kills - a.kills).map(row).join('');
+    const team = t => actors.filter(a => a.team === t && !a.static).sort((a, b) => b.kills - a.kills), tm = t => team(t).map(row).join('');
+    const A = team(0), B = team(1), ui = uiScale() || 1, avH = innerHeight / ui * .9 - 90, avW = innerWidth / ui * .94 - 60, maxCols = Math.max(2, Math.floor(avW / 190));
+    let per = Math.max(6, Math.floor(avH / 20)); const cols = p => Math.ceil(A.length / p) + Math.ceil(B.length / p);
+    if (A.length + B.length + 2 > per) { // big battles: each team flows into as many compact columns as the screen needs (Tab cannot scroll)
+      while (cols(per) > maxCols && per < 400) per++; const rh = Math.max(11, Math.min(20, avH / per)), fs = Math.min(12, rh * .78);
+      const blk = (t, list, title) => `<div class="sbt"><h6 class="c${t}">${title} <span>K / D</span></h6><div class="sbg" style="grid-template-rows:repeat(${Math.min(per, list.length)},${rh}px);font-size:${fs}px">${list.map(a => `<div class="r${a === P ? ' me' : ''}"><b class="c${a.team}">${esc(a.name)}</b><i>${a.kills}</i><i>${a.deaths}</i><i>${a.alive ? '' : '✕'}</i></div>`).join('')}</div></div>`;
+      el.sb.innerHTML = `<div class="sbw">${blk(0, A, skirmish ? `UEN — ${score[0]}` : 'UEN')}${blk(1, B, skirmish ? `DOMINION — ${score[1]}` : 'DOMINION')}</div>`; return; }
     el.sb.innerHTML = `<table><tr><th>${skirmish ? `UEN — ${score[0]}` : 'UEN'}</th><th>KILLS</th><th>DEATHS</th><th></th></tr>${tm(0)}<tr><th>${skirmish ? `DOMINION — ${score[1]}` : 'DOMINION'}</th><th></th><th></th><th></th></tr>${tm(1)}</table>`;
   }
   // Every current destination in world metres (item 9). Clients have no stage machine, so they show none.
