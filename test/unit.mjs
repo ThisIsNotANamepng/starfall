@@ -13,6 +13,7 @@ import { SYSTEMS } from '../src/campaign-map.js';
 import { VIEWS } from '../src/campaign-planet.js';
 import { PLANETS } from '../src/planet-gfx.js';
 import { THEMES } from '../src/fps-world.js';
+import { SCENES } from '../src/fps-sky.js';
 
 const L = levels();
 assert.equal(L.missions, 24); assert.equal(L.maps, 6); assert.equal(L.distinctLayouts, 30);
@@ -48,6 +49,12 @@ for (const [id, v] of Object.entries(fin.variants || {})) {
   v.stages.forEach((s, j) => { if (s.each) assert.equal(s.each.length, fin.stages[j].each.length, `${id} stage ${j}: each count`); });
   if (v.pads) assert.equal(v.pads.length, fin.pads.length, id + ': pad count');
 }
+// Story set-pieces (src/fps-sky.js): every stage `scene` names a known SCENES key; every scene builds, keys run forward in time
+{ const used = CAMPAIGN.flatMap(m => [m, ...Object.values(m.variants || {})].flatMap(x => x.stages)).filter(s => s.scene).map(s => typeof s.scene === 'string' ? s.scene : s.scene.k);
+  for (const k of used) assert.ok(Object.hasOwn(SCENES, k), 'unknown stage scene ' + k);
+  assert.ok(used.length >= 4, 'at least 4 set-pieces placed');
+  for (const [k, f] of Object.entries(SCENES)) { const sc = f(Math.random); assert.ok(sc.life > 0 && sc.f.length, k);
+    for (const fl of sc.f) fl.k.forEach((kf, i) => { assert.equal(kf[1].length, 3, k); if (i) assert.ok(kf[0] >= fl.k[i - 1][0], k + ' keys out of order'); assert.ok(kf[0] <= sc.life, k + ' key after life'); }); } }
 // Missing glTF asset must fall back to procedural figures (null), never throw
 { const warn = console.warn; let said = ''; console.warn = m => { said += m; };
   assert.equal(await loadHumans('file:///missing.glb'), null, 'missing human asset → null'); console.warn = warn; assert.match(said, /WARN humans/); }

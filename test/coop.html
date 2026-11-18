@@ -33,6 +33,7 @@ out('joined:', F.map(f => `${f.R.name}/team${f.R.team}/${f.R.kind}`).join(' '), 
 if (!q.has('sk')) { /* campaign: nothing to count */ } else { const bots = H.actors.filter(a => !a.isPlayer && !a.remote), b0 = bots.filter(a => a.team === 0).length, b1 = bots.filter(a => a.team === 1).length;
   out(`skirmish slots: targets ${o.allies}+host / ${o.enemies}; friends ${teams.filter(t => !t).length} UEN ${teams.filter(t => t).length} Vharek; CPU now ${b0} UEN ${b1} Vharek (was ${nBots0})`);
   if (b0 !== Math.max(0, o.allies - teams.filter(t => !t).length) || b1 !== Math.max(0, o.enemies - teams.filter(t => t).length)) fail('CPU slots not reduced by friends'); }
+H.hostN.ev('sky', 'debris', 20, 20, 0, 1); // story set-piece event (fps-sky): every joiner must start playing it
 // scripted joiners: face the nearest foe, walk toward it, hold fire when close
 const d2 = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
 const hop = (J, P, t) => { const L = J.L, W = L.w, c = v => Math.floor(v / 2), s = c(P.pos.x) + c(P.pos.z) * W, g = c(t.pos.x) + c(t.pos.z) * W, prev = new Map([[s, -1]]), qu = [s];
@@ -54,7 +55,8 @@ if (N >= 2 && !q.has('noleave') && end !== 'joinerleft') { // one friend drops o
   await sleep(1500); for (const f of F) if (!f.left && f.snaps <= snapsBefore[f.i] + 5) probs.push(`friend ${f.i} stopped receiving snapshots after the leave`);
   await sleep(run * 500 - 2300 > 0 ? run * 500 - 2300 : 0);
 } else await sleep(run * 1000);
-const live = F.filter(f => !f.left); for (const f of live) stop(f); // stand still so positions can be compared
+const live = F.filter(f => !f.left); for (const f of live) stop(f);
+for (const f of live) if (!f.J.sky.active) probs.push(`friend ${f.i} did not play the sky set-piece`); // stand still so positions can be compared
 for (let i = 0; i < 100 && !live.every(f => f.R.alive && f.J.P.alive); i++) await sleep(100); // a death near the end: let the respawn (4 s) and its `tp` land
 await sleep(1400);
 // ammo: the host's numbers (R.weapons) are authoritative and the joiner mirrors them; a friend takes an ammo pickup once
