@@ -203,7 +203,7 @@ export const LAYOUTS = [
       R('roots', 58, 84, 26, 14), R('lamps', 58, 76, 26, 7), R('choir', 82, 28, 22, 14), R('lantern', 24, 48, 26, 10), R('vigil', 80, 3, 22, 18), R('ante', 106, 3, 15, 18)],
     links: ['entry-roots', 'roots-lamps', 'lamps-tier1', 'tier1-ramp2', 'ramp2-choir', 'choir-tier2', 'tier2-lantern', 'tier2-ramp3', 'ramp3-tier3', 'tier3-vigil', 'vigil-ante'],
     bends: { 'lamps-tier1': 71 },
-    sites: ['roots', 'roots', 'lamps', 'tier1', 'tier1', 'ramp2', 'ramp2', 'choir', 'tier2', 'tier2', 'lantern', 'ramp3', 'tier3', 'vigil', 'tier3', 'ante', 'ante'],
+    sites: ['roots', 'roots', 'lamps', 'lamps', 'tier1', 'tier1', 'ramp2', 'ramp2', 'choir', 'tier2', 'tier2', 'lantern', 'ramp3', 'tier3', 'vigil', 'tier3', 'ante', 'ante'],
     blocks: [[22, 64, 3, 5], [56, 64, 3, 5], [22, 35, 3, 5], [56, 35, 3, 5], [23, 7, 3, 5], [56, 7, 3, 5], [62, 88, 2, 4], [78, 94, 2, 3], [62, 78, 2, 2], [78, 78, 2, 2],
       [86, 32, 2, 2], [98, 37, 2, 2], [84, 6, 2, 3], [97, 14, 2, 3]],
     landmarks: [['inscription', 42, 62], ['inscription', 42, 34], ['inscription', 42, 5], ['seal', 113, 6], ['prayer', 93, 30], ['prayer', 91, 5]] },
