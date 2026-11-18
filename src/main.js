@@ -39,7 +39,11 @@ function btn(p, label, sub, fn, disabled) {
   b.onclick = async () => { try { await fn() } catch (e) { fail(label, e) } }; p.append(b); return b;
 }
 
+// Chrome no longer falls back to software WebGL: with graphics acceleration off or a blocked GPU driver there is no context at all.
+function hasGL() { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g } catch { return false } }
+const NO_GL = 'This browser has 3D graphics (WebGL 2) turned off, so the game cannot start. In Chrome or Edge: Settings → System → turn on "Use graphics acceleration when available", relaunch the browser, and check chrome://gpu shows WebGL2 as "Hardware accelerated". Updating the graphics driver or using Firefox also works.';
 async function play(file, opts, after) {
+  if (!hasGL()) { document.getElementById('err')?.remove(); menu.append(h(`<div id=err>${NO_GL}</div>`)); return }
   menu.style.display = 'none'; playing = true;
   let res = { won: false };
   try { res = await (await import(file)).start(game, opts) || res }
