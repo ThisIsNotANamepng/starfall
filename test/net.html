@@ -8,10 +8,10 @@ let n = 0; const ok = (c, m) => { if (!c) throw new Error(m); n++ };
 const wait = (f, ms = 8000) => new Promise((res, rej) => { const t0 = Date.now(), i = setInterval(() => { if (f()) { clearInterval(i); res() } else if (Date.now() - t0 > ms) { clearInterval(i); rej(new Error('wait timed out: ' + f)) } }, 20) });
 try {
   const h = await hostPeer(); console.log('offer code length', h.code.length);
-  ok(/^SF1O\./.test(h.code), 'offer prefix');
-  await h.accept('SF1O.x').then(() => ok(0, 'accept accepted an offer code'), e => ok(/host's code/.test(e.message), 'wrong-kind error: ' + e.message));
+  ok(/^SF2O\./.test(h.code), 'offer prefix');
+  await h.accept('SF2O.x').then(() => ok(0, 'accept accepted an offer code'), e => ok(/host's code/.test(e.message), 'wrong-kind error: ' + e.message));
   const j = await joinPeer(h.code); console.log('answer code length', j.code.length);
-  ok(/^SF1A\./.test(j.code), 'answer prefix');
+  ok(/^SF2A\./.test(j.code), 'answer prefix');
   const [hp, jp] = await Promise.all([h.accept(j.code), j.peer]);
   ok(net.peer === jp || net.peer === hp, 'net.peer set');
   const got = { h: [], hf: [], j: [], jf: [] };

@@ -1,5 +1,5 @@
 #!/bin/sh
-# ES modules need http://, not file://
+# ES modules need http://, not file://. Local play only (127.0.0.1); to play with friends use: npm run serve (see CLAUDE.md)
 cd "$(dirname "$0")"
 [ -d node_modules/three ] || npm install || exit 1
 python3 -m http.server 8137 --bind 127.0.0.1 >/dev/null 2>&1 &

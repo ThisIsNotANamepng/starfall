@@ -8,7 +8,7 @@ const wait = (f, ms = 8000) => new Promise((res, rej) => { const t0 = Date.now()
 try {
   localStorage.sfcMultiplayer = '1'; await import('../src/main.js');
   btnOf('CO-OP').click(); await wait(() => btnOf('HOST A GAME')); btnOf('HOST A GAME').click();
-  await wait(() => /^SF1O\./.test($('textarea[readonly]')?.value) && !btnOf('CONNECT').disabled);
+  await wait(() => /^SF2O\./.test($('textarea[readonly]')?.value) && !btnOf('CONNECT').disabled);
   const j = await joinPeer($('textarea[readonly]').value);
   $('textarea:not([readonly])').value = ' ' + j.code.slice(0, 40) + '\n' + j.code.slice(40) + ' ';
   btnOf('CONNECT').click();
