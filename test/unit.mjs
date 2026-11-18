@@ -56,6 +56,10 @@ for (const [id, v] of Object.entries(fin.variants || {})) {
   assert.ok(used.length >= 4, 'at least 4 set-pieces placed');
   for (const [k, f] of Object.entries(SCENES)) { const sc = f(Math.random); assert.ok(sc.life > 0 && sc.f.length, k);
     for (const fl of sc.f) fl.k.forEach((kf, i) => { assert.equal(kf[1].length, 3, k); if (i) assert.ok(kf[0] >= fl.k[i - 1][0], k + ' keys out of order'); assert.ok(kf[0] <= sc.life, k + ' key after life'); }); } }
+// Stage `stay`: every name must be a squadmate that exists by then (mission/stage allies up to and including that stage, or a held/free/escort party of an EARLIER stage)
+for (const m of CAMPAIGN) m.stages.forEach((s, j) => { const known = new Set(m.allies || []);
+  m.stages.forEach((e, i) => { if (i <= j) (e.allies || []).forEach(n => known.add(n)); if (i < j) [...(e.held || []), ...(e.free || []), ...(e.escort ? [e.escort] : [])].forEach(n => known.add(n)); });
+  for (const n of s.stay || []) assert.ok(known.has(n), `${m.name} stage ${j}: stay "${n}" is not an ally by then`); });
 // Missing glTF asset must fall back to procedural figures (null), never throw
 { const warn = console.warn; let said = ''; console.warn = m => { said += m; };
   assert.equal(await loadHumans('file:///missing.glb'), null, 'missing human asset → null'); console.warn = warn; assert.match(said, /WARN humans/); }
