@@ -2,6 +2,7 @@
 import { CAMPAIGN as STORY } from '../story/campaign.js';
 import { geometry, area, centre, corners, mulberry } from './fps-layouts-gen.js';
 
+const FLOOR_T = 1, CRATE_T = 4, LM_T = 7;
 const room = (name, x, y, w, h, outside = false) => ({ name, x, y, w, h, outside });
 const R = room;
 // Body kind for a named squadmate (mission allies, stage allies, held parties).
@@ -189,6 +190,37 @@ function bfsPath(L, from, to) {
   return out.reverse();
 }
 
+// Floor landmarks become solid (tile LM = 7, mirrors fps-levels.js) so the player cannot walk through drill rigs and statues. Each tries its own cell, then the nearest free cell
+// (<= 3 away; BIG kinds first as 3x3 within 2, then 1x1); cells holding anything the game places (consoles keep a free ring, doors too), non-floor cells and any placement that
+// would cut the walkable region are refused, and a landmark with no spot stays the old walk-through plate. Sets m.w (cells) and may move m.x/m.y on the landmark records of this
+// build only (fresh objects, never the shared def).
+const BIG_LM = new Set('crown cradle launchpit seal coolant forge reactor corevault shuttle wreck barge raider'.split(' '));
+function solidLandmarks(L, def) {
+  const { w, h } = L, res = new Set(), mark = (x, y, r = 0) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) res.add(x + i + (y + j) * w); };
+  for (const o of [...L.pads, ...L.pickups, ...L.props, ...L.ents, ...L.spawns[0], ...L.spawns[1], L.player, L.exit]) if (o) mark(Math.floor(o.x), Math.floor(o.y));
+  for (const o of L.consoles) mark(o.x, o.y, 1);
+  for (const d of L.doors) mark(d.x, d.y, 1);
+  for (const s of def.stages) for (const p of [s.area, s.bossAt, ...(s.spawnAt || [])]) if (p) mark(p[0], p[1]);
+  const reach = () => { const seen = new Uint8Array(w * h), q = [L.player.x + L.player.y * w]; seen[q[0]] = 1;
+    for (let n = 0; n < q.length; n++) { const x = q[n] % w, y = (q[n] / w) | 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L.walk(x + i, y + j) && !seen[x + i + (y + j) * w]) { seen[x + i + (y + j) * w] = 1; q.push(x + i + (y + j) * w); } }
+    return q.length; };
+  const offs = []; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) offs.push([i, j, Math.max(Math.abs(i), Math.abs(j))]); offs.sort((a, b) => a[2] - b[2] || Math.abs(a[0]) + Math.abs(a[1]) - Math.abs(b[0]) - Math.abs(b[1]));
+  const free = t => t === FLOOR_T || t === CRATE_T;
+  let total = reach();
+  for (const m of L.landmarks) {
+    if (!free(L.get(m.x, m.y))) continue;
+    const tries = [...(BIG_LM.has(m.kind) ? offs.filter(o => o[2] <= 2).map(o => [1, o]) : []), ...offs.map(o => [0, o])];
+    for (const [k, [di, dj]] of tries) {
+      const cells = []; for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) cells.push([m.x + di + i, m.y + dj + j]);
+      if (cells.some(([x, y]) => res.has(x + y * w) || !free(L.get(x, y)))) continue;
+      const was = cells.map(([x, y]) => L.get(x, y)), n = was.filter(t => t === FLOOR_T).length;
+      for (const [x, y] of cells) L.set(x, y, LM_T);
+      const now = reach(); if (now === total - n) { total = now; m.x += di; m.y += dj; m.w = 2 * k + 1; break; }
+      cells.forEach(([x, y], i) => L.set(x, y, was[i]));
+    }
+  }
+}
+
 export function buildCampaignLayout(L, def) {
   const spec = LAYOUTS[def.index], rng = mulberry(def.index * 31 + 7), links = geometry(L, spec, def.index, WINDOWED.has(def.index));
   L.labels = spec.rooms.map(r => ({ name: spec.names[r.name], x: centre(r)[0], y: centre(r)[1], w: r.w, h: r.h }));
@@ -291,6 +323,7 @@ export function buildCampaignLayout(L, def) {
   for (let n = 0; n < def.pads.length; n++) { const r = spec.rooms[Math.floor(n * spec.rooms.length / def.pads.length)], [x, y] = spot(r.name); L.pad(x, y); }
   let pk = 0;
   for (const r of spec.rooms) for (let n = 0; n < Math.min(3, Math.ceil(r.w * r.h / 260)); n++) { const [x, y] = spot(r.name, n); L.pk(pk++ % 2 ? 'ammo' : 'health', x, y); }
+  solidLandmarks(L, def);
   return L;
 }
 

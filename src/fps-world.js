@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { disposeTrees } from './dispose.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildProps } from './fps-props.js';
-import { CELL, WALL_H, CRATE_H, FLOOR, WALL, WINDOW, CRATE, DOOR, CONSOLE } from './fps-levels.js';
+import { CELL, WALL_H, CRATE_H, FLOOR, WALL, WINDOW, CRATE, DOOR, CONSOLE, LM } from './fps-levels.js';
 
 // style: clean | iron | lattice | sand. amb = baked fill, hemi = sky fill, key = shadow-casting key light, env = reflection strength
 export const THEMES = {
@@ -591,7 +591,7 @@ function texMean(tex, srgb) {
 // blurred "how much solid is nearby" map (4 texels per cell, bilinear): contact darkening at wall/floor/ceiling junctions, inside corners and crate bases
 function occTexture(L) {
   const S = 4, w = L.w * S, h = L.h * S; let a = new Float32Array(w * h), b = new Float32Array(w * h);
-  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const t = L.get(x, y), v = t === WALL ? 1 : t === CRATE ? .7 : t === WINDOW ? .35 : 0; if (v) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) a[x * S + i + (y * S + j) * w] = v; }
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const t = L.get(x, y), v = t === WALL ? 1 : t === CRATE || t === LM ? .7 : t === WINDOW ? .35 : 0; if (v) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) a[x * S + i + (y * S + j) * w] = v; }
   const R = 3; for (let pass = 0; pass < 2; pass++) { // two separable box blurs ~ gaussian, radius 3 texels = .75 m
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let k = -R; k <= R; k++) s += a[Math.min(w - 1, Math.max(0, x + k)) + y * w]; b[x + y * w] = s / (2 * R + 1); }
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let k = -R; k <= R; k++) s += b[x + Math.min(h - 1, Math.max(0, y + k)) * w]; a[x + y * w] = s / (2 * R + 1); } }
@@ -623,7 +623,7 @@ export function buildWorld(L, opt = {}) {
   // baked per-cell fill light (real lights + shadows add on top)
   const lc = new Float32Array(W * H * 3);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!L.open(x, y)) continue; const i = (x + y * W) * 3;
+    if (!L.open(x, y) && L.get(x, y) !== LM) continue; const i = (x + y * W) * 3; // LM: solid landmark cells need light for the piece fps-props draws there
     if (L.out[x + y * W]) { const oc = th.outCol || [.95, .9, .85]; lc[i] = oc[0]; lc[i + 1] = oc[1]; lc[i + 2] = oc[2]; continue; }
     let s = 0; for (const l of L.lights) { const dd = (l.x - x) ** 2 + (l.y - y) ** 2; if (dd < 64) s += 1 / (1 + dd / 5); }
     s = Math.min(1.1, s) * .62; let ao = 0; for (const [i2, j2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidish(x + i2, y + j2)) ao++;

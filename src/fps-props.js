@@ -3,13 +3,14 @@
 //   1. room-type prop kits against wall faces, picked from the room's label (LAYOUTS[i].names): armory, bridge, med, galley, quarters, engineering, lab, cargo, office; other rooms and
 //      the corridors between rooms (cells inside no label) get thin generic dressing (extinguisher, cable tray, handrail, risers, wear streaks);
 //   2. one lit room-name sign per room (a single atlas texture, one merged mesh);
-//   3. L.landmarks as set pieces by the kind of tile under them: VOID = freestanding (shuttle outside the windows), WALL = relief on the exposed faces of that block, floor = low floor installation.
+//   3. L.landmarks as set pieces by the kind of tile under them: VOID = freestanding (shuttle outside the windows), WALL = relief on the exposed faces of that block, LM = solid full-height piece filling
+//      its m.w x m.w cells (the level build made them solid, fps-layouts.js solidLandmarks), other floor = the old low walk-through plate (landmark with no free spot).
 // Props live in a face frame (x along the wall, y up, z out of the wall into the room, <= ~0.7 m deep). One InstancedMesh per variant actually used + one for emissive bits (the shared
 // trims material, so setPower in buildWorld brightens them with everything else). ?props=0 on the page URL turns it all off (before/after shots).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { merge, T, B, Cy } from './fps-world.js';
-import { CELL, FLOOR, WALL } from './fps-levels.js';
+import { CELL, FLOOR, WALL, LM } from './fps-levels.js';
 
 const b = (w, h, d, x, y, z, c, r = .5, m = .7, rx = 0, ry = 0, rz = 0) => [B(w, h, d), T(x, y, z, rx, ry, rz), c, r, m];
 const cy = (rad, h, x, y, z, c, r = .4, m = .8, rz = 0) => [Cy(rad, rad, h, 10), T(x, y, z, 0, 0, rz), c, r, m];
@@ -112,6 +113,17 @@ export function floorPiece(f, r, P) {
   else { p.push(b(r * 1.1, .05, r * 1.1, 0, .11, 0, P.body2, .5, .7), [Cy(r * .4, r * .4, .06, 14), T(0, .14, 0), P.metal, .3, 1]); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.push([x * r * .48, .15, z * r * .48, .06, .03, .06, 'g']); }
   return { p, g };
 }
+// SOLID floor landmark (tile LM): full-height piece filling a square of half-size s metres (1 cell = s .92, 3x3 cells = s 2.92) so what is seen is what collides; H stays under WALL_H (4)
+export function solidPiece(f, s, P) {
+  const q = 2 * s, H = 2.2 + .4 * s, p = [b(q, .45, q, 0, .225, 0, P.dark, .6, .8)], g = [];
+  const sides = (y, w, h, key, d = s) => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.push([Math.sin(a) * 2 * d, y, Math.cos(a) * 2 * d, w, h, .03, key, a]); } }; // a glow panel on each of the 4 faces; d is in units of q (box half-width = q*k/2 = s*k), hence 2*d
+  if (f === 'hull') { p.push(b(q * .94, H * .5, q * .94, 0, .45 + H * .25, 0, P.body2, .5, .7), b(q * .62, H * .3, q * .62, 0, .45 + H * .5 + H * .15, 0, P.body, .5, .7), b(q * .97, .14, q * .97, 0, .75, 0, P.yellow, .6, .2), cy(.05 * s + .04, H * .55, s * .55, .45 + H * .5 + H * .27, s * .55, P.metal, .3, 1)); sides(.45 + H * .35, q * .5, .26, 'w', s * .475); sides(.45 + H * .5 + H * .15, q * .3, .18, 'a', s * .31 + .02); }
+  else if (f === 'furnace') { p.push(b(q * .9, H * .62, q * .9, 0, .45 + H * .31, 0, P.dark, .6, .8), b(q * .96, .12, q * .96, 0, .45 + H * .62, 0, P.trim, .4, .7), cy(.12 * s + .1, H * .5, s * .45, .45 + H * .62 + H * .25, s * .45, P.metal, .4, 1), cy(.09 * s + .08, H * .4, -s * .45, .45 + H * .62 + H * .2, -s * .45, P.dark, .5, .8)); sides(.45 + H * .3, q * .5, H * .26, 'o', s * .45 + .02); sides(.62, q * .8, .05, 'r', s * .45 + .02); }
+  else if (f === 'crystal') { p.push(b(q * .9, .3, q * .9, 0, .6, 0, P.body, .5, .6), cone(.3 * s + .12, H * 1.05, 0, .75 + H * .52, 0, P.crys, 0, 0), ...[[.55, .5], [-.5, .55], [.45, -.55], [-.55, -.45]].map(([x, z], i) => cone(.17 * s + .08, H * (.45 + i % 2 * .15), x * s, .75 + H * (.22 + i % 2 * .07), z * s, P.crys, z * .25, -x * .25))); sides(.5, q * .8, .06, 'a', s * .45 + .01); }
+  else if (f === 'plaque') { p.push(b(q * .94, .5, q * .94, 0, .7, 0, P.stone, .8, .1), b(q * .2 + .3, H * .72, q * .66, 0, .95 + H * .36, 0, P.stone, .8, .1), b(q * .26 + .3, .1, q * .72, 0, .95 + H * .72, 0, P.trim, .4, .8), ...(s > 2 ? [-1, 1].map(x => cy(.3, H * .8, x * s * .7, .95 + H * .4, 0, P.stone, .8, .1)) : [])); for (const x of [-1, 1]) for (let i = 0; i < 4; i++) g.push([x * (q * .1 + .16), .95 + H * .55 - i * H * .13, 0, .03, .05, q * (.5 - i * .08), 'a']); }
+  else { p.push(b(q * .82, H * .55, q * .82, 0, .45 + H * .275, 0, P.body, .5, .8), b(q * .9, .1, q * .9, 0, .45 + H * .55, 0, P.metal, .3, 1), ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => cy(.07 * s + .06, H * .85, x * s * .78, .45 + H * .42, z * s * .78, P.metal, .35, 1)), b(q * .9, .14, .14, 0, .45 + H * .8, 0, P.dark, .5, .8), [new THREE.TorusGeometry(.2 * s + .08, .03, 5, 14), T(0, .45 + H * .3, s * .42 + .02), P.red, .5, .6]); sides(.45 + H * .4, .12, .12, 'g', s * .41 + .02); sides(.45 + H * .2, .12, .12, 'a', s * .41 + .02); }
+  return { p, g };
+}
 // freestanding shuttle (the ones outside the windows of mission 3)
 export const shuttle = P => ({ p: [[Cy(1.1, 1.1, 8, 14), T(0, 0, 0, 0, 0, Math.PI / 2), P.body2, .4, .7], [new THREE.ConeGeometry(1.1, 2.2, 14), T(5.1, 0, 0, 0, 0, -Math.PI / 2), P.body2, .4, .7], b(2.2, .15, 6.5, -1, -.4, 0, P.body, .5, .7), b(1.6, 1.8, .15, -3.6, 1.2, 0, P.body, .5, .7), b(1.8, .3, 3, -3.7, .2, 0, P.body, .5, .7),
   ...[-1.5, 1.5].map(z => cy(.5, 1.6, -4.4, -.2, z, P.dark, .5, .8, Math.PI / 2)), b(8, .12, .02, 0, .1, 1.1, P.trim, .5, .5), b(8, .12, .02, 0, .1, -1.1, P.trim, .5, .5)],
@@ -155,6 +167,7 @@ export function buildProps(L, th, { faces, cx, cellLight, hash, kitM, glowMat, d
     const t = L.get(m.x, m.y), wx = cx(m.x), wz = cx(m.y), c = cellLight(m.x, m.y).clone().multiplyScalar(1.1);
     if (t === 0) placeAt(fam + '-void' + m.kind, shuttle, wx, wz, hash(m.x, m.y) % 4 * Math.PI / 2, c, 1.4 + (hash(m.y, m.x) % 2) * .4); // the only void landmark today is the shuttle pair outside mission 3; other kinds reuse the hull
     else if (t === WALL) for (const f of faces) { if (f.win || f.out || L.get(f.x, f.y) !== FLOOR || Math.max(Math.abs(f.x + f.i - m.x), Math.abs(f.y + f.j - m.y)) > 3 || res.has(key(f.x, f.y)) || used.has(key(f.x, f.y))) continue; used.add(key(f.x, f.y)); place('fac-' + fam, FACADE[fam], f); }
+    else if (t === LM) placeAt('sol-' + fam + m.w, p => solidPiece(fam, m.w * CELL / 2 - .08, p), wx, wz, 0, c);
     else placeAt('flr-' + fam + (BIG.has(m.kind) ? 'L' : 'S'), p => floorPiece(fam, BIG.has(m.kind) ? 3.4 : 2.2, p), wx, wz, 0, c);
   }
   // 2. room kits, generic dressing, room-name signs
