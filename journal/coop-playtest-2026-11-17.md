@@ -202,3 +202,7 @@ Main = `7c5b3df` (clean, `npm test` green). Item 20 step 3 is done and merged fo
 - Missions now take 700-1350 s of autoplay game time each.
 - M9 and M17 interior rooms on the `hull` theme have no ceiling.
 - "gallery" room names get the bridge prop kit.
+
+### Running log (updated after every change)
+- `7c5b3df` chrome.sh: one profile per run name. `2b8e11c` M20 merged (audit won 941 s, 18 stages, 0 FLAG). `a10868e` M21 merged (won 1061 s, 21 stages, 0 FLAG); `4bbf404` its boss renamed Torrath.
+- Now: M22, M23, M24 agents still running (see the table above); coordinator waits for their reports, audits each and merges.
