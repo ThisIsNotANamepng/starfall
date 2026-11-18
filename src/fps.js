@@ -68,7 +68,7 @@ const CSS = `
 .sfc .bar{height:2px;background:rgba(255,255,255,.16);margin-top:4px}.sfc .bar i{display:block;height:100%;background:#f2f2f2;transition:width .12s}.sfc .hp.lo i{background:#ff3b30}.sfc .sh i{background:#8a8a8a}
 .sfc .ammo{position:absolute;right:20px;bottom:20px;text-align:right;padding:12px 16px;width:270px}.sfc .slots{flex-wrap:wrap}.sfc .ammo .n{font-size:56px;line-height:1.05;margin:2px 0 8px}.sfc .ammo .n small{font-size:18px;color:#8a8a8a}
 .sfc .ammo .mag{display:flex;gap:2px;height:8px}.sfc .ammo .mag i{flex:1;background:rgba(255,255,255,.16)}.sfc .ammo .mag i.on{background:#f2f2f2}.sfc .ammo .bar{margin:6px 0 0}.sfc .ammo .bar i{background:#8a8a8a}
-.sfc .ammo.lo .n{color:#ff5a1f}.sfc .ammo.lo .mag i.on,.sfc .ammo.lo .bar i{background:#ff5a1f}.sfc .ammo.mt .n{color:#ff3b30}.sfc .ammo.mt .mag i,.sfc .ammo.mt .bar i{background:#ff3b30;opacity:.45}.sfc .slots{display:flex;gap:4px;justify-content:flex-end;margin-top:10px}.sfc .gear{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8a8a8a;margin-top:8px}.sfc .gear:empty{display:none}
+.sfc .ammo.lo .n{color:#ff5a1f}.sfc .ammo.lo .mag i.on,.sfc .ammo.lo .bar i{background:#ff5a1f}.sfc .ammo.mt .n{color:#ff3b30}.sfc .ammo.mt .mag i,.sfc .ammo.mt .bar i{background:#ff3b30;opacity:.45}.sfc .slots{display:flex;gap:4px;justify-content:flex-end;margin-top:10px}.sfc .gear{font-size:10px;letter-spacing:.16em;white-space:nowrap;text-transform:uppercase;color:#8a8a8a;margin-top:8px}.sfc .gear:empty{display:none}
 .sfc .slots i{font-style:normal;font-size:11px;padding:1px 7px;border:1px solid rgba(255,255,255,.16);color:#8a8a8a}.sfc .slots i.on{border-color:#ff5a1f;color:#f2f2f2}.sfc .slots i.mt{color:#ff3b30}
 .sfc .sqm{position:absolute;transform:translate(-50%,-100%);min-width:16px;text-align:center;font-size:11px;line-height:16px;color:#f2f2f2;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.3);pointer-events:none}.sfc .sqm.on{color:#ff5a1f;border-color:#ff5a1f}
 .sfc .prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:12px;letter-spacing:.18em;text-transform:uppercase;background:rgba(8,8,8,.6);padding:7px 16px;border:1px solid rgba(255,255,255,.16);display:none}.sfc .prompt b{color:#ff5a1f;font-weight:500}
@@ -957,7 +957,7 @@ async function run(root, opts, resolve) {
     el.ammoN.innerHTML = w.def.melee ? '<small>MELEE</small>' : P.reloadT > 0 ? '<small>RELOAD</small>' : `${w.mag}<small> / ${w.key === 'sidearm' ? '∞' : w.reserve}</small>`; el.ammoW.textContent = w.def.name;
     el.slots.innerHTML = P.weapons.map((x, i) => `<i class="${i === P.cur ? 'on' : ''}${x.mag + x.reserve === 0 ? ' mt' : ''}">${'1234567890-='[ARSENAL.indexOf(x.key)]}</i>`).join('');
     el.obj.innerHTML = objText;
-    el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air?'O₂ '+Math.max(0,Math.ceil(oxygen))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+ (issued.some(k=>GRENADES.includes(k))?WEAPONS[GRENADES[grenadeI]].name+' ×'+grenades[GRENADES[grenadeI]]+' · G throw · H cycle':'');
+    el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air?'O₂ '+Math.max(0,Math.ceil(oxygen))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+ (issued.some(k=>GRENADES.includes(k))?WEAPONS[GRENADES[grenadeI]].name+' ×'+grenades[GRENADES[grenadeI]]+' · G / H':'');
     if (skirmish) el.score.innerHTML = `<span class="a">${score[0]} <small>UEN</small></span><span class="b"><small>DOMINION</small> ${score[1]}</span>`;
     while (radioEls.length && radioEls[0].t < time) radioEls.shift().d.remove(); while (feedEls.length && feedEls[0].t < time) feedEls.shift().d.remove();
     if (el.sb.style.display === 'block') fillSB();
@@ -969,7 +969,9 @@ async function run(root, opts, resolve) {
     el.sb.innerHTML = `<table><tr><th>${skirmish ? `UEN — ${score[0]}` : 'UEN'}</th><th>KILLS</th><th>DEATHS</th><th></th></tr>${tm(0)}<tr><th>${skirmish ? `DOMINION — ${score[1]}` : 'DOMINION'}</th><th></th><th></th><th></th></tr>${tm(1)}</table>`;
   }
   // Every current destination in world metres (item 9). Clients have no stage machine, so they show none.
+  let netTargets = []; // a joiner has no stage machine: the host's targets arrive in the snapshot (`ot`)
   function objTargets() {
+    if (clientN) return netTargets;
     const out = [], add = (x, z) => out.push({ x, z }); if (!stage) return out;
     if (stage.t === 'use') { for (const c of world.consoles) if (!c.used && c.tag === stage.tag) add(c.wx, c.wz); }
     else if (reachAt) add(reachAt.x, reachAt.z);
@@ -1148,7 +1150,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
   const nc = { peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
-    get objText() { return objText; }, set objText(v) { objText = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
+    get objText() { return objText; }, set objText(v) { objText = v; }, objTargets, set netTargets(v) { netTargets = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
     hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark,
     input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };
   if (isClient) clientN = clientNet(nc); else if (peers.length) hostN = hostNet(nc);

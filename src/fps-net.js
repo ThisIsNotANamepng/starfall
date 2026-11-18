@@ -48,7 +48,7 @@ export function hostNet(c) {
     const as = actors.map(a => [a.id, a.kind === 'player' ? 'officer' : a.kind, a.team, a.name, R2(a.pos.x), R2(a.pos.y), R2(a.pos.z), R2(a.yaw), R2(a.pitch), Math.max(0, a.hp | 0), a.maxHp | 0, a.shield | 0,
       (a.alive ? 1 : 0) | (a.crouch ? 2 : 0) | (a.stunT > 0 ? 4 : 0), R2(a.vel.x), R2(a.vel.z), a.shotN, a.kills, a.deaths]);
     const st = c.stage, boss = st?.t === 'boss' && c.st.boss;
-    const m = { t: 'snap', n: ++n, ts: performance.now() / 1000, a: as, o: c.objText, sc: c.score.slice(), al: c.alarm ? 1 : 0, bs: boss ? [boss.name, R2(boss.hp / boss.maxHp)] : 0, tm: st?.timer ? R2(c.st.timer) : -1,
+    const m = { t: 'snap', n: ++n, ts: performance.now() / 1000, a: as, o: c.objText, sc: c.score.slice(), al: c.alarm ? 1 : 0, ot: c.objTargets().slice(0, 8).map(t => [Math.round(t.x * 10) / 10, Math.round(t.z * 10) / 10]), bs: boss ? [boss.name, R2(boss.hp / boss.maxHp)] : 0, tm: st?.timer ? R2(c.st.timer) : -1,
       ct: st?.t === 'use' ? st.tag ?? '' : null, cu: c.world.consoles.flatMap((k, i) => k.used ? [i] : []),
       pk: c.pickups.filter(p => p.on).map(p => [p.type, R2(p.x), R2(p.z)]),
       pr: c.projs.flatMap((p, i) => p.on ? [[i, R2(p.pos.x), R2(p.pos.y), R2(p.pos.z), R2(p.vel.x), R2(p.vel.y), R2(p.vel.z), p.owner.team, p.def.fuse && p.def.key ? p.def.key : '', p.def.proj.radius ? 1 : 0]] : []), ev: evs.splice(0) };
@@ -112,7 +112,7 @@ export function clientNet(c) {
     for (const [id, a] of mirrors) if (!seen.has(id)) {
       if (m.f && (a.hidT ??= m.ts) > m.ts - HIDE_T) { if (a.hidT === m.ts) { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) a.model.group.visible = false; } } // out of range: hidden, kept
       else { if (a.hidT === undefined) gone(a); else if (a.model) scene.remove(a.model.group); mirrors.delete(id); } }
-    c.objText = safeObj(m.o || ''); c.alarm = !!m.al; c.score[0] = m.sc[0] | 0; c.score[1] = m.sc[1] | 0; ct = m.ct;
+    c.objText = safeObj(m.o || ''); c.alarm = !!m.al; c.netTargets = Array.isArray(m.ot) ? m.ot.slice(0, 8).map(t => ({ x: num(t?.[0]), z: num(t?.[1]) })) : []; c.score[0] = m.sc[0] | 0; c.score[1] = m.sc[1] | 0; ct = m.ct;
     c.el.boss.style.display = m.bs ? 'block' : 'none'; if (m.bs) { c.el.bossN.textContent = String(m.bs[0]); c.el.bossI.style.width = clamp(m.bs[1], 0, 1) * 100 + '%'; }
     c.el.timer.style.display = m.tm >= 0 ? 'block' : 'none'; if (m.tm >= 0) c.el.timer.textContent = m.tm.toFixed(1);
     for (const i of m.cu) { const k = world.consoles[i]; if (k && !k.used) { k.used = true; k.mat.color.set(0x40ffc0); } }
