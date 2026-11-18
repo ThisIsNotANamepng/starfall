@@ -54,7 +54,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 
 ### ACT III — THE OPEN HAND (11–15): war council, back channel, reversal
 11. **Closed Session** (UEN Admiralty annex, Geneva: **on Earth**): Ashborn attack the annex and Diadem is exposed. In from the Quai Wilson forecourt, the checkpoint retaken, watch officer Elodie Favre and Guard Imhof freed from the guard room, the cameras restored in Security Control, the charges pulled off the records vault (Thessaly's corpus). The cell chained the Harrow refugee hostel below the annex and set firebombs on its stairwells; Isse Ketter calls for help, the firebombs are shot off, the doors cut free and the hostel held while four hundred refugees walk out (Ketter admits she boarded forty-one people without papers on Harrow; Imhof stays with them). Down the service stairs, the sublevel lock is forced on Dace's authority and held while the blast door winds open, Diadem engineer Ines Solberg is freed from the clean room, MERIDIAN's core and the cradles are defended, and the lab terminal shows Diadem is built from Thessaly's notes. Cell-Leader Irrek, carrying the cradle specs, dies in the motor pool. Ruske offers Vale a promotion.
-12. **Ringhold** (Teshavar): Annock meets Varn in secret and receives Vrax's "third watch" message. Mor attacks the meeting.
+12. **Ringhold** (Teshavar): Varn's tally-keeper Nesh Orrav loops the dock customs scanner and meets Vale and Annock in the prayer niches; they cut the Black Helm listening taps on the comms relay, stop enforcers taking Nesh's sister's ration cards in the ration mess, and cross the farm and market unseen. Annock meets Varn in the Hall of Counting and receives Vrax's "third watch" message, but Mor's listeners routed around the taps and his Black Helms attack the meeting (Annock is wounded). Mor drops the spoke shutters: Vale storms the Black Helm guard post to raise them, wrecks the jammers on the signal gallery so the freighter can find the dock, breaks a counter-attack in the market and keeps sappers off the Hall's name walls. Varn and Nesh stay. Talon-Leader Hesk is killed in the freight hall; the freighter couples at the departure dock.
 13. **Prisoners of Iron** (brig-ship Penance): Marrow is rescued. Vrax confesses and defects. **Mid-campaign reversal.**
 14. **Ashfall** (Kethra crater): Vale and Vrax visit the grave and free 306 conscripts. Mor takes the Keystone.
 15. **The Sky Answers** (Quito Skyhook anchor station, Andes: **on Earth**): Sool makes the Charter Shard sing and Okoye sends it up the cargo line to burn 30 km up. The Assembly votes for Diadem. **The moral dilemma is set.**
@@ -215,6 +215,8 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Imhof (Admiralty Guard) | Alive | Mission 11 only; stays with the Harrow refugees on the quai |
 | Solberg (Dr. Ines, Diadem cradle engineer) | Alive | Mission 11 only; freed from the Diadem clean room, stays with MERIDIAN's core |
 | Cell-Leader Irrek (Ashborn) | **Dead** (mission 11) | Boss in the annex motor pool, carrying the Diadem cradle specs |
+| Nesh Orrav (tally-keeper of the Hall of Counting, Varn's aide) | Alive | Mission 12 only (voice); stays on Teshavar with Varn |
+| Talon-Leader Hesk (Black Helm, Teshavar garrison) | **Dead** (mission 12) | Boss in the freight hall |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
