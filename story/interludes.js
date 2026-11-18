@@ -101,6 +101,10 @@ export const CAST = {
     look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
   'ANCHOR CHIEF QUISHPE': { name: 'Anchor Chief Rosa Quishpe', role: 'Operations chief, Quito Skyhook anchor station', faction: 'assembly',
     look: { tone: 2, hair: 'long', grey: true, beard: false, scar: false, glasses: true, build: 'broad' } },
+  'TUNER ESK': { name: 'Tuner Imra Esk', role: "Cradle tuner, Varkhul's Maw shard reactors", faction: 'vharek',
+    look: { tone: 3, hair: 'shaved', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
+  'CPL. DANSO': { name: 'Cpl. Kofi Danso', role: "UEN Marines, Diadem detachment (Coll's second stick)", faction: 'fleet',
+    look: { tone: 5, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
