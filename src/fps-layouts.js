@@ -4,6 +4,8 @@ import { geometry, area, centre, corners, mulberry } from './fps-layouts-gen.js'
 
 const room = (name, x, y, w, h, outside = false) => ({ name, x, y, w, h, outside });
 const R = room;
+// Body kind for a named squadmate (mission allies, stage allies, held parties).
+const allyKind = name => name.includes('Torv') ? 'torv' : name.includes('Vrax') ? 'warden' : /HOB|Frame/.test(name) ? 'frame' : 'officer';
 
 // Each stage names its own combat space; repeated names deliberately revisit a location.
 // The damaged Meridian keeps Deck 4's footprint, with a newly opened bridge/vault/engineering route.
@@ -63,7 +65,7 @@ export const LAYOUTS = [
   { size: [96, 70], rooms: [R('collar', 3, 28, 11, 13), R('barracks', 19, 22, 17, 24), R('spine', 37, 32, 28, 5), R('cell1', 37, 6, 12, 17), R('cell2', 52, 6, 12, 17), R('cell3', 42, 48, 17, 16), R('interrogation', 67, 47, 11, 15), R('gallery', 70, 10, 12, 33), R('pods', 86, 25, 7, 22)],
     links: ['collar-barracks', 'barracks-spine', 'spine-cell1', 'spine-cell2', 'spine-cell3', 'spine-gallery', 'cell3-interrogation', 'interrogation-gallery', 'gallery-pods'],
     sites: [['collar', 'barracks'], ['cell1', 'cell2', 'cell3'], 'spine', 'gallery', 'gallery', 'pods'],
-    blocks: [[24, 27, 4, 11], [73, 19, 2, 7], [78, 31, 2, 7]], landmarks: [['vrax', 77, 15], ['prison', 42, 10]] },
+    blocks: [[24, 27, 4, 11], [73, 19, 2, 7], [78, 31, 2, 7]], glass: [[71, 9, 80, 9], [82, 11, 82, 20]], landmarks: [['vrax', 77, 15], ['prison', 42, 10]] },
   { size: [90, 88], rooms: [R('landing', 30, 72, 24, 12, true), R('ruins', 15, 49, 58, 18, true), R('rim', 9, 31, 73, 12, true), R('pit', 31, 7, 30, 19, true), R('penW', 8, 7, 16, 17, true), R('penN', 35, 2, 19, 7, true), R('penE', 68, 8, 15, 16, true)],
     links: ['landing-ruins', 'ruins-rim', 'rim-pit', 'pit-penW', 'pit-penN', 'pit-penE'],
     sites: ['rim', 'rim', ['penW', 'penN', 'penE'], ['pit', 'pit', 'pit'], 'rim', 'landing'], escortStarts: { 'Conscript column': 'pit' },
@@ -122,13 +124,13 @@ const NAMES = [
   { dock: 'Dock', assemblyW: 'Assembly Hall W', assemblyE: 'Assembly Hall E', forgeN: 'Forge Core N', forgeC: 'Forge Core C', forgeS: 'Forge Core S', control: 'Control Gallery', smelter: 'Smelter Gallery' },
   { airlock: 'Airlock', stern: 'Stern Section', bulkhead: 'Pressured Bulkhead', lab: 'Science Lab', hold: 'Cargo Hold', spine: 'Open Spine', bridge: 'Bridge' },
   { pod: 'Boarding Pod', trench: 'Hull Trench', blisterW: 'PD Blister W', blisterE: 'PD Blister E', hatch: 'Dorsal Hatch', crew: 'Crew Deck', keel: 'Keel', collar: 'Shuttle Collar' },
-  { security: 'Security Office', armory: 'Armory', corridor: 'Main Corridor', bay: 'Shuttle Bay', cargo: 'Cargo Hold', quarters: 'Crew Quarters', lift: 'Deck 4 Lift', bridge: 'Bridge', vault: 'Shipmind Vault', engNorth: 'Engineering N', engSouth: 'Engineering S', engWest: 'Engineering W', engEast: 'Engineering E', lifeboat: 'Lifeboat Bay' },
+  { security: 'Security Office', armory: 'Armory', corridor: 'Main Corridor', bay: 'Shuttle Bay', cargo: 'Cargo Hold', quarters: 'Crew Quarters', lift: 'Last Lifeboat', bridge: 'Bridge', vault: 'Shipmind Vault', engNorth: 'Engineering N', engSouth: 'Engineering S', engWest: 'Engineering W', engEast: 'Engineering E', lifeboat: 'Lifeboat Bay' },
   { checkpoint: 'Annex Checkpoint', office1: 'Offices West', office2: 'Offices East', records: 'Records Vault', stairs: 'Sublevel Stairs', lab: 'Diadem Lab' },
   { dock: 'Dock', homes1: 'Residential West', homes2: 'Residential East', farm: 'Algae Farm', market: 'Market', hall: 'Hall of Counting', spoke: 'Freight Spoke', departure: 'Departure Dock' },
   { collar: 'Docking Collar', barracks: 'Guard Barracks', spine: 'Cell Spine', cell1: 'Cell Block 1', cell2: 'Cell Block 2', cell3: 'Cell Block 3', interrogation: 'Interrogation', gallery: "Warden's Gallery", pods: 'Escape Pods' },
-  { landing: 'Landing', ruins: 'Ruins of Kethra', rim: 'Crater Rim', pit: 'Excavation Pit', penW: 'Conscript Pen W', penN: 'Conscript Pen N', penE: 'Conscript Pen E' },
+  { landing: 'Shuttle Ridge', ruins: 'Ruins of Kethra', rim: 'Crater Rim', pit: 'Excavation Pit', penW: 'Conscript Pen W', penN: 'Conscript Pen N', penE: 'Conscript Pen E' },
   { entry: 'Anchor Entry', north: 'North Control Room', west: 'West Gallery', east: 'East Gallery', south: 'South Gallery', controlW: 'Control Room W', controlE: 'Control Room E', coolantW: 'Coolant Gallery W', coolantE: 'Coolant Gallery E', gantry: 'Launch Gantry' },
-  { dock: 'Docking Spine', spine: 'Vow Spine', hallW: 'Crew Hall W', hallE: 'Crew Hall E', cradle: 'Mind-Cradle', reactor: 'Reactor Deck', port: 'Port Doors', starboard: 'Starboard Doors' },
+  { dock: 'Dock Gantry', spine: 'Docking Spine', hallW: 'Crew Hall W', hallE: 'Crew Hall E', cradle: 'Mind-Cradle', reactor: 'Reactor Deck', port: 'Port Doors', starboard: 'Starboard Doors' },
   { tube: 'Boarding Tube', trench: 'Rail Trench', rail1: 'Launch Rail 1', rail2: 'Launch Rail 2', rail3: 'Launch Rail 3', rail4: 'Launch Rail 4', bunkerFront: 'Bunker Approach', bunker: 'Control Bunker', spire: 'Control Spire' },
   { entry: 'Breach Point', hangar: 'Hangar Floor', gantryW: 'Gantry West', gantryE: 'Gantry East', ready: 'Ready Room', yard: 'Marshalling Yard' },
   { breach: 'Breach Point', hall: 'Reactor Hall', cradleNW: 'Cradle NW', cradleNE: 'Cradle NE', cradleSW: 'Cradle SW', cradleSE: 'Cradle SE', evacN: 'Evac Corridor N', evacS: 'Evac Corridor S' },
@@ -146,13 +148,14 @@ export const CAMPAIGN_LAYOUT_DEFS =STORY.map((m, i) => {
     const names = [spec.sites[j]].flat(), r = area(spec, names[0]);
     // each:[] guards an engine quirk: stageEach() spins forever on `stage.each?.[st.each++]` when a use stage has no barks
     return { ...stage, ...(stage.t === 'use' && !stage.each ? { each: [] } : {}), area: centre(r), spawnAt: names.flatMap(n => corners(area(spec, n))),
+      ...(stage.allies ? { allies: stage.allies.map(n => [n, allyKind(n)]) } : {}),
       ...(stage.t === 'reach' ? { at: stage.at || `route-${j}` } : {}),
       ...(stage.t === 'boss' ? { bossAt: centre(r) } : {}),
       ...(stage.t === 'destroy' ? { tag: `destroy-${j}` } : {}),
       ...(stage.t === 'defend' ? { tag: `defend-${j}` } : {}) };
   });
   return { ...m, index: i, gen: `campaign-${i}`, size: spec.size, stages,
-    allies: m.allies.map(name => [name, name.includes('Torv') ? 'torv' : name.includes('Vrax') ? 'warden' : /HOB|Frame/.test(name) ? 'frame' : 'officer']),
+    allies: m.allies.map(name => [name, allyKind(name)]),
     weapons: i < 2 ? 2 : i < 4 ? 3 : i < 6 ? 4 : 5 };
 });
 
@@ -248,11 +251,11 @@ export function buildCampaignLayout(L, def) {
       for (let n = 0; n < stage.count; n++) {
         const want = [mx + Math.round((n - (stage.count - 1) / 2) * 8), my]; let at = null;
         for (let d = 0; d < 6 && !at; d++) for (let q = -d; q <= d && !at; q++) for (let w = -d; w <= d && !at; w++) if (L.walk(want[0] + w, want[1] + q) && !reserved.has(`${want[0] + w},${want[1] + q}`)) at = [want[0] + w, want[1] + q];
-        reserved.add(at.join(',')); prop('guard', n ? 'Diadem cradle' : 'Protected machinery', at, { tag: stage.tag, stage: j });
+        reserved.add(at.join(',')); prop('guard', stage.guards?.[n] || (n ? 'Diadem cradle' : 'Protected machinery'), at, { tag: stage.tag, stage: j });
       }
       const nb = near(name).flatMap(n => corners(area(spec, n))).filter(([x, y]) => L.walk(x, y)); if (nb.length) stage.spawnAt = nb;
     }
-    if (stage.held) for (const n of stage.held) prop('held', n, spot(stage.heldIn), { stage: j }); // party trapped in a room until this stage is cleared
+    if (stage.held) for (const n of stage.held) prop('held', n, spot(stage.heldIn), { stage: j, ak: allyKind(n) }); // party trapped in a room until this stage is cleared
     if (stage.spawnIn) stage.spawnAt = stage.spawnIn.flatMap(n => corners(area(spec, n))).filter(([x, y]) => L.walk(x, y));
     if (stage.escort && !L.props.some(p => p.kind === 'vip' && p.name === stage.escort)) prop('vip', stage.escort, spot(spec.escortStarts?.[stage.escort] || (j === 0 ? first : name)), { stage: j });
     taken.length = 0;

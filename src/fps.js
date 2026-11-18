@@ -708,6 +708,7 @@ async function run(root, opts, resolve) {
   function nextStage() {
     const prevStage=stage;
     if(stage?.power!=null)powerGoal=stage.power;
+    for(const n of stage?.lost||[]){const a=actors.find(a=>a.team===0&&a.name===n&&a.alive);if(a)kill(a);} // story deaths (e.g. Ilyan at Orrin) happen as the stage closes
     for(const a of actors)if(a.held){a.held=false;a.ai.role='follow';log('freed',a.name);} // a held party is freed when the stage that spawned it is cleared
     // Unfired mid-stage barks are dropped (they used to flood the queue); lines still waiting after 4 s are stale, and the new stage's first line must not wait behind them.
     for(let i=radioQ.length-1;i>=0;i--)if(time-radioQ[i][2]>4)radioQ.splice(i,1);
@@ -719,7 +720,7 @@ async function run(root, opts, resolve) {
     st = { wave: 0, timer: stage.timer || stage.time || 0, spawnT: 2.5, phase: 0, n: 0, pi: 0, each:0, arrived:!stage.area||stage.t==='hold', elapsed:0 };
     for(const e of L.ents)if(e.stage===stageI)spawnEntity(e);
     for(const p of L.props)if(p.stage===stageI&&['core','guard'].includes(p.kind))spawnProp(p);
-    for(const p of L.props)if(p.stage===stageI&&p.kind==='held'){const a=mkActor('officer',0,cx(p.x),cx(p.y),p.name,'guard');a.held=true;a.maxHp=a.hp=300;a.maxShield=a.shield=100;}
+    for(const p of L.props)if(p.stage===stageI&&p.kind==='held'){const a=mkActor(p.ak||'officer',0,cx(p.x),cx(p.y),p.name,'guard');a.held=true;a.maxHp=a.hp=300;a.maxShield=a.shield=100;}
     for(const ally of stage.allies||[])joinAlly(Array.isArray(ally)?ally[0]:ally,Array.isArray(ally)?ally[1]:'officer');
     const escortName=stage.escort || (stage.vip?'Dr. Thessaly':null);
     if(escortName){const p=L.props.find(p=>p.kind==='vip'&&p.name===escortName);st.vip=joinAlly(escortName,'vip',p||L.player);const v=st.vip;v.isVip=true;if(v.maxHp<400){v.maxHp=v.hp=400;v.maxShield=v.shield=150;}}
@@ -739,6 +740,7 @@ async function run(root, opts, resolve) {
     }
     if (stage.t === 'boss') { const kind=stage.kind||'archon';st.boss=actors.find(a=>a.team===1&&a.kind===kind&&a.alive&&(a.stage===stageI||a.stage===undefined)); // team 1 only: ally Warden Vrax is also a 'warden'
       if(!st.boss){const p=stage.bossAt||stage.area;st.boss=p?mkActor(kind,1,cx(p[0]),cx(p[1]),stage.bossName,'hunt'):spawnFoe(kind);}
+      if(stage.bossName)st.boss.name=stage.bossName;
       el.boss.style.display = 'block'; el.bossN.textContent = st.boss.name;
     }
     if(stage.reinforce&&!stage.alarm&&stage.t!=='use')spawnWave(stage.reinforce);
@@ -749,7 +751,8 @@ async function run(root, opts, resolve) {
     c.used = true; c.mat.color.set(0x40ffc0); sfx('use'); const n = world.consoles.filter(o => o.used && o.tag === stage.tag).length;
     stageEach(n);
     if (stage.reinforce && !stage.alarm) spawnWave(stage.reinforce);
-    if (stage.free) { const name=stage.free[n-1];if(name){const p=L.props.find(p=>p.kind==='prisoner'&&p.name===name);const a=joinAlly(name,'officer',p||{x:cellOf(c.wx),y:cellOf(c.wz)});collide(a.pos,a.r+.3,false);log('freed',name);} }
+    // free whoever sits in the cell this console opens (barks still follow the count)
+    if (stage.free) { const near=L.props.filter(p=>p.kind==='prisoner'&&p.tag===stage.tag&&!p._freed).sort((a,b)=>Math.hypot(cx(a.x)-c.wx,cx(a.y)-c.wz)-Math.hypot(cx(b.x)-c.wx,cx(b.y)-c.wz))[0],name=near?near.name:stage.free[n-1];if(name){const p=near||L.props.find(p=>p.kind==='prisoner'&&p.name===name);if(p)p._freed=true;const a=joinAlly(name,'officer',p||{x:cellOf(c.wx),y:cellOf(c.wz)});collide(a.pos,a.r+.3,false);log('freed',name);} }
     log('console used', c.label, n);
   }
   function missionTick(dt) {
