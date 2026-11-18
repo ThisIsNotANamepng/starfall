@@ -57,7 +57,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 12. **Ringhold** (Teshavar): Annock meets Varn in secret and receives Vrax's "third watch" message. Mor attacks the meeting.
 13. **Prisoners of Iron** (brig-ship Penance): Marrow is rescued. Vrax confesses and defects. **Mid-campaign reversal.**
 14. **Ashfall** (Kethra crater): Vale and Vrax visit the grave and free 306 conscripts. Mor takes the Keystone.
-15. **The Sky Answers** (Quito Skyhook anchor station, Andes: **on Earth**): Sool makes the Charter Shard sing and Okoye sends it up the cargo line to burn 30 km up. The Assembly votes for Diadem. **The moral dilemma is set.**
+15. **The Sky Answers** (Quito Skyhook anchor station, Andes: **on Earth**): Sool makes the Charter Shard sing. Vale lands on the flight apron, holds the Departure Concourse while the last civilians ride the cable-car lifts down, frees Anchor Chief Quishpe in North Control (she and Tech. Arteaga stay on the board), opens the three cargo-line interlocks (west by force, charges torn off the generator ring, east by stealth), kills Ashborn Cell-Leader Senn in the Climber Loading Bay and frees the emergency car, holds the coolant gallery while Okoye vents the generators, and holds the gantry while she loads the shard; Okoye sends it up the cargo line to burn 30 km up. The Assembly votes for Diadem. **The moral dilemma is set.**
 
 ### ACT IV — VARKHUL'S MAW (16–20): the offensive
 16. **Borrowed Iron** (Ashen Vow in dry dock, Copernicus Yards, **Luna**): a loyalist scuttle attempt is stopped and MERIDIAN is seated in the Speaker's chair.
@@ -211,6 +211,8 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Dessek (Ulm, Foundry quartermaster) | Alive | Mission 7 only (voice); took the first lifeboat |
 | Ishvan (Keeper of the Halcyon watch, tender Still Water) | **Dead** (mission 8) | Boss at the Halcyon's bow collar; kept the Warden's watch nine years, never relieved |
 | Solano (Capt. Imre, UES Halcyon) | **Dead** (2181) | Mission 8 only (recorded captain's log) |
+| Quishpe (Rosa, Quito Skyhook Anchor Chief) | Alive | Mission 15 only; held in North Control with Tech. Arteaga, both stay on the board |
+| Senn (Ashborn cell-leader) | **Dead** (mission 15) | Boss in the Skyhook's Climber Loading Bay; came to Earth on a Harrow refugee ship |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
