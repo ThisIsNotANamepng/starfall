@@ -156,3 +156,6 @@ Six subagents were launched from the Claude session and run in git worktrees und
 - M6 from main hit the 900 s autoplay cap (the bot was still progressing); cap now 1800 s (`opts.maxTime`). M6 then won at 927 s.
 - Lengths (autoplay game s): M3 871, M4 760, M6 801-927, M7 760. Audit FLAGs = long walks only (first bark lag 0 everywhere). Known cosmetic: M3 T-map labels "CLAMP WEST"/"WEST CONCOURSE" and "EAST CONCOURSE"/"CLAMP EAST" overlap.
 - Batch 2 launched: M8-M11 (indices 7-10), Opus subagents in worktrees, ports 8151-8154, branches `longer-m8`..`longer-m11`. Brief updated (repo `test/slot.sh`, shield table, commit early, `mkdir -p test/shots`).
+- Batch 2 merged (M8 630 s / 20 stages, M9 710 / 19, M10 851 / 18, M11 821 / 19; coordinator audit runs, screenshots read, merged JSON == branch). Conflict resolver: keep HEAD's earlier missions + the branch's own entry (`fix.py` in the coordinator scratchpad: picks line ranges per conflict block). SHIELD_STAGES now 0,1,2,4,5,7,8,9,10,11.
+- Coordinator fixes on main: T-map label nudge + clamp (an inline `//` comment once blanked the labels: the one-liner gotcha again, caught by the screenshot), HUD gear line wraps.
+- Batch 3 launched: M12-M15 (indices 11-14), ports 8181-8184, branches `longer-m12`..`longer-m15`.
