@@ -149,3 +149,10 @@ Six subagents were launched from the Claude session and run in git worktrees und
     2. Finish that agent's verification list (brief / table above). Read screenshots yourself.
     3. Commit on its branch, then merge into main one at a time.
     4. If a worktree's diff is broken or tiny, relaunch an agent with the same brief on that branch. Tell it to continue from the uncommitted changes.
+
+## Session 2 (2026-11-18): recovery + merges
+- All 6 worktrees from the handover were recovered by the coordinator itself (no relaunch). skyfix: fixed `debris` life 85 -> 95 (unit test: key after life). shield: the combat test victim stood upright, so 2 of 12 shots went over the 1.45 m shield; the owner auto-crouches in play, so the test now crouches the victim (all PASS).
+- Merged in order skyfix, shield, longer-m3, -m4, -m6, -m7 (conflicts = neighbouring mission entries in fps-layouts.js / STORY.md / CAST: kept both; merged M3/M4/M6/M7 compared equal to their branches as JSON). `SHIELD_STAGES` re-pointed: M3 [6, 11], M6 [8, 17].
+- M6 from main hit the 900 s autoplay cap (the bot was still progressing); cap now 1800 s (`opts.maxTime`). M6 then won at 927 s.
+- Lengths (autoplay game s): M3 871, M4 760, M6 801-927, M7 760. Audit FLAGs = long walks only (first bark lag 0 everywhere). Known cosmetic: M3 T-map labels "CLAMP WEST"/"WEST CONCOURSE" and "EAST CONCOURSE"/"CLAMP EAST" overlap.
+- Batch 2 launched: M8-M11 (indices 7-10), Opus subagents in worktrees, ports 8151-8154, branches `longer-m8`..`longer-m11`. Brief updated (repo `test/slot.sh`, shield table, commit early, `mkdir -p test/shots`).
