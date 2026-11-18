@@ -83,6 +83,10 @@ export const CAST = {
     look: { tone: 1, hair: 'helm', grey: true, beard: false, scar: false, glasses: false, build: 'broad' } },
   'BOSUN LASKO': { name: 'CPO Teodora Lasko', role: 'Boat bay chief, UES Meridian', faction: 'concord',
     look: { tone: 2, hair: 'crop', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
+  'LT. FAVRE': { name: 'Lt. Elodie Favre', role: 'Watch officer, Admiralty Guard, UEN Admiralty annex (Geneva)', faction: 'fleet',
+    look: { tone: 1, hair: 'braid', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'DR. SOLBERG': { name: 'Dr. Ines Solberg', role: 'Cradle engineer, Project Diadem (Geneva annex lab)', faction: 'assembly',
+    look: { tone: 0, hair: 'long', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
 };
 
 export const INTERLUDES = [
