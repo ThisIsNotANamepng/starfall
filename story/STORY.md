@@ -42,7 +42,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 1. **Red Alert** (Meridian Deck 4): sensors restored, the med bay saved (PO Rhee), the pod drone printers smashed, three breaches sealed, quarters held, the sabotaged air scrubbers restarted. It was a feint.
 2. **Dark Decks** (Meridian Engineering): down through the dark galley and mess, Surgeon Quist's wounded kept alive on the emergency bus, Ilyan's cable run past the patrols, coolant pumps and breakers, Okoye freed and the reactor relit, a spin-up held in Reactor Control, two captured cargo crew cut loose, the boarders' homing beacons destroyed and their last team thrown back at the lock. The raiders still take Thessaly's rubbings, and Vrax makes her first broadcast.
 3. **Tessa Burns** (Tessa Station docking ring, over Tessaly): civilian shuttles launched. Black Helms destroy Shuttle Seven against Vrax's orders.
-4. **Lifeline** (Tessa Charter Archive and relay spire): Thessaly purges the corpus and finds the Diadem access key. War is declared.
+4. **Lifeline** (Tessa Charter Archive and relay spire): in by Hadd's service crawl under the stacks, the copy engines in the reading rooms smashed, Archivist Odile Merrin and her vault key freed. Thessaly purges the corpus and finds the Diadem access key (Merrin never countersigned it; she stays with the burned vault). A Black Helm sapper team tries to cut Tessa's reactor shard out against Vrax's order and is stopped at the housing. Up the spire, the Tithe's jammers on the dish gantry are destroyed, the dishes turned back to Earth, Thessaly's warning sent, and the Meridian's launch takes the team off the spire's skiff dock. War is declared.
 5. **Dustfall** (Kessar IV, red-desert mining colony, Lattice vault): the Crown is named. Vrax lets Vale leave, and Mor's Black Helms try to stop it. On the way Vale's team breaks the Tithe's hold on the colony (Dome Row, the Colonial Guard post, the power plant feeding the dig) and is guided under the ridge by shift boss Nadia Saye; when Mor's second element goes for the domes, the team holds Dome Row while four thousand miners ride the deep-shaft lifts down below the storm.
 
 ### ACT II — THE LONG REACH (6–10): escalation and a costly defeat
@@ -183,6 +183,8 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Ilyan | **Dead** (mission 10) | Shuttle *Ilyan* named after him |
 | Rhee (PO Sun-Ah, Deck 4 medic) | Alive | Mission 1 only (med bay); not on the Meridian's later rosters yet |
 | Hadd | Alive | Joins in mission 3 |
+| Merrin (Odile, Tessa Assembly Archivist) | Alive | Mission 4 only; stays with the purged vault |
+| Dunmore (Tessa station security, one of Hadd's five) | Alive | Mission 4 only |
 | Quist (ship's surgeon) | Alive | Mission 2 only (Med Bay, then with Okoye's party); fate on the Meridian at Orrin not stated |
 | HOB (Atlas frame) | Alive | With Torv's squad from mission 3; absent from the Meridian, Halcyon, Admiralty annex (11), Ringhold (12) and the final chamber missions |
 | MERIDIAN | **Gone into the Lattice** (mission 24) | Dark from mission 10 to mission 11, in shuttle *Ilyan* missions 11–15, in the Ashen Vow missions 16–23 |
