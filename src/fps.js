@@ -365,6 +365,7 @@ async function run(root, opts, resolve) {
     for (const w of a.weapons) { w.mag = w.def.mag; w.reserve = w.def.reserve || 0; }
     a.slab=a.K.slab||0;a.slabT=a.stunT=0;a.chirpT=-1;a.ai.spinAt=0; a.ai.target = null; a.ai.path = null; a.ai.goalCell = -1;
     resetModel(a); a.onGround = true; if (a.isPlayer) P.pitch = 0;
+    if (a.isPlayer && skirmish) Object.assign(grenades, gInit()); // skirmish: back with a full grenade belt (campaign: the checkpoint's count)
     if (a.remote) { a.net.gren = gInit(); hostN?.teleport(a); }
   }
   function resetModel(a) { a.deadT = 0; if (a.model) { const m = a.model; m.group.visible = true; m.group.rotation.set(0, a.yaw, 0); if (m.tag) m.tag.visible = true; if (m.blob) m.blob.visible = true; if (m.legL) for (const o of [m.legL, m.legR, m.shinL, m.shinR, m.upper, m.head]) o.rotation.set(0, 0, 0); } }
@@ -1256,6 +1257,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.shield) { P.kit = 1; if (opts.shield !== 'carry') placeShield(P); if (opts.shield === 'front' && shields[0]) { const s = shields[0]; P.pos.set(s.x + s.fx * 3.5, 0, s.z + s.fz * 3.5); P.yaw += Math.PI; } } // debug: ?shield=place deploys one ahead of the player, =front then views it from the other side
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
+  if (opts.noVm) vmScene.visible = false; // test: no first-person weapon (menu preview renders)
   const nc = { shields, addShield, removeShield, sky, peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
     get objText() { return objText; }, set objText(v) { objText = v; }, objTargets, set netTargets(v) { netTargets = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
     hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark,

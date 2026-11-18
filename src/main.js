@@ -274,6 +274,8 @@ async function skirmish() {
       h('<label>Infinite <input id=inf type=checkbox aria-label="No score limit"></label>'),
       h(`<fieldset class=foes><legend>Vharek enemy types</legend>${SK_KINDS.map(k => `<label>${k.name}${k.robot ? ' (robot)' : ''} <input type=checkbox data-foe=${k.id} checked></label>`).join('')}</fieldset>`));
     p.querySelector('#inf').onchange = e => { p.querySelector('#score').disabled = e.target.checked; };
+    const pv = h('<img class=arena-pv alt="">'), sel = p.querySelector('#map'); // arena preview on the right (assets/previews/<id>.jpg, game renders); hidden if missing
+    pv.onerror = () => { pv.style.visibility = 'hidden'; }; sel.onchange = () => { pv.style.visibility = ''; pv.src = `assets/previews/${sel.value}.jpg`; }; menu.prepend(pv); sel.onchange();
     const v = id => p.querySelector('#' + id).value, n = (id, lo, hi) => Math.min(hi, Math.max(lo, +v(id) || lo));
     btn(p, 'DEPLOY', '', () => { const men = n('allies', 0, 100), robots = Math.min(n('robots', 0, 100), 100 - men), // 100 UEN CPUs at most, soldiers first
       foes = [...p.querySelectorAll('[data-foe]:checked')].map(c => c.dataset.foe); // none ticked = the default mix
