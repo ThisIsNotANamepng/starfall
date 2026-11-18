@@ -119,6 +119,8 @@ export const CAST = {
     look: { tone: 3, hair: 'shaved', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
   'CPL. DANSO': { name: 'Cpl. Kofi Danso', role: "UEN Marines, Diadem detachment (Coll's second stick)", faction: 'fleet',
     look: { tone: 5, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'broad' } },
+  'STEWARD ILVEN': { name: 'Steward Ilven', role: "Archon Sool's steward, barge Kethra's Last; a Kethra child of the last barges", faction: 'vharek',
+    look: { tone: 3, hair: 'long', grey: true, beard: false, scar: false, glasses: false, build: 'slim' } },
 };
 
 export const INTERLUDES = [

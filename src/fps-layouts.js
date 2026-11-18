@@ -201,10 +201,18 @@ export const LAYOUTS = [
     links: ['entry-tier1', 'tier1-ramp2', 'ramp2-tier2', 'tier2-ramp3', 'ramp3-tier3'],
     sites: ['tier1', 'tier1', 'ramp2', 'tier2', 'tier3', 'tier3'],
     blocks: [[22, 64, 3, 5], [56, 64, 3, 5], [22, 35, 3, 5], [56, 35, 3, 5], [23, 7, 3, 5], [56, 7, 3, 5]], landmarks: [['inscription', 42, 62], ['inscription', 42, 34], ['inscription', 42, 5], ['seal', 42, 3]] },
-  { size: [82, 84], rooms: [R('gate', 32, 70, 18, 11), R('floor', 15, 19, 52, 45), R('galleryN', 13, 5, 56, 9), R('galleryW', 3, 16, 9, 49), R('galleryE', 71, 16, 8, 49), R('dais', 29, 26, 25, 23)],
-    links: ['gate-floor', 'floor-galleryN', 'floor-galleryW', 'floor-galleryE', 'galleryW-galleryN', 'galleryE-galleryN'],
-    sites: ['floor', ['galleryN', 'galleryW', 'galleryE'], ['dais', 'dais', 'dais'], 'dais', 'dais', 'dais'],
-    blocks: [[21, 25, 3, 5], [59, 25, 3, 5], [21, 53, 3, 5], [59, 53, 3, 5]], landmarks: [['crown', 41, 36], ['socket', 30, 30], ['socket', 52, 30], ['socket', 30, 47], ['socket', 52, 47]] },
+  // M23: violet seal (Torv) -> processional way (parley stone) -> Keystone reliquary (W) -> Archon's vigil (E, stealth) -> processional (defend the stone) -> chamber gate
+  //   -> chamber floor -> galleries -> field roots (E) -> barge crew lift (NE) -> dais (pylons, Sool, hold) -> gate -> dais. The old chamber rooms keep their coordinates.
+  { size: [110, 122], rooms: [R('seal', 30, 110, 22, 9), R('processional', 34, 86, 14, 20), R('reliquary', 8, 88, 20, 14), R('vigil', 54, 88, 20, 14),
+      R('gate', 32, 70, 18, 11), R('floor', 15, 19, 52, 45), R('galleryN', 13, 5, 56, 9), R('galleryW', 3, 16, 9, 49), R('galleryE', 71, 16, 8, 49), R('dais', 29, 26, 25, 23),
+      R('roots', 86, 30, 20, 20), R('lift', 86, 3, 20, 14)],
+    links: ['seal-processional', 'processional-reliquary', 'processional-vigil', 'processional-gate',
+      'gate-floor', 'floor-galleryN', 'floor-galleryW', 'floor-galleryE', 'galleryW-galleryN', 'galleryE-galleryN', 'galleryE-roots', 'galleryN-lift'],
+    sites: ['processional', 'processional', 'processional', 'reliquary', 'reliquary', 'vigil', 'vigil', 'processional', 'floor', ['galleryN', 'galleryW', 'galleryE'],
+      'roots', ['roots', 'roots', 'roots'], 'lift', ['dais', 'dais', 'dais'], 'dais', 'dais', 'gate', 'dais'],
+    blocks: [[21, 25, 3, 5], [59, 25, 3, 5], [21, 53, 3, 5], [59, 53, 3, 5], [12, 92, 2, 4], [22, 96, 2, 4], [58, 96, 2, 4], [68, 92, 2, 4], [92, 36, 3, 2], [98, 44, 3, 2]],
+    landmarks: [['crown', 41, 36], ['socket', 30, 30], ['socket', 52, 30], ['socket', 30, 47], ['socket', 52, 47], ['seal', 41, 117], ['inscription', 37, 90],
+      ['keystone', 17, 92], ['memorial', 64, 90], ['shard', 89, 33], ['shard', 102, 46], ['shard', 102, 33]] },
   { size: [92, 110], rooms: [R('dais', 33, 13, 25, 23), R('chamber', 14, 4, 64, 39), R('gate', 35, 45, 22, 9), R('tier3', 15, 58, 62, 10), R('tier2', 15, 74, 62, 10), R('tier1', 15, 91, 62, 9), R('barge', 3, 96, 12, 11)],
     links: ['chamber-gate', 'gate-tier3', 'tier3-tier2', 'tier2-tier1', 'tier1-barge'],
     bends: { 'tier3-tier2': 71, 'tier2-tier1': 20 },
@@ -254,7 +262,7 @@ const NAMES = [
   { entry: 'Spine Entry', spine1: 'Command Spine', spine2: 'Upper Spine', chapelW: 'Chapel West', chapelE: 'Chapel East', bridge: 'Bridge', tube: "Vow's Emergency Tube" },
   { landing: 'Landing Ridge', works: 'Siege Works', gunW: 'Gun W', gunC: 'Gun C', gunE: 'Gun E', shelterW: 'Shelter W', shelterE: 'Shelter E', gate: 'Spire Gate', lockW: 'Gate Lock W', lockE: 'Gate Lock E', barge: 'Landing Barge' },
   { entry: 'Spire Entry', tier1: 'First Tier', ramp2: 'Second Ramp', tier2: 'Second Tier', ramp3: 'Third Ramp', tier3: 'Third Tier' },
-  { gate: 'Chamber Gate', floor: 'Chamber Floor', galleryN: 'North Gallery', galleryW: 'West Gallery', galleryE: 'East Gallery', dais: 'Crown Dais' },
+  { seal: 'Violet Seal', processional: 'Processional Way', reliquary: 'Keystone Reliquary', vigil: "Archon's Vigil", gate: 'Chamber Gate', floor: 'Chamber Floor', galleryN: 'North Gallery', galleryW: 'West Gallery', galleryE: 'East Gallery', dais: 'Crown Dais', roots: 'Field Roots', lift: 'Barge Crew Lift' },
   { dais: 'Crown Dais', chamber: 'Crown Chamber', gate: 'Chamber Gate', tier3: 'Third Tier', tier2: 'Second Tier', tier1: 'First Tier', barge: "Kethra's Last" },
 ];
 NAMES.forEach((n, i) => { LAYOUTS[i].names = n; });
