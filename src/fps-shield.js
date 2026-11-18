@@ -3,7 +3,7 @@
 // Facing: front = the way its placer was looking, (fx, fz) = (-sin yaw, -cos yaw) like every actor; (rx, rz) = its right-hand side.
 export const SHIELD = { hp: 350, half: 1.1, h: 1.45, th: .1, reach: 1.4, behind: 1.7 }; // hp 3.5x the player's 100 shield; half-width / height / half-thickness (m); place distance; crouch zone depth
 // campaign: mission index -> hold/defend stage indices; one pickup lies ~8 m (4 cells) down the path from each stage's `area` back toward the player's start
-export const SHIELD_STAGES = { 0: [5, 15], 1: [2, 9], 2: [6, 11], 4: [5, 14], 5: [8, 17], 7: [12, 14], 8: [12, 15], 9: [10, 16], 10: [9, 15], 11: [14, 17], 12: [15, 17], 13: [10], 14: [16, 18] };
+export const SHIELD_STAGES = { 0: [5, 15], 1: [2, 9], 2: [6, 11], 4: [5, 14], 5: [8, 17], 7: [12, 14], 8: [12, 15], 9: [10, 16], 10: [9, 15], 11: [14, 17], 12: [15, 17], 13: [10], 14: [16, 18], 17: [3, 15] };
 export const SHIELD_SKIRMISH = 4, SHIELD_RESPAWN = 45; // seeded random floor cells per skirmish map; a taken one comes back after 45 s
 export const mkShield = (id, team, x, z, yaw, hp = SHIELD.hp) => ({ id, team, x, z, yaw, hp, max: SHIELD.hp, fl: 0, fx: -Math.sin(yaw), fz: -Math.cos(yaw), rx: Math.cos(yaw), rz: -Math.sin(yaw) });
 // distance along a unit-direction ray to the shield's FRONT face, or -1: shots from its own team or from behind pass, so the owner fires through it

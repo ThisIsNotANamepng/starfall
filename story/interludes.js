@@ -101,6 +101,10 @@ export const CAST = {
     look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
   'ANCHOR CHIEF QUISHPE': { name: 'Anchor Chief Rosa Quishpe', role: 'Operations chief, Quito Skyhook anchor station', faction: 'assembly',
     look: { tone: 2, hair: 'long', grey: true, beard: false, scar: false, glasses: true, build: 'broad' } },
+  'DECKHAND KIRREL': { name: 'Kirrel', role: "Ringhold levy deckhand, Varkhul's Maw outer hangar crew", faction: 'vharek',
+    look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'LT. ASANTE': { name: 'Lt. Kwame Asante', role: 'Lead dropship pilot, Diadem marine detachment, second wave', faction: 'fleet',
+    look: { tone: 5, hair: 'crop', grey: false, beard: true, scar: false, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
