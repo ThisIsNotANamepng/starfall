@@ -118,7 +118,8 @@ export const CAST = {
   'TUNER ESK': { name: 'Tuner Imra Esk', role: "Cradle tuner, Varkhul's Maw shard reactors", faction: 'vharek',
     look: { tone: 3, hair: 'shaved', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
   'CPL. DANSO': { name: 'Cpl. Kofi Danso', role: "UEN Marines, Diadem detachment (Coll's second stick)", faction: 'fleet',
-    look: { tone: 5, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'broad' } },
+    look: { tone: 5, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'broad' } },  'BOAT-WARDEN HALRA': { name: 'Boat-Warden Halra', role: "Boat-warden of the command spine crews, Varkhul's Maw", faction: 'vharek',
+    look: { tone: 4, hair: 'braid', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
