@@ -8,6 +8,8 @@
 //
 // Messages. reliable: host->join `mission` (what is running), `welcome` {id,team,x,z,yaw,rs}, `tp` {x,y,z,yaw,rs} (respawn / correction), `end` {won,why}, `bye`;
 //                     join->host `hello` (resend mission), `join` {team,name}, `leave`.
+// Turret shields (item 21): `snap.sh` = [[id,x,z,yaw,hp,team],…] (every shield, a few bytes each; the client mirrors them as solid/crouch cover and draws them); `am.k` = 1 while that friend carries one;
+//            `in.fc` = running count of F presses (the host places the shield from the friend's body position/yaw, if it carries one).
 //            fast:    host->join `snap`, `am` {w:[[mag,reserve],…] (that friend's weapons in slot order), g:{grenadeKey:n}} (the friend's real ammo, host-authoritative; sent when it changes, plus once a second); join->host `in` {n,rs,x,y,z,yaw,pitch,vx,vz,crouch,aim,fire,pc,rc,gc,gi,uc,slot} (pc/rc/gc/uc = running counters of
 //                     presses / reloads / grenade throws / uses so a dropped packet loses nothing).
 // Events in `snap` (host->join) include ['sky', k, x, z, ox, oz]: a story set-piece outside (src/fps-sky.js), played at that anchor.
@@ -41,7 +43,7 @@ export function hostNet(c) {
     if (Math.hypot(x - a.pos.x, z - a.pos.z) > 8) return teleport(a); // implausible jump: pull them back
     q.n = m.n; q.x = x; q.z = z; q.y = clamp(num(m.y), 0, 6); q.vx = clamp(num(m.vx), -12, 12); q.vz = clamp(num(m.vz), -12, 12); q.yaw = num(m.yaw); q.pitch = clamp(num(m.pitch), -1.5, 1.5);
     q.crouch = !!m.crouch; q.aim = !!m.aim; q.fire = !!m.fire; q.slot = num(m.slot, -1) | 0; q.gi = num(m.gi) | 0;
-    if (m.pc > q.pc) q.pressT = .15; q.pc = num(m.pc, q.pc); q.rc = Math.max(q.rc, num(m.rc)); q.gc = Math.max(q.gc, num(m.gc)); q.uc = Math.max(q.uc, num(m.uc));
+    if (m.pc > q.pc) q.pressT = .15; q.pc = num(m.pc, q.pc); q.rc = Math.max(q.rc, num(m.rc)); q.gc = Math.max(q.gc, num(m.gc)); q.uc = Math.max(q.uc, num(m.uc)); q.fc = Math.max(q.fc, num(m.fc));
   };
   const hs = [['hello', onHello], ['join', onJoin], ['in', onIn], ['leave', (m, p) => drop(p)]];
   for (const p of peers) { for (const [k, f] of hs) p.on(k, f); prevClose.set(p, p.onclose); p.onclose = () => { drop(p); prevClose.get(p)?.(); }; onHello(null, p); } // announce the mission; a joiner already waiting in the lobby sees it at once
@@ -51,7 +53,7 @@ export function hostNet(c) {
     const st = c.stage, boss = st?.t === 'boss' && c.st.boss;
     const m = { t: 'snap', n: ++n, ts: performance.now() / 1000, a: as, o: c.objText, sc: c.score.slice(), al: c.alarm ? 1 : 0, ot: c.objTargets().slice(0, 8).map(t => [Math.round(t.x * 10) / 10, Math.round(t.z * 10) / 10]), bs: boss ? [boss.name, R2(boss.hp / boss.maxHp)] : 0, tm: st?.timer ? R2(c.st.timer) : -1,
       ct: st?.t === 'use' ? st.tag ?? '' : null, cu: c.world.consoles.flatMap((k, i) => k.used ? [i] : []),
-      pk: c.pickups.filter(p => p.on).map(p => [p.type, R2(p.x), R2(p.z)]),
+      pk: c.pickups.filter(p => p.on).map(p => [p.type, R2(p.x), R2(p.z)]), sh: c.shields.map(s => [s.id, R2(s.x), R2(s.z), R2(s.yaw), s.hp | 0, s.team]),
       pr: c.projs.flatMap((p, i) => p.on ? [[i, R2(p.pos.x), R2(p.pos.y), R2(p.pos.z), R2(p.vel.x), R2(p.vel.y), R2(p.vel.z), p.owner.team, p.def.fuse && p.def.key ? p.def.key : '', p.def.proj.radius ? 1 : 0]] : []), ev: evs.splice(0) };
     return m;
   }
@@ -67,7 +69,7 @@ export function hostNet(c) {
     tick(dt) {
       if ((uiT -= dt) <= 0) { uiT = .5; const r = [...rem.keys()].map(p => p.rtt).filter(v => v != null), lo = Math.min(...r), hi = Math.max(...r);
         c.el.coop.textContent = rem.size ? `CO-OP · ${rem.size + 1} PLAYERS · PING ${r.length ? (lo === hi ? lo : lo + '–' + hi) : '—'} MS` : 'CO-OP · WAITING FOR A FRIEND TO JOIN'; }
-      if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(), big = actors.length > ACT_CAP; if (!big) fit(m); for (const [p, a] of rem) { const sm = big ? fit(forFriend(m, a)) : m; p.send(sm, true); const s = JSON.stringify({ t: 'am', w: a.weapons.map(w => [w.mag, w.reserve]), g: a.net.gren }); if (s !== a.amS || m.n % SNAP_HZ === 0) { a.amS = s; p.send(JSON.parse(s), true); } } } // built once, sent to every friend
+      if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(), big = actors.length > ACT_CAP; if (!big) fit(m); for (const [p, a] of rem) { const sm = big ? fit(forFriend(m, a)) : m; p.send(sm, true); const s = JSON.stringify({ t: 'am', w: a.weapons.map(w => [w.mag, w.reserve]), g: a.net.gren, k: a.kit ? 1 : 0 }); if (s !== a.amS || m.n % SNAP_HZ === 0) { a.amS = s; p.send(JSON.parse(s), true); } } } // built once, sent to every friend
     },
     end(won, why, st) { for (const p of peers) p.send({ t: 'end', won: !!won, why: why || '', st: st && { ...st, me: rem.get(p)?.id } }); },
     close() { for (const p of peers) { p.send({ t: 'bye' }); for (const [k, f] of hs) p.off(k, f); p.onclose = prevClose.get(p); drop(p); } },
@@ -80,7 +82,7 @@ export const cleanStats = st => ({ me: N(st.me), tm: N(st.tm) | 0, t: [0, 1].map
   rows: (Array.isArray(st.rows) ? st.rows : []).slice(0, 16).map(x => [N(x?.[0]), String(x?.[1] ?? ''), x?.[2] ? 1 : 0, ...Array.from({ length: 7 }, (_, j) => N(x?.[j + 3]))]) });
 export function clientNet(c) {
   const { peer, actors, P, fx, scene, world } = c; let myId = 0, off = null, lastN = 0, lastRs = 0, joined = false, joinT = 0, inT = 0, seq = 0, ct = null, closed = false, ended = false;
-  const mirrors = new Map(), pkm = new Map(), pool = [], cnt = { pc: 0, rc: 0, gc: 0, uc: 0 }, prevClose = peer.onclose;
+  const mirrors = new Map(), pkm = new Map(), pool = [], cnt = { pc: 0, rc: 0, gc: 0, uc: 0, fc: 0 }, prevClose = peer.onclose;
   const unV = v => v && typeof v === 'object' && !Array.isArray(v) && 'x' in v ? new THREE.Vector3(v.x, v.y, v.z) : Array.isArray(v) ? v.map(unV) : v;
   const safeObj = h => String(h).replace(/<(?!\/?em>)/g, '&lt;'); // the objective line may carry <em>, nothing else
   const gone = a => { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); } };
@@ -92,6 +94,7 @@ export function clientNet(c) {
   }
   function onAm(m) { // the host owns our ammo: its numbers replace the local prediction
     if (Array.isArray(m.w)) m.w.forEach((v, i) => { const w = P.weapons[i]; if (w && Array.isArray(v)) { w.mag = clamp(num(v[0]), 0, w.def.mag); w.reserve = clamp(num(v[1]), 0, 9999); } });
+    P.kit = m.k ? 1 : 0;
     if (m.g && typeof m.g === 'object') for (const k in c.grenades) c.grenades[k] = clamp(num(m.g[k]), 0, 99);
   }
   function onSnap(m) {
@@ -123,6 +126,8 @@ export function clientNet(c) {
     for (const i of m.cu) { const k = world.consoles[i]; if (k && !k.used) { k.used = true; k.mat.color.set(0x40ffc0); } }
     const keys = new Set(); for (const [type, x, z] of m.pk) { const k = type + '|' + x + '|' + z; keys.add(k); if (!pkm.has(k)) pkm.set(k, c.addPickup(type, x, z)); }
     for (const [k, p] of pkm) if (!keys.has(k)) { pkm.delete(k); scene.remove(p.mesh); p.on = false; const i = c.pickups.indexOf(p); if (i >= 0) c.pickups.splice(i, 1); }
+    const shs = new Set(); for (const r of Array.isArray(m.sh) ? m.sh.slice(0, 32) : []) { const [id, x, z, yaw, hp, team] = r.map(num); shs.add(id); const s = c.shields.find(o => o.id === id) || c.addShield(team ? 1 : 0, x, z, yaw, hp, id); s.hp = clamp(hp, 0, s.max); }
+    for (const s of [...c.shields]) if (!shs.has(s.id)) c.removeShield(s); // a broken one: the host's explode/sound events already played
     const act = new Set(); for (const [i, x, y, z, vx, vy, vz, team, gk, rad] of m.pr) { act.add(i); const p = pool[i] ||= mkProj(); p.setup(team, gk, rad); p.pos.set(x, y, z); p.vel.set(vx, vy, vz); p.on = true; p.show(true); }
     pool.forEach((p, i) => { if (p && !act.has(i) && p.on) { p.on = false; p.show(false); } });
     for (const e of m.ev) event(e);

@@ -165,3 +165,18 @@ console.log('net codec ok');
   assert.deepEqual(s, { me: 3, tm: 61, t: [[1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], rows: [[3, 'Pat<i>', 1, 0, 2, 0, 5, 6, 7, 8]] });
   console.log('stats sanitizer ok');
 }
+{ // turret shield (item 21): front-only blocking, the owner's team shoots through, solid hp, campaign table points at real hold/defend stages
+  const { SHIELD, SHIELD_STAGES, mkShield, shieldHit, behindShield } = await import('../src/fps-shield.js'), { CAMPAIGN_DEFS } = await import('../src/fps-levels.js');
+  const s = mkShield(1, 0, 10, 10, 0); // faces -z (north); the owner stands south of it
+  assert(SHIELD.hp >= 300 && SHIELD.hp <= 400, 'hp 3-4x the player shield');
+  assert(Math.abs(shieldHit(s, 1, 10, 1, 4, 0, 0, 1, 20) - (6 - SHIELD.th)) < 1e-9, 'a Dominion shot from the front hits the front face');
+  assert.equal(shieldHit(s, 0, 10, 1, 4, 0, 0, 1, 20), -1, 'the owner team shoots through it');
+  assert.equal(shieldHit(s, 1, 10, 1, 16, 0, 0, -1, 20), -1, 'from behind passes (it only covers its front)');
+  assert.equal(shieldHit(s, 1, 12.5, 1, 4, 0, 0, 1, 20), -1, 'past the edge');
+  assert.equal(shieldHit(s, 1, 10, 2, 4, 0, 0, 1, 20), -1, 'over the top');
+  assert.equal(shieldHit(s, 1, 10, 1, 4, 0, 0, 1, 5), -1, 'out of range');
+  s.hp = 0; assert.equal(shieldHit(s, 1, 10, 1, 4, 0, 0, 1, 20), -1, 'a broken shield is gone');
+  assert(behindShield(s, 10, 11.2, 0) && !behindShield(s, 10, 11.2, Math.PI) && !behindShield(s, 10, 8.8, 0) && !behindShield(s, 10, 13, 0), 'crouch only right behind it, facing the same way');
+  for (const [i, js] of Object.entries(SHIELD_STAGES)) for (const j of js) assert(['hold', 'defend'].includes(CAMPAIGN_DEFS[i].stages[j]?.t), `mission ${i} stage ${j} is a hold/defend stage`);
+  console.log('turret shield ok');
+}
