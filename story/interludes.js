@@ -83,6 +83,8 @@ export const CAST = {
     look: { tone: 1, hair: 'helm', grey: true, beard: false, scar: false, glasses: false, build: 'broad' } },
   'BOSUN LASKO': { name: 'CPO Teodora Lasko', role: 'Boat bay chief, UES Meridian', faction: 'concord',
     look: { tone: 2, hair: 'crop', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
+  'HELM-CAPTAIN KORDH': { name: 'Helm-Captain Kordh', role: 'Black Helm detachment commander, brig-ship Penance', faction: 'vharek',
+    look: { tone: 1, hair: 'helm', grey: false, beard: false, scar: true, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
