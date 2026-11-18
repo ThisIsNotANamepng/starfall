@@ -140,3 +140,12 @@ Six subagents were launched from the Claude session and run in git worktrees und
   5. Lessons: subagents sometimes stop before verifying or committing (solidmarks did). Check their claims: the coordinator found two rendering bugs only by reading screenshots.
 - **After this batch:** the remaining 17 missions in batches of ~4: act 2 M8–M10 (indices 7–9), act 3 M11–M15 (10–14), act 4 M16–M20 (15–19), act 5 M21–M24 (20–23). The finale's `variants.take` must mirror the base stages (`npm test` checks). Then do a full campaign regression.
 - **Waiting on the user:** 4e (GitHub repo + Pages) needs approval. Never push.
+- **Status snapshot at session end (2026-11-18):** no in-flight branch has a commit yet; all work is uncommitted in the worktrees.
+  - `skyfix`: CLAUDE.md, fps-sky.js, fps.js, test/fps.html.
+  - `longer-m3`, `longer-m4`, `longer-m6`, `longer-m7`: fps-layouts.js, STORY.md, campaign.js, interludes.js. M4 and M6 were running their verification autoplays.
+  - `shield`: new `src/fps-shield.js`, plus fps.js, fps-models.js, fps-net.js, unit.mjs, fps-feature.html, fps.html, CLAUDE.md.
+  - **Next session:**
+    1. For each worktree: `cd .claude/worktrees/agent-<id>`, run `git diff --stat` and `npm test`.
+    2. Finish that agent's verification list (brief / table above). Read screenshots yourself.
+    3. Commit on its branch, then merge into main one at a time.
+    4. If a worktree's diff is broken or tiny, relaunch an agent with the same brief on that branch. Tell it to continue from the uncommitted changes.
