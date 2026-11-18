@@ -239,10 +239,11 @@ async function run(root, opts, resolve) {
     return best;
   }
   const dist = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
+  const losO = new THREE.Vector3(), losD = new THREE.Vector3();
   function los(a, b) {
     const ox = a.pos.x, oy = a.pos.y + a.eye, oz = a.pos.z, dx = b.pos.x - ox, dy = b.pos.y + b.aimY - oy, dz = b.pos.z - oz, d = Math.hypot(dx, dy, dz);
-    if(d<.01)return true;const dir=new THREE.Vector3(dx/d,dy/d,dz/d);
-    return (isRobot(a)||smokeHit(new THREE.Vector3(ox,oy,oz),dir,d)>=d-.02) && rayGrid(ox,oy,oz,dir.x,dir.y,dir.z,d)>=d-.02;
+    if(d<.01)return true;const dir=losD.set(dx/d,dy/d,dz/d);
+    return (isRobot(a)||!smoke.length||smokeHit(losO.set(ox,oy,oz),dir,d)>=d-.02) && rayGrid(ox,oy,oz,dir.x,dir.y,dir.z,d)>=d-.02;
   }
   // BFS pathfinding on the cell grid (searches from the goal so the chain reads start -> goal)
   const N = W * H, prev = new Int32Array(N), queue = new Int32Array(N), mark = new Uint32Array(N); let stamp = 0;
@@ -280,6 +281,7 @@ async function run(root, opts, resolve) {
   const issued = skirmish || opts.allWeapons ? [...ARSENAL, ...GRENADES] : unlockedAt(def.index || 0);
   const gInit = () => Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0])), grenades = gInit();
   let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, nearAir = null, alarm = false;
+  let animLod = false, stepN = 0; // big skirmish (> 60 actors, set per step): LOS cap, path budget, animation LOD, spread spawns (see CLAUDE.md)
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
   let swingT = 0, mouse0 = false, pressed = false, aiming = false, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, tst = [{ k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }, { k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }], lastLog = 0, failT = 0, failWhy = '', ventT = 0;
   let nearLimpet = null, stageI = -1, stage = null, st = {}, reachAt = null, objText = '', nearCon = null, nearPad = null;
@@ -329,8 +331,14 @@ async function run(root, opts, resolve) {
   function pickSpawn(team) { let best = L.spawns[team][0], bs = -1;
     for (const s of L.spawns[team]) { let m = 60; for (const o of actors) if (o.alive && o.team !== team) m = Math.min(m, Math.hypot(cx(s.x) - o.pos.x, cx(s.y) - o.pos.z)); m += Math.random() * 8; if (m > bs) { bs = m; best = s; } }
     return best; }
+  // big skirmishes (> 60 actors): bodies spread over reachable cells within a few metres of a spawn point instead of stacking on it
+  function spreadAt(s, k) {
+    for (let t = 0; t < 24 && k > 0; t++) { const r = 1 + Math.min(5, Math.sqrt(k)), x = s.x + Math.round((Math.random() * 2 - 1) * r), y = s.y + Math.round((Math.random() * 2 - 1) * r);
+      if (!walkable(x, y, false)) continue; const pth = findPath(cx(s.x), cx(s.y), cx(x), cx(y), false); if (pth && pth.length <= r + 3) return { x: cx(x) + Math.random() * .6 - .3, z: cx(y) + Math.random() * .6 - .3 }; }
+    return { x: cx(s.x) + Math.random() * .6, z: cx(s.y) + Math.random() * .6 };
+  }
   function respawn(a) {
-    const s = pickSpawn(a.team); a.pos.set(cx(s.x), a.fly ? 2.1 : 0, cx(s.y)); a.vel.set(0, 0, 0);
+    const s = pickSpawn(a.team), big = animLod && !a.remote && !a.isPlayer, sp = big ? spreadAt(s, 1 + Math.random() * 12) : { x: cx(s.x), z: cx(s.y) }; a.pos.set(sp.x, a.fly ? 2.1 : 0, sp.z); a.vel.set(0, 0, 0);
     if (a.remote && a.team === 0 && P.alive) { a.pos.set(P.pos.x + Math.cos(P.yaw) * 1.4, 0, P.pos.z - Math.sin(P.yaw) * 1.4); collide(a.pos, a.r, false); } /* a friendly respawns beside the host */ a.hp = a.maxHp; a.shield = a.maxShield; a.alive = true; a.deadT = 0; a.reloadT = a.charge = a.heat = 0;
     for (const w of a.weapons) { w.mag = w.def.mag; w.reserve = w.def.reserve || 0; }
     a.slab=a.K.slab||0;a.slabT=a.stunT=0;a.chirpT=-1;a.ai.spinAt=0; a.ai.target = null; a.ai.path = null; a.ai.goalCell = -1;
@@ -377,7 +385,7 @@ async function run(root, opts, resolve) {
     if (a.kind === 'sniper') { a.ai.sniperShots = (a.ai.sniperShots || 0) + 1; if (a.ai.sniperShots >= 2) { a.ai.sniperShots = 0; a.ai.relocate = time + 4; a.ai.repath = 0; } }
     if (a === P && def.melee) { swingT = .55; log('hookaxe swing'); }
     if (!def.melee) { a.st.sf++; tst[a.team].sf++; }
-    a.shotN++; log('fire', a.kind, w.key); a.fireCd = 60 / def.rpm * (a.isPlayer || a.remote || def.auto ? 1 : 1.5) / (1 + .35 * a.rage);
+    a.shotN++; if (actors.length <= 60) log('fire', a.kind, w.key); /* per-shot logs flood the console in 100v100 */ a.fireCd = 60 / def.rpm * (a.isPlayer || a.remote || def.auto ? 1 : 1.5) / (1 + .35 * a.rage);
     vO.set(a.pos.x, a.pos.y + a.eye, a.pos.z); let spread = def.spread + a.heat;
     if (human(a)) {
       const mine = a === P, ads = mine ? aiming : a.aim, p = a.pitch + (mine ? recoil * .012 : 0); vD.set(-Math.sin(a.yaw) * Math.cos(p), Math.sin(p), -Math.cos(a.yaw) * Math.cos(p));
@@ -450,7 +458,7 @@ async function run(root, opts, resolve) {
   const coneM = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, fog: false });
   const projG = new THREE.SphereGeometry(1, 10, 8), projM = [0, 1].map(t => new THREE.MeshBasicMaterial({ color: new THREE.Color(t ? 0xff5a30 : 0xe0b43a).multiplyScalar(2), fog: false }));
   function launch(a, def, o, d) {
-    let p = projs.find(q => !q.on); if (!p) { if (projs.length >= 40) return; p = { on: false, mesh: new THREE.Mesh(projG, projM[0]), pos: new THREE.Vector3(), vel: new THREE.Vector3() }; scene.add(p.mesh); projs.push(p); }
+    let p = projs.find(q => !q.on); if (!p) { if (projs.length >= Math.max(40, actors.length)) return; p = { on: false, mesh: new THREE.Mesh(projG, projM[0]), pos: new THREE.Vector3(), vel: new THREE.Vector3() }; scene.add(p.mesh); projs.push(p); }
     p.on = true; p.def = def; p.owner = a; p.life = def.fuse || Math.max(4, def.range / Math.max(1, def.proj.speed)); p.bounce = !!def.fuse; p.pos.copy(o).addScaledVector(d, .7); p.vel.copy(d).multiplyScalar(def.proj.speed);
     p.mesh.material = projM[a.team]; p.mesh.scale.setScalar(def.proj.radius ? .17 : .07); p.mesh.visible = true;
     if (p.gm) p.gm.visible = false; p.gm = null;
@@ -503,7 +511,7 @@ async function run(root, opts, resolve) {
     if (t.model && t.model.tag) t.model.tag.visible = false;
     if (t.fly || t.kind === 'core') { fx.explode(v1.set(t.pos.x, t.pos.y + t.aimY, t.pos.z), t.fly ? 1 : 2.4, 0xff8a40); sfx('explode', t.pos, t.fly ? .6 : 1.2); if (t.kind === 'core') t.model.group.visible = false; }
     if (!skirmish && t.team === 1 && !t.static && !t.remote) { const r = Math.random(); if (r < .25) addPickup(r < .09 ? 'health' : 'vharek', t.pos.x, t.pos.z, true); }
-    if (skirmish || t.remote) t.respawnT = t.isPlayer ? 3 : 4;
+    if (skirmish || t.remote) t.respawnT = t.isPlayer ? 3 : 4 + (animLod && !t.remote ? Math.random() * 3 : 0); // big battles: staggered respawns
     if (t.isPlayer) { sfx('lose', null, .5); if (!skirmish) { failT = 2; failWhy = 'Lt. Vale was killed in action.'; } }
     if (st.vip === t || (stage && stage.vip && t.kind==='vip')) { failT = 1.5; failWhy = t.name + ' was lost.'; }
     if(ROBOT.explodes.includes(t.kind)) { if(!t.fly) fx.explode(v1.set(t.pos.x,t.pos.y+t.aimY,t.pos.z),1.2,0xffa040); boom(t.pos.clone().setY(.8),ROBOT.blast,t); }
@@ -563,12 +571,17 @@ async function run(root, opts, resolve) {
       const m = Math.hypot(cx(x) - b.pos.x, cx(z) - b.pos.z); if (m < bd) { bd = m; best = { x: cx(x), z: cx(z) }; } }
     return best;
   }
+  const cand = [], LOS_CAP = 6;
   function think(b) {
     const ai = b.ai; let best = null, bs = 1e9;
     const unaware = stage?.alarm && !alarm && b.team === 1 && !ai.alert, blind = stage?.alarm && !alarm && b.team === 0 && !b.isPlayer; // stealth: foes see in a cone, allies hold fire
-    if ((b.weapons.length || b.kind === 'mite') && !blind) for (const o of actors) { if (!o.alive || o.team === b.team) continue; const d = dist(b, o); if (d > (ai.alert ? (b.K.sight||90) : unaware ? 16 : 24)) continue;
-      if(unaware){const dot=(-(o.pos.x-b.pos.x)*Math.sin(b.yaw)-(o.pos.z-b.pos.z)*Math.cos(b.yaw))/(d||1);if(dot<.68)continue;}
-      const s = d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0); if (s < bs && los(b, o)) { bs = s; best = o; } }
+    if ((b.weapons.length || b.kind === 'mite') && !blind) { cand.length = 0;
+      for (const o of actors) { if (!o.alive || o.team === b.team) continue; const d = dist(b, o); if (d > (ai.alert ? (b.K.sight||90) : unaware ? 16 : 24)) continue;
+        if(unaware){const dot=(-(o.pos.x-b.pos.x)*Math.sin(b.yaw)-(o.pos.z-b.pos.z)*Math.cos(b.yaw))/(d||1);if(dot<.68)continue;}
+        cand.push({ s: d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0), o }); }
+      // same pick as before (lowest score with line of sight), but rays are cast best-first; big battles stop after LOS_CAP misses
+      cand.sort((x, y) => x.s - y.s); const cap = animLod ? LOS_CAP : Infinity;
+      for (let i = 0; i < cand.length && i < cap; i++) if (los(b, cand[i].o)) { bs = cand[i].s; best = cand[i].o; break; } }
     if(best&&unaware){st.seenLast=time;st.seenSince=st.seenSince||time;best=null;}
     if (best && !ai.target) { ai.react = (b.team === 1 ? foeReact : .35) * (.6 + Math.random() * .8) * (isRobot(b) ? ROBOT.reactMult : 1); ai.settle = 1; }
     if (best && !ai.alert) { ai.alert = true; for (const o of actors) if (o.team === b.team && dist(o, b) < 14) o.ai.alert = true; }
@@ -592,7 +605,7 @@ async function run(root, opts, resolve) {
       if (b.isVip && best) { if (ai.coverCd <= 0) { ai.cover = findCover(b, best); ai.coverCd = 3; ai.coverT = 2.5; } if (ai.coverT > 0 && ai.cover) goal = ai.cover; } }
     if(b.isPlayer&&auto&&stage&&((st.vip?.alive&&dist(b,st.vip)>14)||!st.arrived||stage.t==='reach'||stage.air&&oxygen<30))goal=autoGoal();
     if (goal) { const gc = cellOf(goal.x) + cellOf(goal.z) * W;
-      if (gc !== ai.goalCell || time > ai.repath || !ai.path) { ai.path = findPath(b.pos.x, b.pos.z, goal.x, goal.z, b.fly); ai.pi = 0; ai.goalCell = gc; ai.repath = time + .8 + Math.random() * .6; }
+      if ((gc !== ai.goalCell || time > ai.repath || !ai.path) && (b.isPlayer || pathBudget-- > 0)) { ai.path = findPath(b.pos.x, b.pos.z, goal.x, goal.z, b.fly); ai.pi = 0; ai.goalCell = gc; ai.repath = time + .8 + Math.random() * .6; }
       if (ai.path) while (ai.pi + 1 < ai.path.length && walkClear(b, ai.path[ai.pi + 1])) ai.pi++;
     } else { ai.path = null; ai.goalCell = -1; }
   }
@@ -763,9 +776,9 @@ async function run(root, opts, resolve) {
   }
   if (isClient) { for (const p of L.props) staticProp(p); } // everything alive comes from the host's snapshots
   else if (skirmish) {
-    const na = clamp(opts.allies | 0, 0, 8), ne = clamp(opts.enemies | 0 || 1, 1, 12);
-    for (let i = 0; i < na; i++) { const s = L.spawns[0][(i + 1) % L.spawns[0].length], a = mkActor(i === 0 ? 'torv' : i % 4 === 3 ? 'frame' : 'officer', 0, cx(s.x) + Math.random() * .6, cx(s.y) + Math.random() * .6, i % 4 === 3 ? 'Frame H' + (i >> 2) + '-' + (10 + i) : SKIRMISH_NAMES[0][i], 'hunt'); if (i % 3 === 2 && a.kind === 'officer') { a.weapons[0] = { key: 'scatter', def: WEAPONS.scatter, mag: 6, reserve: 0 }; } }
-    for (let i = 0; i < ne; i++) { const s = L.spawns[1][i % L.spawns[1].length]; mkActor(SK_FOES[i % SK_FOES.length], 1, cx(s.x) + Math.random() * .6, cx(s.y) + Math.random() * .6, SKIRMISH_NAMES[1][i], 'hunt'); }
+    const na = clamp(opts.allies | 0, 0, 100), ne = clamp(opts.enemies | 0 || 1, 1, 100), big = na + ne > 60, N0 = L.spawns[0].length, N1 = L.spawns[1].length, nm = (t, i) => SKIRMISH_NAMES[t][i % SKIRMISH_NAMES[t].length] + (i >= SKIRMISH_NAMES[t].length ? ' ' + (1 + i / SKIRMISH_NAMES[t].length | 0) : '');
+    for (let i = 0; i < na; i++) { const s = L.spawns[0][(i + 1) % N0], at = spreadAt(s, big ? (i + 1) / N0 | 0 : 0), a = mkActor(i === 0 ? 'torv' : i % 4 === 3 ? 'frame' : 'officer', 0, at.x, at.z, i % 4 === 3 ? 'Frame H' + (i >> 2) + '-' + (10 + i) : nm(0, i), 'hunt'); if (i % 3 === 2 && a.kind === 'officer') { a.weapons[0] = { key: 'scatter', def: WEAPONS.scatter, mag: 6, reserve: 0 }; } }
+    for (let i = 0; i < ne; i++) { const s = L.spawns[1][i % N1], at = spreadAt(s, big ? i / N1 | 0 : 0); mkActor(SK_FOES[i % SK_FOES.length], 1, at.x, at.z, nm(1, i), 'hunt'); }
   } else {
     (def.allies||[]).forEach((entry,i)=>{const [name,kind]=Array.isArray(entry)?entry:[entry,/Torv/.test(entry)?'torv':'officer'];const s=L.spawns[0][i%L.spawns[0].length];joinAlly(name,kind,s);});
     for (const e of L.ents) if(e.stage===undefined)spawnEntity(e);
@@ -813,6 +826,8 @@ async function run(root, opts, resolve) {
   }
   function animate(a, dt) {
     const m = a.model; if (!m) return;
+    if (animLod && a.alive && !a.remote) { const dx = a.pos.x - camera.position.x, dz = a.pos.z - camera.position.z, d2 = dx * dx + dz * dz, behind = dx * Math.sin(P.yaw) + dz * Math.cos(P.yaw) > 0, n = d2 > 2000 ? 8 : d2 > 600 || (behind && d2 > 36) ? 4 : d2 > 150 ? 2 : 1;
+      a.animDt = (a.animDt || 0) + dt; if ((stepN + a.id) % n) { m.group.position.copy(a.pos); m.group.rotation.y = a.yaw; return; } dt = a.animDt; a.animDt = 0; }
     if (m.update) { // skinned glTF human (fps-humans.js) animates itself from this state
       if (a.alive) { m.group.position.copy(a.pos); m.group.rotation.set(0, a.yaw, 0); } else a.deadT += dt;
       const sp = Math.hypot(a.vel.x, a.vel.z), fx_ = -Math.sin(a.yaw), fz_ = -Math.cos(a.yaw);
@@ -860,7 +875,11 @@ async function run(root, opts, resolve) {
     for (const p of pickups) if (p.on) { p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .9 + Math.sin(time * 2 + p.x) * .08; }
     pumpRadio(dt); decayFx(dt);
   }
+  // sim cost per step (logged every 10 s in autoplay: `sim avg/peak ms`; headless only means anything with budget `real`)
+  let simT = 0, simN = 0, simPk = 0, pathBudget = Infinity;
+  function timedStep(dt) { const t0 = performance.now(); step(dt); const d = performance.now() - t0; simT += d; simN++; if (d > simPk) simPk = d; }
   function step(dt) {
+    stepN++; animLod = skirmish && actors.length > 60; pathBudget = animLod ? 6 : Infinity; // BFS searches per step in big battles; bots over budget keep their old path and retry next think
     time += dt; grenadeCd-=dt; if(grenadeHeld){grenadeCook+=dt;if(grenadeCook>=WEAPONS[grenadeHeld].fuse)throwGrenade();}
     for(let i=smoke.length-1;i>=0;i--){const c=smoke[i];c.life-=dt;if(c.life<=0){smoke.splice(i,1);continue;}if(tscale<3&&!fx.smokeCloud)for(let j=0;j<3;j++)fx.smoke(c.pos.x+(Math.random()-.5)*c.radius,c.pos.y+(Math.random()-.5)*2,c.pos.z+(Math.random()-.5)*c.radius,0,.12,0,2,c.radius*.9,.25,0x737780);}
     for(const a of actors){if(a.team===1&&a.model&&a.alive&&!a.static&&!a.fly){const on=!!stage?.alarm&&!alarm&&!a.ai.alert;if(on&&!a.cone){a.cone=new THREE.Mesh(coneG,coneM);a.cone.position.y=.06;a.cone.layers.set(1);a.model.group.add(a.cone);}if(a.cone)a.cone.visible=on;}
@@ -873,7 +892,7 @@ async function run(root, opts, resolve) {
       animate(a, dt);
     }
     for (let i = 0; i < actors.length; i++) { const a = actors[i]; if (!a.alive) continue; // separation
-      for (let j = i + 1; j < actors.length; j++) { const b = actors[j]; if (!b.alive || a.fly !== b.fly) continue; const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), m = a.r + b.r; if (d >= m || d < 1e-4) continue;
+      for (let j = i + 1; j < actors.length; j++) { const b = actors[j]; if (!b.alive || a.fly !== b.fly) continue; const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, m = a.r + b.r; if (dx * dx + dz * dz >= m * m) continue; const d = Math.hypot(dx, dz); if (d < 1e-4) continue;
         const p = (m - d) / d * .5, wa = a.static ? 0 : b.static ? 2 : 1, wb = b.static ? 0 : a.static ? 2 : 1; a.pos.x -= dx * p * wa; a.pos.z -= dz * p * wa; b.pos.x += dx * p * wb; b.pos.z += dz * p * wb; } }
     updateProjs(dt);
     if (tscale < 3 && (ventT -= dt) <= 0) { ventT = .09; for (const v of world.vents) if (Math.random() < .5 && Math.abs(v.x - P.pos.x) + Math.abs(v.z - P.pos.z) < 26) fx.smoke(v.x, .12, v.z, v.nx * .5 + (Math.random() - .5) * .2, .7 + Math.random() * .4, v.nz * .5 + (Math.random() - .5) * .2, 1.5 + Math.random(), .55, .11, 0xb4bcc4); }
@@ -882,7 +901,7 @@ async function run(root, opts, resolve) {
     pumpRadio(dt); decayFx(dt);
     if (auto && time > (opts.maxTime || 900)) { log('autoplay timeout', objText, 'near', nearCon && nearCon.label, 'path', P.ai.path && P.ai.path.length, 'target', P.ai.target && P.ai.target.name); finish(false, 'autoplay timeout'); }
     if (auto && time - lastLog > 10) { lastLog = time; let a0 = 0, a1 = 0; for (const a of actors) if (a.alive) a.team ? a1++ : a0++;
-      log(`t=${time | 0}s pos=${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} hp=${P.hp | 0} shots=${shots} hits=${hits} kills=${P.kills} alive ${a0}v${a1} stage=${stageI} score=${score}`); }
+      log(`t=${time | 0}s pos=${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} hp=${P.hp | 0} shots=${shots} hits=${hits} kills=${P.kills} alive ${a0}v${a1} stage=${stageI} score=${score} sim=${(simT / Math.max(1, simN)).toFixed(2)}/${simPk.toFixed(1)}ms actors=${actors.length}`); simT = simN = simPk = 0; }
   }
   function hud() {
     const w = P.weapons[P.cur];
@@ -976,7 +995,7 @@ async function run(root, opts, resolve) {
     const raw = (now - last) / 1000 || .016, dt = Math.min(.05, raw); last = now;
     if (state === 'play' && !paused && !raf2 && !opts.noAuto) { if (fpsWarm > 0) { fpsWarm -= raw; fpsT = fpsN = 0; } else { fpsT += raw; fpsN++; if (fpsT > 2.5) { if (fpsN / fpsT < 50) stepDown(); fpsT = fpsN = 0; } } }
     if (clientN) { if (state === 'play') clientStep(dt); }
-    else if (state === 'play' && !paused && !reading) { if (tscale > 1) for (let i = 0; i < tscale && state === 'play'; i++) step(1 / 60); else step(dt); }
+    else if (state === 'play' && !paused && !reading) { if (tscale > 1) for (let i = 0; i < tscale && state === 'play'; i++) timedStep(1 / 60); else timedStep(dt); }
     if (ended && !raf) return;
     hostN?.tick(dt); fx.update(dt);
     if ((hudT -= dt) <= 0) { hudT = .1; hud(); } if ((mapT -= dt) <= 0) { mapT = .07; drawMap(); }

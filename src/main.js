@@ -262,15 +262,15 @@ async function skirmish() {
   const { MAPS } = await import('./fps.js');
   screen('SKIRMISH', p => {
     p.append(h(`<label>Arena <select id=map>${MAPS.map(m => `<option value="${m.id}">${m.name}`).join('')}</select></label>`),
-      h('<label>CPU teammates <input id=allies type=number min=0 max=8 value=3></label>'),
-      h('<label>CPU enemies <input id=enemies type=number min=1 max=12 value=4></label>'),
+      h('<label>CPU teammates <input id=allies type=number min=0 max=100 value=3></label>'),
+      h('<label>CPU enemies <input id=enemies type=number min=1 max=100 value=4></label>'),
       h(`<label>Difficulty <select id=diff>${DIFF}</select></label>`),
       h('<label>Score limit <input id=score type=number min=5 max=1000 step=5 value=20></label>'),
       h('<label>Infinite <input id=inf type=checkbox aria-label="No score limit"></label>'));
     p.querySelector('#inf').onchange = e => { p.querySelector('#score').disabled = e.target.checked; };
     const v = id => p.querySelector('#' + id).value, n = (id, lo, hi) => Math.min(hi, Math.max(lo, +v(id) || lo));
-    btn(p, 'DEPLOY', '', () => play('./fps.js', { mode: 'skirmish', map: v('map'), allies: n('allies', 0, 8),
-      enemies: n('enemies', 1, 12), difficulty: +v('diff'), scoreLimit: p.querySelector('#inf').checked ? Infinity : n('score', 5, 1000) }, skirmish));
+    btn(p, 'DEPLOY', '', () => play('./fps.js', { mode: 'skirmish', map: v('map'), allies: n('allies', 0, 100),
+      enemies: n('enemies', 1, 100), difficulty: +v('diff'), scoreLimit: p.querySelector('#inf').checked ? Infinity : n('score', 5, 1000) }, skirmish));
   });
 }
 

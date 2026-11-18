@@ -15,6 +15,11 @@ import * as THREE from 'three';
 
 const R2 = v => Math.round(v * 100) / 100, num = (v, d = 0) => Number.isFinite(v) ? v : d, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const SNAP_HZ = 18, IN_HZ = 30, LERP_DELAY = .1;
+// Interest filtering (100v100 skirmish): with more than ACT_CAP actors each friend's `snap` holds only the ACT_CAP / 2 nearest actors of EACH side (so a friend
+// standing in a crowd of 100 allies still sees the enemy; always included on top: their own body,
+// the host, other friends, props and the boss; members of the last set get an 8 m bonus so the edge doesn't flicker) and projectiles within PROJ_R, flagged f:1.
+// The client hides mirrors that drop out of a filtered snap (and forgets them after HIDE_T s) instead of deleting them, so re-entry costs no model rebuild.
+const ACT_CAP = 48, PROJ_CAP = 40, PROJ_R = 45, HIDE_T = 20, SNAP_MAX = 15000;
 
 // the joiner's main.js turns scoreLimit -1 back into Infinity (JSON has no Infinity)
 export const missionMsg = (o, def) => ({ t: 'mission', name: def.name, o: { mode: o.mode, level: o.level, variant: o.variant, map: o.map, allies: o.allies, enemies: o.enemies, difficulty: o.difficulty, scoreLimit: o.scoreLimit === Infinity ? -1 : o.scoreLimit } });
@@ -47,15 +52,21 @@ export function hostNet(c) {
       ct: st?.t === 'use' ? st.tag ?? '' : null, cu: c.world.consoles.flatMap((k, i) => k.used ? [i] : []),
       pk: c.pickups.filter(p => p.on).map(p => [p.type, R2(p.x), R2(p.z)]),
       pr: c.projs.flatMap((p, i) => p.on ? [[i, R2(p.pos.x), R2(p.pos.y), R2(p.pos.z), R2(p.vel.x), R2(p.vel.y), R2(p.vel.z), p.owner.team, p.def.fuse && p.def.key ? p.def.key : '', p.def.proj.radius ? 1 : 0]] : []), ev: evs.splice(0) };
-    if (JSON.stringify(m).length > 15000) m.ev = []; // fast channel messages must stay small
     return m;
   }
+  function forFriend(m, me) { // nearest actors/projectiles only (see ACT_CAP)
+    const keep = me.keep ||= new Set(), boss = c.st?.boss, sc = actors.map((o, i) => [o === me || o === c.P || o.remote || o.static || o === boss ? -1e9 : Math.hypot(o.pos.x - me.pos.x, o.pos.z - me.pos.z) - (keep.has(o.id) ? 8 : 0), i]);
+    sc.sort((x, y) => x[0] - y[0]); keep.clear(); const nT = [0, 0], a = [];
+    for (const [v, i] of sc) { const t = actors[i].team ? 1 : 0; if (v > -1e9 && nT[t] >= ACT_CAP / 2) continue; nT[t]++; keep.add(actors[i].id); a.push(m.a[i]); }
+    return { ...m, a, pr: m.pr.filter(r => Math.hypot(r[1] - me.pos.x, r[3] - me.pos.z) < PROJ_R).slice(0, PROJ_CAP), f: 1 };
+  }
+  const fit = m => { if (JSON.stringify(m).length > SNAP_MAX) m.ev = []; return m; }; // fast channel messages must stay small
   return {
     ev, teleport,
     tick(dt) {
       if ((uiT -= dt) <= 0) { uiT = .5; const r = [...rem.keys()].map(p => p.rtt).filter(v => v != null), lo = Math.min(...r), hi = Math.max(...r);
         c.el.coop.textContent = rem.size ? `CO-OP · ${rem.size + 1} PLAYERS · PING ${r.length ? (lo === hi ? lo : lo + '–' + hi) : '—'} MS` : 'CO-OP · WAITING FOR A FRIEND TO JOIN'; }
-      if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(); for (const [p, a] of rem) { p.send(m, true); const s = JSON.stringify({ t: 'am', w: a.weapons.map(w => [w.mag, w.reserve]), g: a.net.gren }); if (s !== a.amS || m.n % SNAP_HZ === 0) { a.amS = s; p.send(JSON.parse(s), true); } } } // built once, sent to every friend
+      if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(), big = actors.length > ACT_CAP; if (!big) fit(m); for (const [p, a] of rem) { const sm = big ? fit(forFriend(m, a)) : m; p.send(sm, true); const s = JSON.stringify({ t: 'am', w: a.weapons.map(w => [w.mag, w.reserve]), g: a.net.gren }); if (s !== a.amS || m.n % SNAP_HZ === 0) { a.amS = s; p.send(JSON.parse(s), true); } } } // built once, sent to every friend
     },
     end(won, why, st) { for (const p of peers) p.send({ t: 'end', won: !!won, why: why || '', st: st && { ...st, me: rem.get(p)?.id } }); },
     close() { for (const p of peers) { p.send({ t: 'bye' }); for (const [k, f] of hs) p.off(k, f); p.onclose = prevClose.get(p); drop(p); } },
@@ -91,13 +102,16 @@ export function clientNet(c) {
       }
       seen.add(id); let a = mirrors.get(id);
       if (!a) { a = c.mkActor(kind, team, x, z, name, 'net'); a.buf = []; mirrors.set(id, a); }
+      else if (a.hidT !== undefined) { a.hidT = undefined; a.buf.length = 0; a.pos.set(x, y, z); actors.push(a); if (a.model) a.model.group.visible = true; } // back in this friend's interest set
       if (alive && !a.alive) c.resetModel(a); a.alive = alive; a.crouch = !!(f & 2); a.stunT = f & 4 ? 1 : 0;
       if (a.kind === 'guard' && hp !== a.hp) a.model?.setDamage?.(clamp(1 - hp / Math.max(1, maxHp), 0, 1));
       a.hp = hp; a.maxHp = maxHp; a.shield = sh; a.vel.set(vx, 0, vz); a.kills = kills; a.deaths = deaths;
       if (a.cShots !== undefined && shots !== a.cShots) a.flashT = .06; a.cShots = shots;
       a.buf.push([m.ts, x, y, z, yaw, pitch]); if (a.buf.length > 8) a.buf.shift();
     }
-    for (const [id, a] of mirrors) if (!seen.has(id)) { gone(a); mirrors.delete(id); }
+    for (const [id, a] of mirrors) if (!seen.has(id)) {
+      if (m.f && (a.hidT ??= m.ts) > m.ts - HIDE_T) { if (a.hidT === m.ts) { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) a.model.group.visible = false; } } // out of range: hidden, kept
+      else { if (a.hidT === undefined) gone(a); else if (a.model) scene.remove(a.model.group); mirrors.delete(id); } }
     c.objText = safeObj(m.o || ''); c.alarm = !!m.al; c.score[0] = m.sc[0] | 0; c.score[1] = m.sc[1] | 0; ct = m.ct;
     c.el.boss.style.display = m.bs ? 'block' : 'none'; if (m.bs) { c.el.bossN.textContent = String(m.bs[0]); c.el.bossI.style.width = clamp(m.bs[1], 0, 1) * 100 + '%'; }
     c.el.timer.style.display = m.tm >= 0 ? 'block' : 'none'; if (m.tm >= 0) c.el.timer.textContent = m.tm.toFixed(1);
