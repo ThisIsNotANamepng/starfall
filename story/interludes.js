@@ -83,6 +83,10 @@ export const CAST = {
     look: { tone: 1, hair: 'helm', grey: true, beard: false, scar: false, glasses: false, build: 'broad' } },
   'BOSUN LASKO': { name: 'CPO Teodora Lasko', role: 'Boat bay chief, UES Meridian', faction: 'concord',
     look: { tone: 2, hair: 'crop', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
+  'TALLY-KEEPER NESH': { name: 'Nesh Orrav', role: "Tally-keeper of the Hall of Counting, Speaker Varn's aide (Ringhold Teshavar)", faction: 'vharek',
+    look: { tone: 3, hair: 'shaved', grey: false, beard: false, scar: false, glasses: true, build: 'slim' } },
+  'TALON-LEADER HESK': { name: 'Talon-Leader Hesk', role: 'Black Helm, commanding the Teshavar garrison', faction: 'vharek',
+    look: { tone: 1, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
