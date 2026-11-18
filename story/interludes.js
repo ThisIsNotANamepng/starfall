@@ -73,6 +73,10 @@ export const CAST = {
     look: { tone: 3, hair: 'shaved', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
   'QM DESSEK': { name: 'Quartermaster Ulm Dessek', role: 'Quartermaster, Orrin Foundry', faction: 'vharek',
     look: { tone: 4, hair: 'bald', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
+  'FLT. LT. REYNE': { name: 'Flt. Lt. Cass Reyne', role: 'Recon skiff pilot, UES Bastion Resolute (Task Force Nine)', faction: 'fleet',
+    look: { tone: 3, hair: 'braid', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
+  'FANG-CAPTAIN ITHREL': { name: 'Fang-Captain Ithrel', role: 'Commanding, Dominion picket destroyer Patient Grief', faction: 'vharek',
+    look: { tone: 1, hair: 'helm', grey: true, beard: false, scar: false, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
