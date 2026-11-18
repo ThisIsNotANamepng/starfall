@@ -73,6 +73,10 @@ export const CAST = {
     look: { tone: 3, hair: 'shaved', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
   'QM DESSEK': { name: 'Quartermaster Ulm Dessek', role: 'Quartermaster, Orrin Foundry', faction: 'vharek',
     look: { tone: 4, hair: 'bald', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
+  'KEEPER ISHVAN': { name: 'Keeper Ishvan', role: 'Keeper of the Halcyon watch, drone tender Still Water', faction: 'vharek',
+    look: { tone: 2, hair: 'shaved', grey: true, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'CAPT. SOLANO': { name: 'Capt. Imre Solano', role: 'Commanding officer, UES Halcyon (recorded, 2181)', faction: 'concord',
+    look: { tone: 3, hair: 'crop', grey: true, beard: true, scar: false, glasses: false, build: 'slim' } },
 };
 
 export const INTERLUDES = [
