@@ -26,7 +26,7 @@ try {
   await wait(() => /HOSTING · 2 PLAYERS/.test(txt('h')) && /Pat\s*PING \d+/.test(D('h').querySelector('.pl')?.textContent || ''), 'host lists Pat'); out('host list:', D('h').querySelector('.pl').innerText.replace(/\s+/g, ' '), '| friend:', txt('f').slice(0, 80));
   if (q.has('hold')) { out('holding for a screenshot'); await new Promise(() => {}); }
   if (q.has('fps')) {
-    const hw = W('h').contentWindow, { start } = await hw.Function('return import("./src/fps.js")')(); let H;
+    const hw = W('h').contentWindow, { start } = await hw.Function('return import("/src/fps.js")')(); let H;
     const hp = start(D('h').getElementById('game'), { mode: 'skirmish', map: 'deck', allies: 1, enemies: 2, difficulty: 0, scoreLimit: 50, autoplay: true, god: true, quality: 'low', timerLoop: true, drawEvery: 20, noLock: true, onReady: d => { H = d } });
     D('h').getElementById('menu').style.display = 'none';
     await wait(() => btnOf('f', 'JOIN AS UEN'), 'friend side picker', 60000); out('friend picker:', txt('f').slice(0, 100));
