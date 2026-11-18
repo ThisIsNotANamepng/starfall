@@ -119,6 +119,10 @@ export const CAST = {
     look: { tone: 3, hair: 'shaved', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
   'CPL. DANSO': { name: 'Cpl. Kofi Danso', role: "UEN Marines, Diadem detachment (Coll's second stick)", faction: 'fleet',
     look: { tone: 5, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'broad' } },
+  'SINGER AMMET': { name: 'Ammet', role: "Stone-singer of Sool's barge crew, Kethra's Last", faction: 'vharek',
+    look: { tone: 3, hair: 'long', grey: true, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'BARGE-CAPTAIN HAVETH': { name: 'Barge-Captain Haveth', role: "Master of Kethra's Last, sailed the forty barges", faction: 'vharek',
+    look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [

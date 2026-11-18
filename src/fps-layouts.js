@@ -205,11 +205,15 @@ export const LAYOUTS = [
     links: ['gate-floor', 'floor-galleryN', 'floor-galleryW', 'floor-galleryE', 'galleryW-galleryN', 'galleryE-galleryN'],
     sites: ['floor', ['galleryN', 'galleryW', 'galleryE'], ['dais', 'dais', 'dais'], 'dais', 'dais', 'dais'],
     blocks: [[21, 25, 3, 5], [59, 25, 3, 5], [21, 53, 3, 5], [59, 53, 3, 5]], landmarks: [['crown', 41, 36], ['socket', 30, 30], ['socket', 52, 30], ['socket', 30, 47], ['socket', 52, 47]] },
-  { size: [92, 110], rooms: [R('dais', 33, 13, 25, 23), R('chamber', 14, 4, 64, 39), R('gate', 35, 45, 22, 9), R('tier3', 15, 58, 62, 10), R('tier2', 15, 74, 62, 10), R('tier1', 15, 91, 62, 9), R('barge', 3, 96, 12, 11)],
-    links: ['chamber-gate', 'gate-tier3', 'tier3-tier2', 'tier2-tier1', 'tier1-barge'],
-    bends: { 'tier3-tier2': 71, 'tier2-tier1': 20 },
-    sites: [['dais', 'dais', 'dais'], 'chamber', ['dais', 'dais', 'dais', 'dais'], 'tier2', 'barge'],
-    blocks: [[21, 10, 3, 5], [68, 10, 3, 5], [21, 31, 3, 5], [68, 31, 3, 5], [29, 60, 3, 5], [56, 76, 3, 5], [34, 93, 3, 4]], landmarks: [['crown', 45, 24], ['pylonstump', 34, 18], ['pylonstump', 56, 18], ['barge', 8, 103]] },
+  // M24: dais/chamber (honour guard, relays) -> choir galleries W/E (stones) -> gate -> Vigil Hall (stealth) -> freight lift -> Vigil Hall (waves) -> chamber (hold) -> cradles
+  //   -> gate -> third tier (Coll stays) -> ramp braces (Hadd stays) -> second tier -> first tier (escort Thessaly) -> Pilgrim Landing (Haveth, defend) -> Kethra's Last. Old rooms keep their coordinates; the barge moved east.
+  { size: [130, 110], rooms: [R('dais', 33, 13, 25, 23), R('chamber', 14, 4, 64, 39), R('gate', 35, 45, 22, 9), R('tier3', 15, 58, 62, 10), R('tier2', 15, 74, 62, 10), R('tier1', 15, 91, 62, 9),
+      R('choirW', 2, 8, 9, 28), R('choirE', 82, 8, 10, 28), R('vigil', 96, 46, 28, 20), R('lift', 102, 24, 16, 12), R('landing', 84, 86, 16, 16), R('barge', 106, 88, 20, 16)],
+    links: ['chamber-gate', 'gate-tier3', 'tier3-tier2', 'tier2-tier1', 'tier1-landing', 'landing-barge', 'chamber-choirW', 'chamber-choirE', 'gate-vigil', 'vigil-lift'],
+    bends: { 'tier3-tier2': 71, 'tier2-tier1': 20 }, escortStarts: { 'Dr. Thessaly': 'tier2' },
+    sites: ['chamber', ['dais', 'dais', 'dais'], ['choirW', 'choirE', 'choirW'], 'vigil', 'lift', 'vigil', 'chamber', ['dais', 'dais', 'dais', 'dais'], 'gate', 'tier3', ['tier3', 'tier3'], 'tier2', 'tier1', 'landing', 'landing', 'barge'],
+    blocks: [[21, 10, 3, 5], [68, 10, 3, 5], [21, 31, 3, 5], [68, 31, 3, 5], [29, 60, 3, 5], [56, 76, 3, 5], [34, 93, 3, 4], [101, 50, 2, 4], [117, 50, 2, 4], [101, 59, 2, 4], [117, 59, 2, 4], [5, 20, 3, 2], [86, 20, 3, 2], [88, 91, 2, 3]],
+    landmarks: [['crown', 45, 24], ['pylonstump', 34, 18], ['pylonstump', 56, 18], ['shard', 6, 12], ['shard', 87, 12], ['inscription', 110, 63], ['prayer', 104, 55], ['barge', 117, 97]] },
 ];
 
 // Map labels (item 12): room id -> the place name the radio and objectives use. Every room must be named (selfCheck).
@@ -255,7 +259,8 @@ const NAMES = [
   { landing: 'Landing Ridge', works: 'Siege Works', gunW: 'Gun W', gunC: 'Gun C', gunE: 'Gun E', shelterW: 'Shelter W', shelterE: 'Shelter E', gate: 'Spire Gate', lockW: 'Gate Lock W', lockE: 'Gate Lock E', barge: 'Landing Barge' },
   { entry: 'Spire Entry', tier1: 'First Tier', ramp2: 'Second Ramp', tier2: 'Second Tier', ramp3: 'Third Ramp', tier3: 'Third Tier' },
   { gate: 'Chamber Gate', floor: 'Chamber Floor', galleryN: 'North Gallery', galleryW: 'West Gallery', galleryE: 'East Gallery', dais: 'Crown Dais' },
-  { dais: 'Crown Dais', chamber: 'Crown Chamber', gate: 'Chamber Gate', tier3: 'Third Tier', tier2: 'Second Tier', tier1: 'First Tier', barge: "Kethra's Last" },
+  { dais: 'Crown Dais', chamber: 'Crown Chamber', gate: 'Chamber Gate', tier3: 'Third Tier', tier2: 'Second Tier', tier1: 'First Tier', barge: "Kethra's Last",
+    choirW: 'West Choir Gallery', choirE: 'East Choir Gallery', vigil: 'Vigil Hall', lift: 'Freight Lift', landing: 'Pilgrim Landing' },
 ];
 NAMES.forEach((n, i) => { LAYOUTS[i].names = n; });
 
