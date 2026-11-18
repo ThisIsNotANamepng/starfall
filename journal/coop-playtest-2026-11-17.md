@@ -210,3 +210,8 @@ Main = `7c5b3df` (clean, `npm test` green). Item 20 step 3 is done and merged fo
 - M23 agent reported: `longer-m23` @ `ceca9dd`, 18 stages, ~1140-1190 s, no FLAG on its 2nd audit, COOP PASS. Note for difficulty: 130 ents (kill stages use the act-4 garrison of 16). Coordinator audit queued (`cau22`, port 8180).
 - M23 merged (coordinator audit: won 1131 s, 18 stages, 0 FLAG; merged JSON == branch).
 - M22 agent reported: `longer-m22` @ `2c29158`, 18 stages, 385 -> 1361 s, won, 3 long-climb FLAGs, COOP PASS; Brandvold's team became `free` prisoners (held parties died before the player arrived). Coordinator audit running (`cau21`, port 8189).
+
+## Session 3 (2026-11-18, coordinator Opus): M22 + M24 merged, full regression
+- Found the `longer-m22` merge half-done (conflicts open). Coordinator audit `cau21` had finished: won, 18 stages, first bark lag 0, 5 long-walk FLAGs. Resolved (HEAD for other missions, branch for M22), `npm test` green, merged LAYOUTS/CAMPAIGN[21] == branch, others == pre-merge main. `705b9ed`.
+- `longer-m24` merged (`fedcc3b`): coordinator runs on the branch had finished (base audit `cau23` won, 16 stages, 1 long-walk FLAG; `cvar23` take won, rootChildren 0). CAMPAIGN[23] (incl. `variants.take`) == branch. `SHIELD_STAGES` now has 21: [11, 15], 23: [6, 14].
+- **Item 20 step 3 is fully merged (M1-M24).** Full campaign regression from main started: two lanes through `test/slot.sh`, `stage-audit.html?levels=<i>&ts=60` per mission + `fps.html?levels=23&variant=take`, server on 8124, run names `rg<i>`/`rgtake` (logs `~/snap/chromium/common/rg*.log`). Script + results file in the session-3 scratchpad (`regress.sh`, `regress.txt`); results get copied here when done.
