@@ -59,6 +59,10 @@ export const CAST = {
     look: { tone: 1, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
   [VA]: { name: 'Speaker Oleth Varn', role: 'Speaker of Ringhold Teshavar', faction: 'vharek',
     look: { tone: 3, hair: 'bald', grey: true, beard: true, scar: false, glasses: false, build: 'slim' } },
+  'DOCKMASTER BREY': { name: 'Tomas Brey', role: 'Dockmaster, Tessa Station docking ring', faction: 'assembly',
+    look: { tone: 0, hair: 'crop', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
+  'TRADER ISSEK': { name: 'Issek Tavrin', role: 'Vharek tea trader resident on Tessa Station, father of four', faction: 'vharek',
+    look: { tone: 3, hair: 'bald', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
 };
 
 export const INTERLUDES = [

@@ -41,7 +41,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 ### ACT I — THE IRON TITHE (missions 1–5): the inciting attack
 1. **Red Alert** (Meridian Deck 4): sensors restored, the med bay saved (PO Rhee), the pod drone printers smashed, three breaches sealed, quarters held, the sabotaged air scrubbers restarted. It was a feint.
 2. **Dark Decks** (Meridian Engineering): down through the dark galley and mess, Surgeon Quist's wounded kept alive on the emergency bus, Ilyan's cable run past the patrols, coolant pumps and breakers, Okoye freed and the reactor relit, a spin-up held in Reactor Control, two captured cargo crew cut loose, the boarders' homing beacons destroyed and their last team thrown back at the lock. The raiders still take Thessaly's rubbings, and Vrax makes her first broadcast.
-3. **Tessa Burns** (Tessa Station docking ring, over Tessaly): civilian shuttles launched. Black Helms destroy Shuttle Seven against Vrax's orders.
+3. **Tessa Burns** (Tessa Station docking ring, over Tessaly): scatterguns from the station lockers, the customs hall retaken, Hadd found at the dockmaster's office; the clamp spikes torn out of the relay room through the service crawl, the four clamps thrown by hand, Dockmaster Brey fills Shuttle Seven at the fuel manifold and the ring is held while the shuttles launch. Black Helms destroy Shuttle Seven against Vrax's orders. Off the leash, they hunt the Vharek tea trader Issek in the ring market (held while his family runs for the habitat shelter) and plant charges on the habitat bulkheads; the Warden's troopers keep their dock-crew prisoners alive in the freight office. Helm-Captain Varrik, who passed the Marshal's word to Seven's gunners, is stopped at the east cargo airlock, Vrax withdraws Black Helm Fourth, the east cargo airlock is sealed and the Helm team cut off on the north concourse is broken on the way to the spire lift. Hadd loses three of her eight.
 4. **Lifeline** (Tessa Charter Archive and relay spire): Thessaly purges the corpus and finds the Diadem access key. War is declared.
 5. **Dustfall** (Kessar IV, red-desert mining colony, Lattice vault): the Crown is named. Vrax lets Vale leave, and Mor's Black Helms try to stop it. On the way Vale's team breaks the Tithe's hold on the colony (Dome Row, the Colonial Guard post, the power plant feeding the dig) and is guided under the ridge by shift boss Nadia Saye; when Mor's second element goes for the domes, the team holds Dome Row while four thousand miners ride the deep-shaft lifts down below the storm.
 
@@ -195,6 +195,9 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Varn | Alive; signatory of the Ilum Terms | |
 | Saye (Kessar IV shift boss) | Alive | Mission 5 only; rides the last lift cage down |
 | Teague, Varela (Kessar Colonial Guard) | Alive | Mission 5 only; Varela wounded |
+| Brey (Tessa dockmaster) | Alive | Mission 3 only; fuelled Shuttle Seven, stays on the fuel manifold |
+| Issek Tavrin (Vharek tea trader on Tessa) | Alive | Mission 3 only (radio); hides his four children in the ring market, listens to the Black Helm band |
+| Helm-Captain Varrik (Black Helm Fourth) | **Dead** (mission 3) | Boss at the east cargo airlock |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
