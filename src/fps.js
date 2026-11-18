@@ -1163,7 +1163,7 @@ async function run(root, opts, resolve) {
   const locked = () => document.pointerLockElement === canvas;
   function lock() { if (auto || opts.noLock) return; // noLock: headless co-op test (no gesture, so the lock error would pause the joiner)
     try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* unsupported */ } }
-  function showOv(html, cls = '') { ov.className = 'ov ' + cls; ov.innerHTML = html; ov.style.display = 'flex'; }
+  function showOv(html, cls = '') { if (bigMap) toggleMap(); /* pause (Esc) and end cards: the big T map would cover them and eat the clicks */ ov.className = 'ov ' + cls; ov.innerHTML = html; ov.style.display = 'flex'; }
   function setPaused(p) {
     if (state !== 'play') return; paused = p; mouse0 = false; for (const k in keys) keys[k] = false;
     if (p) {
