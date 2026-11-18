@@ -39,7 +39,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 ## Act-by-act
 
 ### ACT I — THE IRON TITHE (missions 1–5): the inciting attack
-1. **Red Alert** (Meridian Deck 4): boarders repelled. It was a feint.
+1. **Red Alert** (Meridian Deck 4): sensors restored, the med bay saved (PO Rhee), the pod drone printers smashed, three breaches sealed, quarters held, the sabotaged air scrubbers restarted. It was a feint.
 2. **Dark Decks** (Meridian Engineering): down through the dark galley and mess, Surgeon Quist's wounded kept alive on the emergency bus, Ilyan's cable run past the patrols, coolant pumps and breakers, Okoye freed and the reactor relit, a spin-up held in Reactor Control, two captured cargo crew cut loose, the boarders' homing beacons destroyed and their last team thrown back at the lock. The raiders still take Thessaly's rubbings, and Vrax makes her first broadcast.
 3. **Tessa Burns** (Tessa Station docking ring, over Tessaly): civilian shuttles launched. Black Helms destroy Shuttle Seven against Vrax's orders.
 4. **Lifeline** (Tessa Charter Archive and relay spire): Thessaly purges the corpus and finds the Diadem access key. War is declared.
@@ -181,6 +181,7 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Thessaly | Alive | Hears the answer from beyond the Reach |
 | Torv | Alive, Ilum Picket | Wounded in mission 10; absent missions 11–12; back in mission 13 |
 | Ilyan | **Dead** (mission 10) | Shuttle *Ilyan* named after him |
+| Rhee (PO Sun-Ah, Deck 4 medic) | Alive | Mission 1 only (med bay); not on the Meridian's later rosters yet |
 | Hadd | Alive | Joins in mission 3 |
 | Quist (ship's surgeon) | Alive | Mission 2 only (Med Bay, then with Okoye's party); fate on the Meridian at Orrin not stated |
 | HOB (Atlas frame) | Alive | With Torv's squad from mission 3; absent from the Meridian, Halcyon, Admiralty annex (11), Ringhold (12) and the final chamber missions |

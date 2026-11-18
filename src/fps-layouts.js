@@ -13,9 +13,11 @@ const meridian = () => [R('security', 3, 29, 11, 12), R('armory', 5, 15, 10, 10)
   R('bay', 24, 5, 27, 21), R('cargo', 24, 43, 28, 20), R('quarters', 62, 19, 18, 27), R('lift', 69, 51, 10, 11)];
 
 export const LAYOUTS = [
-  { size: [84, 68], rooms: meridian(), links: ['security-armory', 'security-corridor', 'corridor-bay', 'corridor-cargo', 'corridor-quarters', 'quarters-lift'],
-    sites: ['armory', 'corridor', ['bay', 'cargo', 'quarters'], 'bay', 'quarters', 'lift'],
-    blocks: [[30, 11, 5, 8], [41, 11, 5, 8], [29, 48, 3, 10], [38, 46, 3, 10], [46, 51, 3, 8], [68, 27, 5, 8]],
+  // M1 adds the med bay + galley (south-west), Bay Control (glass over the bay) and the life support generators (east) to Deck 4.
+  { size: [104, 80], rooms: [...meridian(), R('medbay', 3, 46, 15, 11), R('galley', 3, 62, 17, 14), R('bayctl', 52, 6, 12, 10), R('lifesup', 84, 20, 16, 16)],
+    links: ['security-armory', 'security-corridor', 'corridor-bay', 'corridor-cargo', 'corridor-quarters', 'quarters-lift', 'security-medbay', 'medbay-galley', 'galley-cargo', 'corridor-bayctl', 'bay-bayctl', 'quarters-lifesup'],
+    sites: ['armory', 'security', 'corridor', 'medbay', 'galley', 'medbay', 'cargo', 'cargo', 'cargo', 'cargo', 'bayctl', 'bay', 'bay', 'quarters', 'quarters', 'quarters', 'lifesup', 'lifesup', 'lifesup', 'lift', 'lift'],
+    blocks: [[30, 11, 5, 8], [41, 11, 5, 8], [29, 48, 3, 10], [38, 46, 3, 10], [46, 51, 3, 8], [68, 27, 5, 8]], glass: [[51, 8, 51, 13]],
     landmarks: [['shuttle', 32, 15], ['shuttle', 43, 15], ['breach', 25, 8], ['breach', 25, 60], ['breach', 77, 22]] },
   // M2: Deck 6 (lift, galley, mess, med) -> cable run -> pumps -> reactor ring (the old ring, moved +18,+22) -> control -> aft hold/lock -> science spur
   { size: [104, 96], rooms: [R('lift', 3, 3, 12, 9), R('galley', 3, 17, 15, 12), R('mess', 22, 17, 18, 12), R('med', 24, 3, 14, 9), R('cable', 5, 34, 8, 34), R('pumps', 3, 72, 16, 12),
@@ -123,7 +125,8 @@ export const LAYOUTS = [
 
 // Map labels (item 12): room id -> the place name the radio and objectives use. Every room must be named (selfCheck).
 const NAMES = [
-  { security: 'Security Office', armory: 'Security Armory', corridor: 'Main Corridor', bay: 'Shuttle Bay', cargo: 'Cargo Hold', quarters: 'Crew Quarters', lift: 'Deck 4 Lift' },
+  { security: 'Security Office', armory: 'Security Armory', corridor: 'Main Corridor', bay: 'Shuttle Bay', cargo: 'Cargo Hold', quarters: 'Crew Quarters', lift: 'Deck 4 Lift',
+    medbay: 'Med Bay', galley: 'Crew Galley', bayctl: 'Bay Control', lifesup: 'Life Support Generators' },
   { lift: 'Deck 6 Lift', galley: 'Galley', mess: 'Crew Mess', med: 'Med Bay', cable: 'Cable Run', pumps: 'Coolant Pumps', north: 'North Ring', west: 'West Ring', east: 'East Ring', south: 'South Ring',
     breakerW: 'Breaker West', breakerE: 'Breaker East', breakerS: 'Breaker South', control: 'Reactor Control', hold: 'Aft Cargo Hold', lock: 'Boarding Lock', spur: 'Science Spur', science: 'Science Lab' },
   { dock: 'Docking Ring', north: 'North Concourse', south: 'South Concourse', west: 'West Concourse', east: 'East Concourse', office: 'Dockmaster Office', clampN: 'Clamp North', clampE: 'Clamp East', clampS: 'Clamp South', clampW: 'Clamp West', lift: 'Relay Spire Lift' },
@@ -247,6 +250,7 @@ export function buildCampaignLayout(L, def) {
   for (const [j, stage] of def.stages.entries()) {
     const names = [spec.sites[j]].flat(), name = names[0], r = area(spec, name);
     stage.spawnAt = [...new Set(names.flatMap(n => [n, ...near(n)]))].flatMap(n => corners(area(spec, n))).filter(([x, y]) => L.walk(x, y));
+    stage.area = centre(r); // reset: defs are shared, so a second build (co-op test page, replay) must not see the first build's spot()
     if (!L.walk(...stage.area)) stage.area = spot(name);
     let target = null;
     if (stage.t === 'reach') { target = spot(name); prop(stage.at, stage.at, target); }
