@@ -105,6 +105,12 @@ export const CAST = {
     look: { tone: 0, hair: 'crop', grey: true, beard: false, scar: false, glasses: false, build: 'broad' } },
   'HELMSMAN TAVE': { name: 'Helmsman Tave', role: 'Helmsman of the Ashen Vow, sworn to Warden Vrax', faction: 'vharek',
     look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'GNY. SGT. REINHOLT': { name: 'Gny. Sgt. Tomas Reinholt', role: "Senior NCO, Coll's UEN Marines (Diadem detachment), second stick", faction: 'fleet',
+    look: { tone: 3, hair: 'shaved', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
+  'HANDLER TERUK': { name: 'Teruk', role: 'Drone handler, Teshavar levy, Hive carrier Mother of Iron', faction: 'vharek',
+    look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'HIVE-MASTER GHRESH': { name: 'Hive-Master Ghresh', role: 'Commanding the drone screen, Hive carrier Mother of Iron', faction: 'vharek',
+    look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [

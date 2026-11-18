@@ -61,7 +61,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 
 ### ACT IV — VARKHUL'S MAW (16–20): the offensive
 16. **Borrowed Iron** (Ashen Vow in Dry Dock Nine, Copernicus Yards, **Luna**): twelve loyalists under the Vow's own second officer, Orvek, come out of the ship shooting. Vale clears the dock gantry, re-locks the clamps they threw (Yardmaster Halvorsen on the radio) and holds the umbilical gallery so the Vow keeps shore power; inside, the doors are restored, Okoye's retrofit crew (Eng. Pruitt, Tech. Amadi) is freed in the refit shop and stays there with the cradle adaptor, the crew halls are taken, the scuttle charges are torn off the torpedo racks, the reactor deck is reached unseen up the coolant trunk, the scuttle is aborted and Orvek killed, and the deck held while Okoye cools the drive. Helmsman Tave's bridge is relieved and the helm lockout released; Okoye brings MERIDIAN's core aboard on the Ilyan, Vale carries it to the mind-cradle and MERIDIAN is seated in the Speaker's chair while the last loyalists try to break it.
-17. **Mother of Iron** (Hive carrier hull): the drone screen is broken and Major Coll is introduced.
+17. **Mother of Iron** (Hive carrier hull): Major Coll is introduced and her marines cross the carrier's dorsal hull from the Vow's boarding tube. The launch crews are cleared from the rail trench, cutter crews are kept off the tube clamps, the hull service lock is opened for Gny. Sgt. Reinholt's second stick, and the team slips up the first rail past the walker patrol. The four rail capacitors are wrecked, the crews from the rail pits broken and the drone racks' arming pylons smashed. In the Handler Hall forty Teshavar-levy handlers (Handler Teruk) are taken out of their cradles alive and held as prisoners on the record (Reinholt stays to guard them). The rail-walker dies at the bunker, the bunker is breached and held while MERIDIAN finds the spire hand-keyed; Hive-Master Ghresh dies on his command deck, his key opens the spire, and the screen collapses. The team fights back down the approach and makes the tube before the carrier vents.
 18. **Breach** (Maw hangar): Vrax's codes open the dreadnought, and Sool addresses the boarders directly.
 19. **Engine of Ruin** (Maw reactors): the cradles are overloaded, the children evacuated, and Sool escapes with all twelve shards.
 20. **Black Helm** (Maw command spine): Mor is killed (boss) and the Maw is steered into Ilum.
@@ -228,6 +228,9 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Tave (Helmsman, Ashen Vow) | Alive | Mission 16 (radio); held the Vow's bridge against the loyalists, keeps the helm under Marrow |
 | Pruitt, Amadi (Okoye's retrofit crew) | Alive | Mission 16 only; freed in the refit shop, stay there with the cradle adaptor |
 | Orvek (Second Officer, Ashen Vow) | **Dead** (mission 16) | Led the twelve loyalists; boss on the reactor deck; his mother lives on Teshavar |
+| Reinholt (Gny. Sgt. Tomas, Coll's senior NCO) | Alive | Mission 17 only; brings the second stick up through the hull service lock, stays to guard the handler prisoners |
+| Teruk (Teshavar-levy drone handler, Mother of Iron) | Alive | Mission 17 only (voice); one of forty handlers taken off the carrier as prisoners |
+| Hive-Master Ghresh (Mother of Iron) | **Dead** (mission 17) | Boss on the Hive command deck; carried the spire's hand key |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
