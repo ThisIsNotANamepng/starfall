@@ -25,6 +25,8 @@ export const CAST = {
     look: { tone: 4, hair: 'shaved', grey: false, beard: true, scar: true, glasses: false, build: 'broad' } },
   [I]: { name: 'Ens. Dario Ilyan', role: 'Security detail, UES Meridian', faction: 'concord',
     look: { tone: 2, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'MEDIC RHEE': { name: 'PO Sun-Ah Rhee', role: 'Deck 4 medic, UES Meridian', faction: 'concord',
+    look: { tone: 1, hair: 'bun', grey: false, beard: false, scar: false, glasses: true, build: 'slim' } },
   'HOB': { name: 'HOB', role: 'UEN Atlas combat frame, serial H0-B, attached to Torv\'s squad', faction: 'ai' },
   [H]: { name: 'Cpl. Mira Hadd', role: 'Tessa Station security, UEN marksman', faction: 'concord',
     look: { tone: 1, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },

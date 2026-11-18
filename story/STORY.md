@@ -39,7 +39,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 ## Act-by-act
 
 ### ACT I — THE IRON TITHE (missions 1–5): the inciting attack
-1. **Red Alert** (Meridian Deck 4): boarders repelled. It was a feint.
+1. **Red Alert** (Meridian Deck 4): sensors restored, the med bay saved (PO Rhee), the pod drone printers smashed, three breaches sealed, quarters held, the sabotaged air scrubbers restarted. It was a feint.
 2. **Dark Decks** (Meridian Engineering): reactor relit. The raiders take Thessaly's rubbings, and Vrax makes her first broadcast.
 3. **Tessa Burns** (Tessa Station docking ring, over Tessaly): civilian shuttles launched. Black Helms destroy Shuttle Seven against Vrax's orders.
 4. **Lifeline** (Tessa Charter Archive and relay spire): Thessaly purges the corpus and finds the Diadem access key. War is declared.
@@ -181,6 +181,7 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Thessaly | Alive | Hears the answer from beyond the Reach |
 | Torv | Alive, Ilum Picket | Wounded in mission 10; absent missions 11–12; back in mission 13 |
 | Ilyan | **Dead** (mission 10) | Shuttle *Ilyan* named after him |
+| Rhee (PO Sun-Ah, Deck 4 medic) | Alive | Mission 1 only (med bay); not on the Meridian's later rosters yet |
 | Hadd | Alive | Joins in mission 3 |
 | HOB (Atlas frame) | Alive | With Torv's squad from mission 3; absent from the Meridian, Halcyon, Admiralty annex (11), Ringhold (12) and the final chamber missions |
 | MERIDIAN | **Gone into the Lattice** (mission 24) | Dark from mission 10 to mission 11, in shuttle *Ilyan* missions 11–15, in the Ashen Vow missions 16–23 |

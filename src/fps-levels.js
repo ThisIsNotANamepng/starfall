@@ -156,6 +156,7 @@ export function selfCheck() {
     for (const k in LAYOUTS[d.index].names) if (!LAYOUTS[d.index].rooms.some(r => r.name === k)) fail(n, 'names entry for unknown room ' + k);
     if (L.pads.length !== d.pads.length) fail(n, `pad count ${L.pads.length} vs texts ${d.pads.length}`);
     const hs = hash(L); if (hashes.has(hs)) fail(n, 'identical layout to ' + hashes.get(hs)); hashes.set(hs, n);
+    if (hash(buildLevel(d, false)) !== hs) fail(n, 'second build differs (co-op host and joiner must build the same grid)');
     const tags = {};
     for (const [j, s] of d.stages.entries()) {
       const at = `${n} stage ${j} (${s.t})`;
