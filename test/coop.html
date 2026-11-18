@@ -60,7 +60,7 @@ await sleep(1400);
 // ammo: the host's numbers (R.weapons) are authoritative and the joiner mirrors them; a friend takes an ammo pickup once
 for (let i = 0; i < 300 && !live.every(f => f.R.alive && f.J.P.alive); i++) await sleep(100); await sleep(1400); // a big page runs slower than real time: wait for respawns (a dead friend can't pick up)
 const am = f => f.R.weapons.map(w => w.mag + '/' + w.reserve).join(' '), cm = f => f.J.P.weapons.map(w => w.mag + '/' + w.reserve).join(' '), amOut = [];
-for (const f of live) if (!f.R.deaths && !f.R.weapons.some(w => w.key !== 'sidearm' && w.mag + w.reserve < w.def.mag + w.def.reserve)) probs.push(`friend ${f.i}: remote ammo never decreased`);
+for (const f of live) if (!f.R.deaths && !f.R.weapons.some(w => w.key !== 'sidearm' && w.mag + w.reserve !== w.def.mag + w.def.reserve)) probs.push(`friend ${f.i}: remote ammo never changed`); // != not <: drops and pickups can refill past full
 for (const f of live) { const R = f.R, pre = `friend ${f.i}: `; if (am(f) !== cm(f)) probs.push(pre + `ammo host [${am(f)}] client [${cm(f)}]`);
   const wi = R.weapons.findIndex(w => w.key !== 'sidearm' && !w.def.melee && w.def.pool !== 'vharek'), w = R.weapons[wi]; if (!w) continue; w.reserve = 0; for (let i = 0; i < 100 && f.J.P.weapons[wi].reserve !== 0; i++) await sleep(100);
   for (const o of live) if (o !== f) o.R.weapons[wi].reserve = o.R.weapons[wi].def.reserve * 1.5; // friends piled on one spot: only this one may take it
