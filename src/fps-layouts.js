@@ -95,7 +95,7 @@ export const LAYOUTS = [
     links: ['quai-checkpoint', 'checkpoint-guardroom', 'checkpoint-office1', 'guardroom-security', 'office1-security', 'office1-records', 'office1-office2', 'office2-hostel', 'quai-hostel',
       'office2-stairs', 'stairs-sublock', 'sublock-cleanroom', 'cleanroom-lab', 'lab-motor', 'motor-ramp'],
     bends: { 'lab-motor': 27 },
-    sites: ['quai', 'checkpoint', 'guardroom', 'security', 'office1', ['records', 'records', 'records'], 'hostel', 'hostel', 'hostel', 'hostel', 'office2', 'sublock', 'sublock', 'cleanroom', ['lab', 'lab'], 'lab', 'motor', 'ramp'],
+    sites: ['quai', 'checkpoint', 'guardroom', 'security', 'office1', ['records', 'records', 'records'], 'hostel', 'hostel', 'hostel', 'hostel', 'office2', 'sublock', 'sublock', 'sublock', 'cleanroom', ['lab', 'lab'], 'lab', 'motor', 'ramp'],
     blocks: [[33, 60, 3, 6], [44, 71, 3, 6], [64, 60, 3, 6], [77, 71, 3, 5], [36, 16, 5, 4], [60, 15, 5, 5], [8, 24, 5, 3], [16, 31, 5, 3], [66, 87, 4, 3], [82, 92, 4, 2]],
     landmarks: [['diadem', 49, 7], ['mind', 42, 7]] },
   { size: [96, 78], rooms: [R('dock', 3, 58, 12, 15), R('homes1', 21, 51, 17, 20), R('homes2', 43, 55, 17, 18), R('farm', 29, 31, 30, 14), R('market', 65, 29, 25, 21), R('hall', 61, 4, 28, 19), R('spoke', 19, 9, 37, 5), R('departure', 3, 3, 13, 23)],
