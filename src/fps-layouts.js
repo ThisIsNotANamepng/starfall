@@ -156,10 +156,15 @@ export const LAYOUTS = [
     links: ['dock-spine', 'spine-port', 'spine-starboard', 'port-hallW', 'starboard-hallW', 'hallW-hallE', 'hallW-cradle', 'hallE-cradle', 'hallE-reactor'],
     sites: ['spine', ['port', 'starboard'], ['hallW', 'hallE'], ['reactor', 'reactor', 'reactor'], 'cradle', 'cradle'],
     blocks: [[44, 19, 3, 9], [44, 36, 3, 9], [63, 20, 3, 9], [63, 36, 3, 9], [80, 28, 5, 13]], landmarks: [['speaker', 55, 61], ['prayer', 48, 15]] },
-  { size: [96, 86], rooms: [R('tube', 40, 71, 15, 11, true), R('trench', 10, 59, 77, 7, true), R('rail1', 8, 10, 10, 44, true), R('rail2', 28, 10, 10, 44, true), R('rail3', 56, 10, 10, 44, true), R('rail4', 77, 10, 10, 44, true), R('bunkerFront', 39, 34, 15, 20, true), R('bunker', 39, 15, 15, 13), R('spire', 39, 3, 15, 9, true)],
-    links: ['tube-trench', 'trench-rail1', 'trench-rail2', 'trench-rail3', 'trench-rail4', 'trench-bunkerFront', 'rail2-bunkerFront', 'rail3-bunkerFront', 'bunkerFront-bunker', 'bunker-spire'],
-    sites: ['trench', ['rail1', 'rail2', 'rail3', 'rail4'], 'bunkerFront', 'bunker', 'bunker', 'spire', 'tube'],
-    blocks: [[11, 26, 3, 13], [31, 26, 3, 13], [59, 26, 3, 13], [80, 26, 3, 13]], landmarks: [['rail', 13, 17], ['rail', 33, 17], ['rail', 61, 17], ['rail', 82, 17]] },
+  // M17: boarding tube -> rail trench -> tube clamps (defend) -> hull service lock (W) -> rail 1 (stealth) -> rail capacitors -> rail pits -> drone racks (E)
+  //   -> Handler Hall (Teruk; Reinholt stays) -> bunker approach (walker) -> control bunker -> Hive command deck (Ghresh, via the spire roof) -> spire -> approach -> tube. Old rooms moved 10 cells south.
+  { size: [130, 96], rooms: [R('tube', 40, 81, 15, 11, true), R('trench', 10, 69, 77, 7, true), R('rail1', 8, 20, 10, 44, true), R('rail2', 28, 20, 10, 44, true), R('rail3', 56, 20, 10, 44, true), R('rail4', 77, 20, 10, 44, true),
+      R('bunkerFront', 39, 44, 15, 20, true), R('bunker', 39, 25, 15, 13), R('spire', 39, 13, 15, 9, true), R('lock', 12, 81, 14, 11), R('racks', 94, 46, 32, 18, true), R('handlers', 94, 14, 24, 20), R('command', 14, 2, 20, 13)],
+    links: ['tube-trench', 'trench-rail1', 'trench-rail2', 'trench-rail3', 'trench-rail4', 'trench-bunkerFront', 'rail2-bunkerFront', 'rail3-bunkerFront', 'bunkerFront-bunker', 'bunker-spire',
+      'trench-lock', 'rail4-racks', 'trench-racks', 'handlers-rail4', 'handlers-racks', 'spire-command'],
+    sites: ['trench', 'trench', 'tube', 'lock', 'rail1', ['rail1', 'rail2', 'rail3', 'rail4'], 'rail4', 'racks', 'handlers', 'handlers', 'handlers', 'bunkerFront', 'bunker', 'bunker', 'bunker', 'command', 'spire', 'bunkerFront', 'tube'],
+    blocks: [[11, 36, 3, 13], [31, 36, 3, 13], [59, 36, 3, 13], [80, 36, 3, 13], [98, 49, 9, 2], [113, 49, 9, 2], [98, 59, 9, 2], [113, 59, 9, 2], [99, 18, 2, 4], [111, 18, 2, 4], [99, 27, 2, 4], [111, 27, 2, 4]],
+    landmarks: [['rail', 13, 27], ['rail', 33, 27], ['rail', 61, 27], ['rail', 82, 27], ['antenna', 46, 15], ['turret', 70, 72], ['conveyor', 103, 54], ['conveyor', 117, 54], ['prayer', 105, 16], ['helm', 19, 5]] },
   { size: [92, 86], rooms: [R('entry', 38, 72, 15, 11), R('hangar', 15, 26, 63, 41), R('gantryW', 5, 19, 6, 49), R('gantryE', 82, 19, 6, 49), R('ready', 36, 13, 21, 10), R('yard', 17, 3, 61, 10)],
     links: ['entry-hangar', 'hangar-gantryW', 'hangar-gantryE', 'gantryW-ready', 'gantryE-ready', 'hangar-ready', 'ready-yard'],
     sites: ['hangar', ['gantryW', 'gantryE'], ['gantryW', 'gantryE'], 'ready', 'ready', 'yard'],
@@ -223,7 +228,8 @@ const NAMES = [
     pit: 'Keystone Pit', penW: 'Conscript Pen W', penN: 'Conscript Pen N', penE: 'Conscript Pen E', hut: "Dig-Master's Hut", spoil: 'Spoil Heaps' },
   { pad: 'Flight Apron', concourse: 'Departure Concourse', evacE: 'East Evacuation Corridor', climbers: 'Climber Loading Bay', entry: 'Anchor Entry', north: 'North Control Room', west: 'West Gallery', east: 'East Gallery', south: 'South Gallery', controlW: 'Control Room W', controlE: 'Control Room E', coolantW: 'Coolant Gallery W', coolantE: 'Coolant Gallery E', gantry: 'Launch Gantry' },
   { dock: 'Dock Gantry', spine: 'Docking Spine', hallW: 'Crew Hall W', hallE: 'Crew Hall E', cradle: 'Mind-Cradle', reactor: 'Reactor Deck', port: 'Port Doors', starboard: 'Starboard Doors' },
-  { tube: 'Boarding Tube', trench: 'Rail Trench', rail1: 'Launch Rail 1', rail2: 'Launch Rail 2', rail3: 'Launch Rail 3', rail4: 'Launch Rail 4', bunkerFront: 'Bunker Approach', bunker: 'Control Bunker', spire: 'Control Spire' },
+  { tube: 'Boarding Tube', trench: 'Rail Trench', rail1: 'Launch Rail 1', rail2: 'Launch Rail 2', rail3: 'Launch Rail 3', rail4: 'Launch Rail 4', bunkerFront: 'Bunker Approach', bunker: 'Control Bunker', spire: 'Control Spire',
+    lock: 'Hull Service Lock', racks: 'Drone Racks', handlers: 'Handler Hall', command: 'Hive Command Deck' },
   { entry: 'Breach Point', hangar: 'Hangar Floor', gantryW: 'Gantry West', gantryE: 'Gantry East', ready: 'Ready Room', yard: 'Marshalling Yard' },
   { breach: 'Breach Point', hall: 'Reactor Hall', cradleNW: 'Cradle NW', cradleNE: 'Cradle NE', cradleSW: 'Cradle SW', cradleSE: 'Cradle SE', evacN: 'Evac Corridor N', evacS: 'Evac Corridor S' },
   { entry: 'Spine Entry', spine1: 'Command Spine', spine2: 'Upper Spine', chapelW: 'Chapel West', chapelE: 'Chapel East', bridge: 'Bridge', tube: "Vow's Emergency Tube" },
@@ -256,7 +262,7 @@ const WINDOWED = new Set([0, 1, 2, 3, 9, 10, 11, 14, 15, 19]);
 // Pools of enemy kinds for ambient (stage-bound) garrisons. Sniper/bulwark appear from mission 6, saboteurs from mission 11.
 const FOES = { 7: ['drone', 'trooper', 'drone', 'trooper', 'brute'], 8: ['trooper', 'drone', 'trooper', 'warden', 'bulwark'], 9: ['trooper', 'warden', 'trooper', 'drone', 'bulwark'],
   10: ['saboteur', 'trooper', 'saboteur', 'drone'], 11: ['trooper', 'warden', 'sniper', 'trooper', 'drone'], 14: ['saboteur', 'trooper', 'saboteur', 'drone', 'trooper'],
-  15: ['trooper', 'bulwark', 'saboteur', 'trooper', 'warden'], 16: ['drone', 'trooper', 'drone', 'bulwark', 'sniper'] };
+  15: ['trooper', 'bulwark', 'saboteur', 'trooper', 'warden'], 16: ['drone', 'trooper', 'drone', 'warden', 'bulwark', 'trooper', 'sniper'] };
 const foePool = i => FOES[i] || (i < 2 ? ['trooper', 'trooper', 'drone', 'trooper', 'brute'] : i < 5 ? ['trooper', 'trooper', 'drone', 'brute', 'warden', 'trooper']
   : ['trooper', 'sniper', 'trooper', 'bulwark', 'drone', 'warden', 'trooper', 'brute']);
 
