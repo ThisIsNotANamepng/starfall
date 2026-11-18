@@ -73,6 +73,8 @@ export const CAST = {
     look: { tone: 3, hair: 'shaved', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
   'QM DESSEK': { name: 'Quartermaster Ulm Dessek', role: 'Quartermaster, Orrin Foundry', faction: 'vharek',
     look: { tone: 4, hair: 'bald', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
+  'BOSUN LASKO': { name: 'CPO Teodora Lasko', role: 'Boat bay chief, UES Meridian', faction: 'concord',
+    look: { tone: 2, hair: 'crop', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
 };
 
 export const INTERLUDES = [
