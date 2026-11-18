@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { disposeTrees } from './dispose.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { buildProps } from './fps-props.js';
 import { CELL, WALL_H, CRATE_H, FLOOR, WALL, WINDOW, CRATE, DOOR, CONSOLE } from './fps-levels.js';
 
 // style: clean | iron | lattice | sand. amb = baked fill, hemi = sky fill, key = shadow-casting key light, env = reflection strength
@@ -728,6 +729,7 @@ export function buildWorld(L, opt = {}) {
   for (const o of L.pads) { const m = new THREE.Mesh(padG, kitM), s = new THREE.Mesh(padS, new THREE.MeshBasicMaterial({ map: padT, color: new THREE.Color(0x9ff0ff).multiplyScalar(1.6) })); s.position.y = .02; m.add(s); m.position.set(cx(o.x), .9, cx(o.y)); m.rotation.x = .5; g.add(m); pads.push({ wx: cx(o.x), wz: cx(o.y), mesh: s, read: false }); }
   for (const m of all) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   decor(th.style, g, { L, th, faces, cells, hash, cx, cellLight, wallLight, put, inst, all, kitM, W, H });
+  try { const pr = buildProps(L, th, { faces, cx, cellLight, hash, kitM, glowMat: trims.material, dim, aniso: ANISO }); if (pr) g.add(pr); } catch (e) { console.warn('[fps] WARN props:', e.message); } // item 19: room kits, signs, landmarks (visual only)
   const sky = makeSky(th); g.add(sky.mesh);
   // steam vents: a few floor-level emitters next to walls (fps.js feeds them to the smoke pool)
   const vents = faces.filter(f => !f.out && !f.win && hash(f.x * 3 + f.i, f.y * 5 + f.j) % 23 === 0).slice(0, 40).map(f => ({ x: f.px - f.i * .2, z: f.pz - f.j * .2, nx: -f.i, nz: -f.j }));
