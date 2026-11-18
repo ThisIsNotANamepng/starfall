@@ -43,7 +43,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 2. **Dark Decks** (Meridian Engineering): reactor relit. The raiders take Thessaly's rubbings, and Vrax makes her first broadcast.
 3. **Tessa Burns** (Tessa Station docking ring, over Tessaly): civilian shuttles launched. Black Helms destroy Shuttle Seven against Vrax's orders.
 4. **Lifeline** (Tessa Charter Archive and relay spire): Thessaly purges the corpus and finds the Diadem access key. War is declared.
-5. **Dustfall** (Kessar IV, red-desert mining colony, Lattice vault): the Crown is named. Vrax lets Vale leave, and Mor's Black Helms try to stop it.
+5. **Dustfall** (Kessar IV, red-desert mining colony, Lattice vault): the Crown is named. Vrax lets Vale leave, and Mor's Black Helms try to stop it. On the way Vale's team breaks the Tithe's hold on the colony (Dome Row, the Colonial Guard post, the power plant feeding the dig) and is guided under the ridge by shift boss Nadia Saye; when Mor's second element goes for the domes, the team holds Dome Row while four thousand miners ride the deep-shaft lifts down below the storm.
 
 ### ACT II — THE LONG REACH (6–10): escalation and a costly defeat
 6. **Harrow Gate** (Harrow, ice-moon colony): the colony's crown-lineage shard is lost and 4,000 of 30,000 colonists are lifted out. The frontier grievance is introduced.
@@ -191,6 +191,8 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Vrax | Alive; tried, serving at the Ilum Picket | Defects in mission 13 |
 | Mor | **Dead** (mission 20) | |
 | Varn | Alive; signatory of the Ilum Terms | |
+| Saye (Kessar IV shift boss) | Alive | Mission 5 only; rides the last lift cage down |
+| Teague, Varela (Kessar Colonial Guard) | Alive | Mission 5 only; Varela wounded |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
