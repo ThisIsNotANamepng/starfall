@@ -119,6 +119,10 @@ export const CAST = {
     look: { tone: 3, hair: 'shaved', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
   'CPL. DANSO': { name: 'Cpl. Kofi Danso', role: "UEN Marines, Diadem detachment (Coll's second stick)", faction: 'fleet',
     look: { tone: 5, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'broad' } },
+  'GUN-MASTER HESK': { name: 'Gun-Master Hesk', role: 'Black Helm battery commander, Spindle siege works', faction: 'vharek',
+    look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
+  'GUNNER VAY': { name: 'Gunner Vay', role: 'Siege-shelter gunner, Spindle east battery', faction: 'vharek',
+    look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
 };
 
 export const INTERLUDES = [
