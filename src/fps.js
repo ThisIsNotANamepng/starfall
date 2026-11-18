@@ -152,7 +152,8 @@ async function run(root, opts, resolve) {
   else { torch = new THREE.PointLight(0xffffff, 3, 12, 1.8); camera.add(torch); }
   const fxLight = new THREE.PointLight(0xffffff, 0, 22, 1.6); scene.add(fxLight);
   // a small pool of real point lights that hop between the ceiling fixtures nearest the player
-  let fillI = 24 * th.key; const fill0 = fillI, fill = [0, 1, 2].map(() => { const l = new THREE.PointLight(lightCol, 0, 14, 1.6); l.userData.f = null; scene.add(l); return l; });
+  const fillY = WALL_H - (th.fillDrop ?? .55); // fill light height: a lower one stops the ceiling around the fixture blowing out (luna, hull)
+  let fillI = 24 * th.key * (fillY / (WALL_H - .55)) ** 1.6; const fill0 = fillI, fill = [0, 1, 2].map(() => { const l = new THREE.PointLight(lightCol, 0, 14, 1.6); l.userData.f = null; scene.add(l); return l; });
   vmScene.add(new THREE.HemisphereLight(0xffffff, 0x334050, th.torch ? .35 : .7)); const vmSun = new THREE.DirectionalLight(th.sky ? 0xffd9b0 : lightCol, th.torch ? .7 : 1.5); vmSun.position.set(-.4, 1, .6); vmScene.add(vmSun);
   const vmFlash = new THREE.PointLight(TEAM_COL[0], 0, 3, 1.5); vmFlash.position.set(.2, -.1, -1); vmScene.add(vmFlash);
   const models = makeModels(opts.humans), fx = makeFx(scene);
@@ -190,7 +191,7 @@ async function run(root, opts, resolve) {
     key.target.position.set(Math.round(P.pos.x), 0, Math.round(P.pos.z)); key.position.copy(key.target.position).addScaledVector(keyDir, 50);
     for (let i = 0; i < q.lights; i++) { const l = fill[i]; let f = l.userData.f, d = f ? Math.hypot(f.x - P.pos.x, f.z - P.pos.z) : 99;
       if (!f || d > 15) { let best = null, bd = 13; for (const c of world.fixtures) { if (c.used) continue; const dd = Math.hypot(c.x - P.pos.x, c.z - P.pos.z); if (dd < bd) { bd = dd; best = c; } }
-        if (f) f.used = false; l.userData.f = f = best; d = bd; if (f) { f.used = true; l.position.set(f.x, WALL_H - .55, f.z); } }
+        if (f) f.used = false; l.userData.f = f = best; d = bd; if (f) { f.used = true; l.position.set(f.x, fillY, f.z); } }
       l.intensity = f ? fillI * clamp(1 - (d - 8) / 6, 0, 1) : 0; }
   }
 
