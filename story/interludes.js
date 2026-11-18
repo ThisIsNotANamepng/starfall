@@ -51,6 +51,8 @@ export const CAST = {
     look: { tone: 3, hair: 'braid', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
   'CONST. TEAGUE': { name: 'Const. Ana Teague', role: 'Kessar Colonial Guard', faction: 'assembly',
     look: { tone: 1, hair: 'crop', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'ARCHIVIST MERRIN': { name: 'Odile Merrin', role: 'Assembly Archivist, Charter Archive, Tessa Station', faction: 'assembly',
+    look: { tone: 4, hair: 'bun', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
   [X]: { name: 'Warden Kessa Vrax', role: 'Warden of the Iron Tithe, Ashen Vow', faction: 'vharek',
     look: { tone: 2, hair: 'helm', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
   [A]: { name: 'Archon Dravak Sool', role: 'Archon of the Vharek Dominion', faction: 'vharek',
