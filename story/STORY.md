@@ -63,7 +63,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 16. **Borrowed Iron** (Ashen Vow in dry dock, Copernicus Yards, **Luna**): a loyalist scuttle attempt is stopped and MERIDIAN is seated in the Speaker's chair.
 17. **Mother of Iron** (Hive carrier hull): the drone screen is broken and Major Coll is introduced.
 18. **Breach** (Maw hangar): Vrax's codes open the dreadnought, and Sool addresses the boarders directly.
-19. **Engine of Ruin** (Maw reactors): the cradles are overloaded, the children evacuated, and Sool escapes with all twelve shards.
+19. **Engine of Ruin** (Maw reactors): in from the breach point past a Black Helm muster post and unseen through the coolant pump galleries; cradle tuner Imra Esk and her eleven are let out of the Tuners' Gallery (Mor had locked them in for warning him) and tell Vale the cradles will scram unless the pool is bled. Children first: the reactor hall is cleared, the evacuation corridor opened, the dependants' quarters held while Vrax lines up the 380 children, and Cpl. Danso and Pvt. Ferro of Coll's marines are cut loose in the lifeboat bay; they stay and hold the boat clamps while the children board, then ride the last boat out. The bleed deck is taken and the pool bled, the four cradles overloaded, and the counterattack survived, but Sool's barge crew carries the shards to the barge berth; Oathkeeper Thrane is killed there too late, Kethra's Last launches, and the berth manifest confirms all twelve shards aboard. The Maw turns toward Ruske's fleet as Vale gets back to the breach point.
 20. **Black Helm** (Maw command spine): Mor is killed (boss) and the Maw is steered into Ilum.
 
 ### ACT V — THE CROWN (21–24): climax and choice
@@ -224,6 +224,9 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Talon-Leader Hesk (Black Helm, Teshavar garrison) | **Dead** (mission 12) | Boss in the freight hall |
 | Quishpe (Rosa, Quito Skyhook Anchor Chief) | Alive | Mission 15 only; held in North Control with Tech. Arteaga, both stay on the board |
 | Senn (Ashborn cell-leader) | **Dead** (mission 15) | Boss in the Skyhook's Climber Loading Bay; came to Earth on a Harrow refugee ship |
+| Esk (Imra, cradle tuner of the Maw) | Alive | Mission 19 only (voice); freed from the Tuners' Gallery, leaves with the pump crews' boat |
+| Danso (Cpl. Kofi), Ferro (Pvt.) (UEN Marines, Coll's detachment) | Alive | Mission 19 only; freed in the Maw's lifeboat bay, stay with the boats and ride the last one out with the children |
+| Oathkeeper Thrane (Black Helm, Archon's guard) | **Dead** (mission 19) | Boss at the Maw's barge berth |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
