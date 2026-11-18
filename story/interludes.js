@@ -99,6 +99,8 @@ export const CAST = {
     look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
   'DIG-MASTER RUHL': { name: 'Dig-Master Ruhl', role: 'Black Helm overseer of the Kethra excavation', faction: 'vharek',
     look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
+  'ANCHOR CHIEF QUISHPE': { name: 'Anchor Chief Rosa Quishpe', role: 'Operations chief, Quito Skyhook anchor station', faction: 'assembly',
+    look: { tone: 2, hair: 'long', grey: true, beard: false, scar: false, glasses: true, build: 'broad' } },
 };
 
 export const INTERLUDES = [
