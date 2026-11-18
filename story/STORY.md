@@ -60,7 +60,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 15. **The Sky Answers** (Quito Skyhook anchor station, Andes: **on Earth**): Sool makes the Charter Shard sing. Vale lands on the flight apron, holds the Departure Concourse while the last civilians ride the cable-car lifts down, frees Anchor Chief Quishpe in North Control (she and Tech. Arteaga stay on the board), opens the three cargo-line interlocks (west by force, charges torn off the generator ring, east by stealth), kills Ashborn Cell-Leader Senn in the Climber Loading Bay and frees the emergency car, holds the coolant gallery while Okoye vents the generators, and holds the gantry while she loads the shard; Okoye sends it up the cargo line to burn 30 km up. The Assembly votes for Diadem. **The moral dilemma is set.**
 
 ### ACT IV — VARKHUL'S MAW (16–20): the offensive
-16. **Borrowed Iron** (Ashen Vow in dry dock, Copernicus Yards, **Luna**): a loyalist scuttle attempt is stopped and MERIDIAN is seated in the Speaker's chair.
+16. **Borrowed Iron** (Ashen Vow in Dry Dock Nine, Copernicus Yards, **Luna**): twelve loyalists under the Vow's own second officer, Orvek, come out of the ship shooting. Vale clears the dock gantry, re-locks the clamps they threw (Yardmaster Halvorsen on the radio) and holds the umbilical gallery so the Vow keeps shore power; inside, the doors are restored, Okoye's retrofit crew (Eng. Pruitt, Tech. Amadi) is freed in the refit shop and stays there with the cradle adaptor, the crew halls are taken, the scuttle charges are torn off the torpedo racks, the reactor deck is reached unseen up the coolant trunk, the scuttle is aborted and Orvek killed, and the deck held while Okoye cools the drive. Helmsman Tave's bridge is relieved and the helm lockout released; Okoye brings MERIDIAN's core aboard on the Ilyan, Vale carries it to the mind-cradle and MERIDIAN is seated in the Speaker's chair while the last loyalists try to break it.
 17. **Mother of Iron** (Hive carrier hull): the drone screen is broken and Major Coll is introduced.
 18. **Breach** (Maw hangar): Vrax's codes open the dreadnought, and Sool addresses the boarders directly.
 19. **Engine of Ruin** (Maw reactors): the cradles are overloaded, the children evacuated, and Sool escapes with all twelve shards.
@@ -224,6 +224,10 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Talon-Leader Hesk (Black Helm, Teshavar garrison) | **Dead** (mission 12) | Boss in the freight hall |
 | Quishpe (Rosa, Quito Skyhook Anchor Chief) | Alive | Mission 15 only; held in North Control with Tech. Arteaga, both stay on the board |
 | Senn (Ashborn cell-leader) | **Dead** (mission 15) | Boss in the Skyhook's Climber Loading Bay; came to Earth on a Harrow refugee ship |
+| Halvorsen (Ingrid, Yardmaster, Dry Dock Nine, Copernicus Yards) | Alive | Mission 16 only (radio) |
+| Tave (Helmsman, Ashen Vow) | Alive | Mission 16 (radio); held the Vow's bridge against the loyalists, keeps the helm under Marrow |
+| Pruitt, Amadi (Okoye's retrofit crew) | Alive | Mission 16 only; freed in the refit shop, stay there with the cradle adaptor |
+| Orvek (Second Officer, Ashen Vow) | **Dead** (mission 16) | Led the twelve loyalists; boss on the reactor deck; his mother lives on Teshavar |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 

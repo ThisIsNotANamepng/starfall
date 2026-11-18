@@ -101,6 +101,10 @@ export const CAST = {
     look: { tone: 4, hair: 'helm', grey: true, beard: false, scar: true, glasses: false, build: 'broad' } },
   'ANCHOR CHIEF QUISHPE': { name: 'Anchor Chief Rosa Quishpe', role: 'Operations chief, Quito Skyhook anchor station', faction: 'assembly',
     look: { tone: 2, hair: 'long', grey: true, beard: false, scar: false, glasses: true, build: 'broad' } },
+  'YARDMASTER HALVORSEN': { name: 'Yardmaster Ingrid Halvorsen', role: 'Yardmaster, Dry Dock Nine, Copernicus Yards (Luna)', faction: 'fleet',
+    look: { tone: 0, hair: 'crop', grey: true, beard: false, scar: false, glasses: false, build: 'broad' } },
+  'HELMSMAN TAVE': { name: 'Helmsman Tave', role: 'Helmsman of the Ashen Vow, sworn to Warden Vrax', faction: 'vharek',
+    look: { tone: 2, hair: 'shaved', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
 };
 
 export const INTERLUDES = [
