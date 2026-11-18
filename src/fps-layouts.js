@@ -164,10 +164,10 @@ export const LAYOUTS = [
   //   -> fuel store (SW, igniters) -> ready room -> blast doors (hold) -> hangar floor (Okoye's shuttle) -> ready room -> marshalling yard -> spine gate (NE). Old rooms keep their coordinates.
   { size: [120, 88], rooms: [R('entry', 38, 72, 15, 11), R('hangar', 15, 26, 63, 41), R('gantryW', 5, 19, 6, 49), R('gantryE', 82, 19, 6, 49), R('ready', 36, 13, 21, 10), R('yard', 17, 3, 61, 10),
       R('doorctl', 62, 74, 16, 10), R('fuel', 14, 73, 18, 11), R('crewhold', 94, 44, 18, 14), R('power', 94, 22, 16, 12), R('spine', 92, 3, 24, 11)],
-    links: ['entry-hangar', 'hangar-gantryW', 'hangar-gantryE', 'gantryW-ready', 'gantryE-ready', 'hangar-ready', 'ready-yard', 'entry-doorctl', 'entry-fuel', 'hangar-fuel', 'gantryE-crewhold', 'crewhold-power', 'yard-spine'],
+    links: ['entry-hangar', 'hangar-gantryW', 'hangar-gantryE', 'gantryW-ready', 'gantryE-ready', 'hangar-ready', 'ready-yard', 'entry-doorctl', 'entry-fuel', 'hangar-fuel', 'gantryE-crewhold', 'crewhold-power', 'gantryE-power', 'yard-spine'],
     escortStarts: { 'Chief Okoye': 'hangar' },
     sites: ['entry', 'hangar', 'doorctl', 'doorctl', ['gantryW', 'gantryE'], 'crewhold', 'crewhold', 'crewhold', 'power', ['gantryW', 'gantryE'], 'fuel', 'fuel', 'fuel',
-      'ready', 'ready', 'ready', 'hangar', 'ready', 'yard', 'spine', 'spine'],
+      'ready', 'ready', 'ready', 'hangar', 'ready', 'yard', 'yard', 'spine'],
     blocks: [[24, 34, 7, 13], [62, 34, 7, 13], [40, 40, 12, 14], [24, 54, 7, 7], [62, 54, 7, 7], [17, 76, 3, 5], [27, 76, 3, 5], [99, 47, 2, 8], [105, 47, 2, 8], [98, 6, 4, 2], [106, 9, 4, 2]],
     landmarks: [['raider', 27, 40], ['raider', 65, 40], ['launchpit', 46, 47], ['coolant', 22, 80], ['turret', 85, 21], ['turret', 8, 21], ['reactor', 102, 27], ['helm', 110, 8]] },
   { size: [86, 86], rooms: [R('breach', 32, 71, 20, 11), R('hall', 20, 21, 46, 44), R('cradleNW', 4, 5, 22, 17), R('cradleNE', 59, 5, 22, 17), R('cradleSW', 4, 59, 22, 16), R('cradleSE', 59, 59, 22, 16), R('evacN', 72, 27, 10, 13), R('evacS', 72, 45, 10, 11)],
