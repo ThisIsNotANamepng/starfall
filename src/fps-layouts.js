@@ -121,7 +121,7 @@ export const LAYOUTS = [
       R('coolantW', 5, 63, 25, 14), R('coolantE', 56, 63, 26, 14), R('gantry', 34, 68, 17, 14), R('concourse', 88, 4, 24, 16), R('evacE', 98, 26, 7, 42), R('climbers', 88, 74, 28, 16)],
     links: ['entry-north', 'north-west', 'north-east', 'west-south', 'east-south', 'west-controlW', 'east-controlE', 'south-coolantW', 'south-coolantE', 'coolantW-gantry', 'coolantE-gantry',
       'pad-entry', 'pad-concourse', 'concourse-evacE', 'controlE-evacE', 'evacE-climbers', 'climbers-coolantE'],
-    sites: ['concourse', 'concourse', 'concourse', 'entry', 'north', 'north', 'controlW', 'controlW', ['west', 'south'], 'controlE', 'controlE', 'climbers', 'climbers', ['climbers', 'climbers'], 'coolantE', 'gantry', 'gantry', 'gantry', ['coolantW', 'coolantE'], 'north'],
+    sites: ['concourse', 'concourse', 'concourse', 'entry', 'north', 'north', 'controlW', 'controlW', ['west', 'south'], 'controlE', 'controlE', 'controlE', 'evacE', 'climbers', 'climbers', ['climbers', 'climbers'], 'coolantE', 'gantry', 'gantry', 'gantry', ['coolantW', 'coolantE'], 'north'],
     blocks: [[92, 77, 3, 2], [108, 77, 3, 2], [92, 85, 3, 2], [108, 85, 3, 2]],
     glass: [[26, 28, 28, 51], [58, 28, 60, 51]], landmarks: [['shard', 43, 40], ['ejection', 42, 76], ['shuttle', 64, 6], ['rail', 101, 81]] },
   { size: [94, 72], rooms: [R('dock', 3, 27, 12, 16), R('spine', 20, 29, 14, 11), R('hallW', 40, 13, 12, 40), R('hallE', 59, 14, 12, 39), R('cradle', 41, 56, 29, 12), R('reactor', 76, 20, 14, 31), R('port', 24, 5, 12, 13), R('starboard', 24, 50, 12, 15)],
