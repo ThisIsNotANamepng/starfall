@@ -159,3 +159,7 @@ Six subagents were launched from the Claude session and run in git worktrees und
 - Batch 2 merged (M8 630 s / 20 stages, M9 710 / 19, M10 851 / 18, M11 821 / 19; coordinator audit runs, screenshots read, merged JSON == branch). Conflict resolver: keep HEAD's earlier missions + the branch's own entry (`fix.py` in the coordinator scratchpad: picks line ranges per conflict block). SHIELD_STAGES now 0,1,2,4,5,7,8,9,10,11.
 - Coordinator fixes on main: T-map label nudge + clamp (an inline `//` comment once blanked the labels: the one-liner gotcha again, caught by the screenshot), HUD gear line wraps.
 - Batch 3 launched: M12-M15 (indices 11-14), ports 8181-8184, branches `longer-m12`..`longer-m15`.
+- Batch 3: the 5-hour usage limit stopped all 4 agents mid-verification; resumed with SendMessage after the reset (work was committed as WIP). Merged M12 791 s / 19 stages (2.5x, accepted like the M1 pilot; Annock escorts on 11 stages: a human-difficulty risk), M13 781 / 21, M14 941 / 19, M15 740 / 22.
+- Escorts: `st.vip` resets every stage, so an escort only fails the mission during its own escort stage (checked in fps.js).
+- coop.html false FAILs found on M14 from main (and fixed in the harness, not the game): actor count compared the host *after* the last snapshot (a wave spawned in between), and the friend could die during the ammo-pickup check (respawn resets reserve).
+- Batch 4 launched: M16-M19 (indices 15-18), ports 8185-8188.
