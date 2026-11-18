@@ -192,7 +192,7 @@ function runBattle(root, opts, done) {
     return false;
   }
   const muzzle = (s, d) => { const c = Math.cos(s.a), n = Math.sin(s.a); return [s.x + d.off[0] * c - d.off[1] * n, s.z + d.off[0] * n + d.off[1] * c]; };
-  const accOf = s => (s.team ? [0.6, 0.8, 0.95][diff] : 0.88);
+  const accOf = s => (s.team ? [0.6, 0.8, 0.88][diff] : 0.88); // Admiral = player parity: smarter (lvl 2 AI), no accuracy cheat
 
   // ---------- combat ----------
   function damage(s, dmg, kind, hx, hz, src) {
