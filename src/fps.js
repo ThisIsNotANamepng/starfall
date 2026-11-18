@@ -628,6 +628,15 @@ async function run(root, opts, resolve) {
       let d = sqEls[n]; if (!d) { d = sqEls[n] = document.createElement('div'); d.className = 'sqm num'; wrap.append(d); }
       const l = a.ai.order?.l || 'F'; d.textContent = l; d.className = 'sqm num' + (l === 'F' ? '' : ' on'); d.style.cssText = `left:${(v.x * .5 + .5) * 100}%;top:${(.5 - v.y * .5) * 100}%`; n++; }
     for (let i = 0; i < sqEls.length; i++) sqEls[i].style.display = i < n ? '' : 'none'; }
+  // Big battles (animLod): only the TAG_N nearest in-front ally name tags show (none past 26 m, fading from 14 m), so 100 tags don't cover the view; small fights keep every tag.
+  const TAG_N = 6, tagBest = new Float64Array(TAG_N); let tagsFaded = false;
+  function fadeTags() {
+    if (!animLod || opts.allTags) { if (tagsFaded) { tagsFaded = false; for (const a of actors) { const t = a.model?.tag; if (t) { t.material.opacity = 1; t.visible = a.alive; } } } return; }
+    tagsFaded = true; const cp = camera.position, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw); tagBest.fill(1e9);
+    for (const a of actors) { const t = a.model?.tag; if (!t || !a.alive) continue; const dx = a.pos.x - cp.x, dz = a.pos.z - cp.z; let d2 = dx * dx + dz * dz; d2 = a.tagD = dx * sy + dz * cy > 0 || d2 < 4 ? 1e9 : d2; // behind the camera (or on top of it) never takes a slot
+      for (let i = 0; i < TAG_N && d2 < 1e9; i++) if (d2 < tagBest[i]) { const o = tagBest[i]; tagBest[i] = d2; d2 = o; } }
+    const cut = tagBest[TAG_N - 1];
+    for (const a of actors) { const t = a.model?.tag; if (!t || !a.alive) continue; const k = a.tagD > cut ? 0 : Math.min(1, Math.max(0, (26 - Math.sqrt(a.tagD)) / 12)); t.visible = k > 0; t.material.opacity = k; } }
   const cand = [], LOS_CAP = 6;
   function think(b) {
     const ai = b.ai; let best = null, bs = 1e9;
@@ -1085,7 +1094,7 @@ async function run(root, opts, resolve) {
     camera.position.set(P.pos.x + (Math.random() - .5) * sh, P.pos.y + P.eye + Math.sin(bob * 2) * .035 * bobK + (Math.random() - .5) * sh, P.pos.z + (Math.random() - .5) * sh);
     camera.rotation.set(P.pitch + recoil * .012 + (Math.random() - .5) * sh * .4, P.yaw, P.alive ? Math.sin(bob) * .004 * bobK : Math.min(.9, P.deadT * 1.5));
     const zoom = aiming && P.alive ? w.def.zoomFov : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); fx.setScale(renderer.domElement.height, camera.fov); }
-    world.sky.mesh.position.copy(camera.position); sky.tick(dt, camera); squadMarks();
+    world.sky.mesh.position.copy(camera.position); sky.tick(dt, camera); squadMarks(); fadeTags();
     fxLight.intensity *= Math.exp(-22 * dt); vmFlash.intensity *= Math.exp(-30 * dt);
     // viewmodel
     swayX *= Math.exp(-10 * dt); swayY *= Math.exp(-10 * dt);
