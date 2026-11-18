@@ -39,3 +39,15 @@ History only. Current state and todos live in `AGENTS.md`.
   - Likely causes: several friends reusing one offer code, the 2-minute answer timeout, and NAT with only STUN.
   - Plan: a `tools/serve.mjs` WebSocket relay on the host's own server (no codes needed), compact SF2 codes, and one code per friend.
 - HUD/map/stats/room labels (items 8, 9, 11, 12, 13; Sonnet).
+
+## Later the same day
+- **Connection fix merged** (Opus):
+  - `tools/serve.mjs` serves `site/` plus a WebSocket relay at `/net`. Only a loopback browser can host; up to 7 friends; 64 KB per message.
+  - Relay peers use the same Peer API, so the FPS and Fleet co-op code is unchanged. Friends open the host's address → CO-OP → JOIN GAME, with no codes.
+  - SF2 codes are ~110–190 characters (SF1 was ~550). One code per friend; the friend waits 10 minutes.
+  - Merge conflicts in `main.js`/`CLAUDE.md` were resolved by the coordinator, keeping the Fleet text from 4d.
+  - Verified after the merge: npm test (codec + relay server), RELAY PASS 12, RMENU PASS with a co-op skirmish over the relay, MENUCOOP PASS, FLEETCOOP PASS.
+  - Not tried: a real port forward, real NATs, Firefox at runtime.
+- **Playtest UI merged** (Sonnet): items 8, 9, 11, 12 and 13 (ammo bars, objective markers, end stats, room names, polish).
+  - Verified after the merge: M1 won, stages, co-op 2 friends PASS, M2 T-map screenshot.
+  - Follow-ups are listed in AGENTS.md.
