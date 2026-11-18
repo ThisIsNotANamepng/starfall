@@ -53,7 +53,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 10. **Last Watch** (Meridian at the Orrin narrows): Task Force Nine is destroyed, Ilyan dies, the Meridian is scuttled, Marrow is captured and MERIDIAN's core is carried out.
 
 ### ACT III — THE OPEN HAND (11–15): war council, back channel, reversal
-11. **Closed Session** (UEN Admiralty annex, Geneva: **on Earth**): Ashborn attack the annex and Diadem is exposed. Ruske offers Vale a promotion.
+11. **Closed Session** (UEN Admiralty annex, Geneva: **on Earth**): Ashborn attack the annex and Diadem is exposed. In from the Quai Wilson forecourt, the checkpoint retaken, watch officer Elodie Favre and Guard Imhof freed from the guard room, the cameras restored in Security Control, the charges pulled off the records vault (Thessaly's corpus). The cell chained the Harrow refugee hostel below the annex and set firebombs on its stairwells; Isse Ketter calls for help, the firebombs are shot off, the doors cut free and the hostel held while four hundred refugees walk out (Ketter admits she boarded forty-one people without papers on Harrow; Imhof stays with them). Down the service stairs, the sublevel lock is forced on Dace's authority, Diadem engineer Ines Solberg is freed from the clean room, MERIDIAN's core and the cradles are defended, and the lab terminal shows Diadem is built from Thessaly's notes. Cell-Leader Irrek, carrying the cradle specs, dies in the motor pool. Ruske offers Vale a promotion.
 12. **Ringhold** (Teshavar): Annock meets Varn in secret and receives Vrax's "third watch" message. Mor attacks the meeting.
 13. **Prisoners of Iron** (brig-ship Penance): Marrow is rescued. Vrax confesses and defects. **Mid-campaign reversal.**
 14. **Ashfall** (Kethra crater): Vale and Vrax visit the grave and free 306 conscripts. Mor takes the Keystone.
@@ -200,11 +200,15 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Brey (Tessa dockmaster) | Alive | Mission 3 only; fuelled Shuttle Seven, stays on the fuel manifold |
 | Issek Tavrin (Vharek tea trader on Tessa) | Alive | Mission 3 only (radio); hides his four children in the ring market, listens to the Black Helm band |
 | Helm-Captain Varrik (Black Helm Fourth) | **Dead** (mission 3) | Boss at the east cargo airlock |
-| Isse Ketter (Harrow dome marshal) | Alive | Mission 6 only; leads the shelter-dome column, boards the last lifts |
+| Isse Ketter (Harrow dome marshal) | Alive | Mission 6 (leads the shelter-dome column, boards the last lifts) and mission 11 (radio: Harrow refugee hostel under the Geneva annex) |
 | Joss Ketter, Hal Lund (Harrow grid techs) | **Dead** (after mission 6) | Stay at the heat exchangers; die in the cold before the relief convoy (read in INTERLUDES[5]) |
 | Talon-Leader Ruvek (Black Helm, Fourth Talon) | **Dead** (mission 6) | Rearguard commander on Harrow |
 | Kast (Seren, Teshavar line hand) | Alive | Mission 7 only (voice on the foundry line cameras); takes the last lifeboat home to Teshavar |
 | Dessek (Ulm, Foundry quartermaster) | Alive | Mission 7 only (voice); took the first lifeboat |
+| Favre (Lt. Elodie, Admiralty Guard watch officer, Geneva) | Alive | Mission 11 only; freed from the guard room, follows Vale to the end |
+| Imhof (Admiralty Guard) | Alive | Mission 11 only; stays with the Harrow refugees on the quai |
+| Solberg (Dr. Ines, Diadem cradle engineer) | Alive | Mission 11 only; freed from the Diadem clean room, stays with MERIDIAN's core |
+| Cell-Leader Irrek (Ashborn) | **Dead** (mission 11) | Boss in the annex motor pool, carrying the Diadem cradle specs |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 

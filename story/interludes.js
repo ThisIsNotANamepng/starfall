@@ -73,6 +73,10 @@ export const CAST = {
     look: { tone: 3, hair: 'shaved', grey: false, beard: false, scar: true, glasses: false, build: 'slim' } },
   'QM DESSEK': { name: 'Quartermaster Ulm Dessek', role: 'Quartermaster, Orrin Foundry', faction: 'vharek',
     look: { tone: 4, hair: 'bald', grey: true, beard: true, scar: false, glasses: false, build: 'broad' } },
+  'LT. FAVRE': { name: 'Lt. Elodie Favre', role: 'Watch officer, Admiralty Guard, UEN Admiralty annex (Geneva)', faction: 'fleet',
+    look: { tone: 1, hair: 'braid', grey: false, beard: false, scar: false, glasses: false, build: 'slim' } },
+  'DR. SOLBERG': { name: 'Dr. Ines Solberg', role: 'Cradle engineer, Project Diadem (Geneva annex lab)', faction: 'assembly',
+    look: { tone: 0, hair: 'long', grey: true, beard: false, scar: false, glasses: true, build: 'slim' } },
 };
 
 export const INTERLUDES = [
