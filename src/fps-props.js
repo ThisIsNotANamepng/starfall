@@ -130,8 +130,8 @@ export const shuttle = P => ({ p: [[Cy(1.1, 1.1, 8, 14), T(0, 0, 0, 0, 0, Math.P
   g: [...[0, 1, 2, 3, 4].flatMap(i => [[-2.4 + i * 1.2, .5, 1.06, .5, .3, .02, 'w'], [-2.4 + i * 1.2, .5, -1.06, .5, .3, .02, 'w']]), [-5.25, -.2, 1.5, .1, .6, .6, 'c'], [-5.25, -.2, -1.5, .1, .6, .6, 'c'], [5.6, 0, 0, .2, .3, .3, 'r']] });
 
 // ------------------------------------------------------------------ build
-const ROOMS = [['med', /med|infirm|sick|clinic|surg/], ['galley', /galley|mess|kitchen|canteen/], ['armory', /armory|barracks|arsenal|security|guard|checkpoint/], ['bridge', /bridge|helm|command|control|ready|tactical|interrogation|gallery/],
-  ['quarters', /quarters|crew|bunk|resident|homes|cell|dorm/], ['engineering', /reactor|engineer|heat|forge|smelter|coolant|breaker|assembly|cradle|generator|power/], ['lab', /lab|science|record|archive|relay|mind|diadem|farm|algae|stacks/],
+const ROOMS = [['med', /med|infirm|sick|clinic|surg/], ['galley', /galley|mess|kitchen|canteen/], ['armory', /armory|barracks|arsenal|security|guard|checkpoint/], ['bridge', /bridge|helm|command|control|ready|tactical|interrogation/],
+  ['quarters', /quarters|crew|bunk|resident|homes|cell|dorm/], ['engineering', /reactor|engineer|heat|forge|smelter|coolant|breaker|assembly|cradle|generator|power|gyro/], ['lab', /lab|science|record|archive|relay|mind|diadem|farm|algae|stacks/],
   ['cargo', /cargo|hold|bay|dock|hangar|berth|collar|airlock|clamp|yard|market|freight|spoke|departure|landing|boarding/], ['office', /office|counting|hall/]];
 const kitFor = name => { const n = (name || '').toLowerCase(); for (const [k, re] of ROOMS) if (re.test(n)) return k; return null; };
 const GL = { a: [1, .75, .3], r: [1, .15, .1], g: [.2, 1, .3], w: [.75, .9, 1], c: [.2, .8, 1], o: [1, .45, .08] };
