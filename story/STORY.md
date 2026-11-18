@@ -68,7 +68,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 
 ### ACT V — THE CROWN (21–24): climax and choice
 21. **The Spindle** (Lattice exterior): the anti-ship guns are silenced, a walker counterattack is broken and the gate is opened.
-22. **The Tiers** (spire): Thessaly reads all three walls and learns how to set the Crown down. MERIDIAN volunteers.
+22. **The Tiers** (spire): up through the Root Hall; Sgt. Brandvold's Diadem lead stick is freed in the Lamp Gallery and holds the stair behind the climbers. Thessaly reads the first wall; demolition charges are pulled off the second ramp and its barricade broken; the strike team slips through the Choir Walk while the honour guard count their dead, reads the second wall, and guards Hadd's relay in the Lantern Well so the fleet hears the readings. On the third tier Vale kills Honour-Captain Seveth in the Hall of Vigil; Thessaly reads the last wall and learns how to set the Crown down, and MERIDIAN volunteers. Sool's locks are cut from the Crown chamber seal and the last of the Vigil held off in the Gate Antechamber.
 23. **Archon** (Crown chamber): Sool is offered surrender, refuses, and is killed (boss). Ruske orders Coll to take the Crown.
 24. **Set It Down** (Crown chamber and escape): Coll stands aside, MERIDIAN holds the note, the Crown goes inert, and the survivors escape. Epilogue.
 
@@ -237,6 +237,8 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Esk (Imra, cradle tuner of the Maw) | Alive | Mission 19 only (voice); freed from the Tuners' Gallery, leaves with the pump crews' boat |
 | Danso (Cpl. Kofi), Ferro (Pvt.) (UEN Marines, Coll's detachment) | Alive | Mission 19 only; freed in the Maw's lifeboat bay, stay with the boats and ride the last one out with the children |
 | Oathkeeper Thrane (Black Helm, Archon's guard) | **Dead** (mission 19) | Boss at the Maw's barge berth |
+| Brandvold (Sgt. Maren), Ito (Pfc.) (UEN Marines, Diadem lead stick) | Alive | Mission 22 only; pinned in the spire's Lamp Gallery, freed, stay there holding the stair (Ito wounded) |
+| Honour-Captain Seveth (Archon's honour guard) | **Dead** (mission 22) | Boss in the spire's Hall of Vigil; trained Vrax as a novice |
 
 ## Timeline (CE; old "AS" = CE − 1889)
 
