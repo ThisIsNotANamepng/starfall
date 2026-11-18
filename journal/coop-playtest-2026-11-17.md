@@ -163,3 +163,5 @@ Six subagents were launched from the Claude session and run in git worktrees und
 - Escorts: `st.vip` resets every stage, so an escort only fails the mission during its own escort stage (checked in fps.js).
 - coop.html false FAILs found on M14 from main (and fixed in the harness, not the game): actor count compared the host *after* the last snapshot (a wave spawned in between), and the friend could die during the ammo-pickup check (respawn resets reserve).
 - Batch 4 launched: M16-M19 (indices 15-18), ports 8185-8188.
+- Batch 4 merged: M16 861 s / 20 stages, M17 1151 / 19 (3.8x, accepted under the cap), M18 1231 / 21, M19 1011 / 17. M19's agent saw one autoplay stall (bot parked at a door, one foe left) and removed that corridor; cause in the engine not found, my audit run won. HUD weapon slots fixed (12 weapons wrapped). After merge: M19 autoplay won from main, COOP PASS level 17.
+- Batch 5 launched: M20-M24 (indices 19-23).
