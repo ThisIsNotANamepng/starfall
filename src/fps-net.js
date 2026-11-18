@@ -74,6 +74,10 @@ export function hostNet(c) {
   };
 }
 
+// the end screen builds HTML from these: force every field to a number (names are escaped there) so a bad host can't inject markup or crash it
+const N = v => +v || 0;
+export const cleanStats = st => ({ me: N(st.me), tm: N(st.tm) | 0, t: [0, 1].map(i => Array.from({ length: 7 }, (_, j) => N(st.t?.[i]?.[j]))),
+  rows: (Array.isArray(st.rows) ? st.rows : []).slice(0, 16).map(x => [N(x?.[0]), String(x?.[1] ?? ''), x?.[2] ? 1 : 0, ...Array.from({ length: 7 }, (_, j) => N(x?.[j + 3]))]) });
 export function clientNet(c) {
   const { peer, actors, P, fx, scene, world } = c; let myId = 0, off = null, lastN = 0, lastRs = 0, joined = false, joinT = 0, inT = 0, seq = 0, ct = null, closed = false, ended = false;
   const mirrors = new Map(), pkm = new Map(), pool = [], cnt = { pc: 0, rc: 0, gc: 0, uc: 0 }, prevClose = peer.onclose;
@@ -135,12 +139,12 @@ export function clientNet(c) {
     if (k === 's') { const [name, x, y, z, vol] = a; if (c.WEAPONS[name] && Math.hypot(x - P.pos.x, z - P.pos.z) < 1.5) return; c.sfx(name, { x, y, z }, vol); } // own shots already sounded locally
     else if (k === 'say') c.say([a[0]]);
     else if (k === 'sky') c.sky.play(String(a[0]), { x: num(a[1]), z: num(a[2]), ox: num(a[3]), oz: num(a[4], 1) }); // story set-piece outside (host's stage machine)
-    else if (k === 'k') c.feedKill(a[0], String(a[1]), a[2], a[3], String(a[4]));
+    else if (k === 'k') c.feedKill(a[0] ? 1 : 0, String(a[1]), !!a[2], a[3] ? 1 : 0, String(a[4])); // teams go into a class name: numbers only
     else if (k === 'hm') { if (a[2] === myId) c.hitMark(a[0], a[1]); } // hit marker only for the shooter
     else if (fx[k]) fx[k](...a.map(unV));
   }
   const bye = text => { if (ended) return; ended = true; c.leave(text); };
-  const hs = [['welcome', onWelcome], ['tp', onTp], ['snap', onSnap], ['am', onAm], ['end', m => { ended = true; c.finish(!!m.won, String(m.why || ''), m.st?.rows ? m.st : undefined); }], ['bye', () => bye('Host left')]];
+  const hs = [['welcome', onWelcome], ['tp', onTp], ['snap', onSnap], ['am', onAm], ['end', m => { ended = true; c.finish(!!m.won, String(m.why || ''), m.st?.rows ? cleanStats(m.st) : undefined); }], ['bye', () => bye('Host left')]];
   for (const [k, f] of hs) peer.on(k, f);
   peer.onclose = () => { bye('Host left'); prevClose?.(); };
   return {

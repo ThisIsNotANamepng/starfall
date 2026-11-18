@@ -52,5 +52,15 @@ try {
   // loopback-only host rule: a server that sees the caller as remote refuses the host role
   const remote = await startServer({ port: 0, host: '127.0.0.1', root: '.', hostOk: () => false }), rh = client('host', '', remote);
   await until(() => rh.closed != null, 'remote host refused'); assert.match(rh.got.join(), /Only the computer running the server can host/); remote.close(); remote.closeAllConnections();
+  // keep-alive: a host alone sends nothing; the server's pings (answered by the client) keep it past the idle timeout
+  const quick = await startServer({ port: 0, host: '127.0.0.1', root: '.', idleMs: 300 }), lone = client('host', '', quick); await lone.ready();
+  await sleep(1000); assert.equal(lone.closed, null, 'silent host kept alive'); lone.ws.close(); quick.close(); quick.closeAllConnections();
+  // same-origin: a page from another site is refused; hosting also needs a loopback Host name (DNS rebinding)
+  const up = headers => new Promise(res => http.request({ host: '127.0.0.1', port, path: '/net?role=host', headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', ...headers } })
+    .on('response', r => { r.resume(); res(String(r.statusCode)) })
+    .on('upgrade', (r, s, head) => { let t = head.toString(); s.on('data', d => t += d); setTimeout(() => { s.destroy(); res(r.statusCode + ' ' + t) }, 200) }).end());
+  assert.equal(await up({ Origin: 'http://evil.example' }), '403', 'foreign origin refused');
+  assert.match(await up({ Host: 'evil.example:' + port, Origin: 'http://evil.example:' + port }), /^101 .*Only the computer running the server can host/s, 'rebound name cannot host');
+  assert.match(await up({ Origin: 'http://127.0.0.1:' + port }), /^101 .*_ok/s, 'own page can host');
   console.log('relay server ok');
 } finally { srv.close(); srv.closeAllConnections?.() }

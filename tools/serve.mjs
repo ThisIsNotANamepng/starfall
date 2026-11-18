@@ -22,7 +22,7 @@ function frame(op, data) {
   const h = n < 126 ? Buffer.from([0x80 | op, n]) : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255]) : Buffer.concat([Buffer.from([0x80 | op, 127]), (b => (b.writeBigUInt64BE(BigInt(n)), b))(Buffer.alloc(8))]);
   return Buffer.concat([h, p]);
 }
-function wsAccept(req, sock, onOpen) {
+function wsAccept(req, sock, onOpen, idleMs = IDLE_MS) {
   const key = req.headers['sec-websocket-key'];
   if (!key || req.headers.upgrade?.toLowerCase() !== 'websocket') return sock.end('HTTP/1.1 400 Bad Request\r\n\r\n');
   const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
@@ -34,8 +34,9 @@ function wsAccept(req, sock, onOpen) {
     send(text) { if (!closed) sock.write(frame(1, text)) },
     close(code = 1000, reason = '') { if (closed) return; const b = Buffer.alloc(2); b.writeUInt16BE(code); sock.write(frame(8, Buffer.concat([b, Buffer.from(reason)]))); done(); sock.end() },
   };
-  const done = () => { if (closed) return; closed = true; clearTimeout(idle); ws.onclose?.() };
-  const alive = () => { clearTimeout(idle); idle = setTimeout(() => { ws.close(1001, 'idle'); sock.destroy() }, IDLE_MS); idle.unref() }; // clients ping every 2 s
+  const done = () => { if (closed) return; closed = true; clearTimeout(idle); clearInterval(pinger); ws.onclose?.() };
+  const alive = () => { clearTimeout(idle); idle = setTimeout(() => { ws.close(1001, 'idle'); sock.destroy() }, idleMs); idle.unref() };
+  const pinger = setInterval(() => closed || sock.write(frame(9, '')), idleMs / 3); pinger.unref(); // browsers answer pings by themselves: a host waiting alone for friends stays connected, a dead link still times out
   sock.on('data', d => {
     alive(); buf = Buffer.concat([buf, d]);
     while (buf.length >= 2 && !closed) {
@@ -84,7 +85,10 @@ function relay(log) {
 }
 
 // ---- HTTP ----
-export function startServer({ port = 8137, host = '0.0.0.0', root = 'site', hostOk = isLoopback, log = () => {} } = {}) {
+// WebSockets skip the browser's same-origin rules: refuse pages from other sites (a browser always sends Origin), and let only a loopback Host name host (stops DNS rebinding)
+const sameSite = req => !req.headers.origin || req.headers.origin.replace(/^https?:\/\//, '') === req.headers.host;
+const localName = h => /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?$/.test(h || '');
+export function startServer({ port = 8137, host = '0.0.0.0', root = 'site', hostOk = isLoopback, log = () => {}, idleMs = IDLE_MS } = {}) {
   root = path.resolve(root); const R = relay(log);
   const server = http.createServer((req, res) => {
     let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname) } catch { res.writeHead(400).end(); return }
@@ -102,7 +106,8 @@ export function startServer({ port = 8137, host = '0.0.0.0', root = 'site', host
   server.on('upgrade', (req, sock) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname !== '/net') return sock.end('HTTP/1.1 404 Not Found\r\n\r\n');
-    wsAccept(req, sock, ws => R.connect(ws, u.searchParams.get('role'), String(u.searchParams.get('name') || '').replace(/[^\w .'-]/g, '').slice(0, 16), hostOk(req.socket.remoteAddress)));
+    if (!sameSite(req)) return sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    wsAccept(req, sock, ws => R.connect(ws, u.searchParams.get('role'), String(u.searchParams.get('name') || '').replace(/[^\w .'-]/g, '').slice(0, 16), hostOk(req.socket.remoteAddress) && localName(req.headers.host)), idleMs);
   });
   return new Promise((res, rej) => { server.once('error', rej); server.listen(port, host, () => res(server)) });
 }

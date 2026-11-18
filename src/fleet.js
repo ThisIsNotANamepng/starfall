@@ -889,7 +889,7 @@ function runBattle(root, opts, done) {
   const mine = s => s.alive && s.owner === who.own && !autoplay;
   function apply(s, o, queue) { // one order for one ship (local input, or a friend's `ord` checked by fleet-net)
     if (o.k === 'ab') useAbility(s); else if (o.k === 'st') s.stance = o.v; else if (o.k === 'stop') s.orders = [];
-    else if (queue) s.orders.push(o); else s.orders = [o];
+    else if (queue) { if (s.orders.length < 16) s.orders.push(o); } else s.orders = [o]; // cap: a friend's client can't grow the queue without end
   }
   const issue = (s, o, queue) => netc ? netc.order(s, o, queue) : apply(s, o, queue);
   function setSel(list) { sel = list.filter(mine); inspect = null; hudT = 0; }

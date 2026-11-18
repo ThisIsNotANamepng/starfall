@@ -14,6 +14,7 @@ import { VIEWS } from '../src/campaign-planet.js';
 import { PLANETS } from '../src/planet-gfx.js';
 import { THEMES } from '../src/fps-world.js';
 import { SCENES } from '../src/fps-sky.js';
+import { cleanStats } from '../src/fps-net.js';
 
 const L = levels();
 assert.equal(L.missions, 24); assert.equal(L.maps, 6); assert.equal(L.distinctLayouts, 30);
@@ -155,3 +156,8 @@ for (const s of SYSTEMS) {
   for (const h of hosts) h.send({ t: 'snap' }, true); await new Promise(r => setTimeout(r, 20)); assert.deepEqual(got, [2, 2, 2, 1, 2, 2, 2], 'the others are unaffected');
 }
 console.log('net codec ok');
+{ // fps-net cleanStats: a host's `end` stats become numbers only (the end screen builds HTML from them)
+  const s = cleanStats({ me: '3', tm: 61.7, t: [[1, '<b>']], rows: [[3, 'Pat<i>', '"><img>', '<x>', 2, 0, 5, 6, 7, 8]] });
+  assert.deepEqual(s, { me: 3, tm: 61, t: [[1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], rows: [[3, 'Pat<i>', 1, 0, 2, 0, 5, 6, 7, 8]] });
+  console.log('stats sanitizer ok');
+}
