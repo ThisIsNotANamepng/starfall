@@ -67,7 +67,7 @@ Vale kills Sool at the Crown's dais. Ruske orders Major Coll to take the Crown i
 20. **Black Helm** (Maw command spine): Mor is killed (boss) and the Maw is steered into Ilum.
 
 ### ACT V — THE CROWN (21–24): climax and choice
-21. **The Spindle** (Lattice exterior): the anti-ship guns are silenced, a walker counterattack is broken and the gate is opened.
+21. **The Spindle** (Lattice exterior): off the Diadem drop zone, Vale first guards Dropship Two's wreck while Lt. Asante seals four wounded marines into evac bags. The west gun's crew is cleared and its breech wrecked; the firing plot pulled in the west siege shelter shows the guns are laid by a spotter mast and a fire-control bunker. The centre gun is wrecked and its pit held against a sortie from Kethra's Last. Vale slips into the east shelter unseen, where Gunner Vay (who wrote under the shelter notice) and his crew lay down their rifles and give up the mast; its two relay dishes are cut, Black Helm Gun-Master Hesk is killed in the fire-control bunker (boss) and the east gun wrecked. The fleet passes overhead, the walker counterattack is broken, the gate locks are worked and the gate held until Thessaly lands.
 22. **The Tiers** (spire): Thessaly reads all three walls and learns how to set the Crown down. MERIDIAN volunteers.
 23. **Archon** (Crown chamber): Sool is offered surrender, refuses, and is killed (boss). Ruske orders Coll to take the Crown.
 24. **Set It Down** (Crown chamber and escape): Coll stands aside, MERIDIAN holds the note, the Crown goes inert, and the survivors escape. Epilogue.
@@ -119,7 +119,7 @@ The player character never speaks. Vale's arc is shown through how other charact
 
 **HALCYON.** The fragment of the lost ship's mind. Childlike from nine years alone. *Line:* "Is it — time to talk? They said when we stopped talking they would go away."
 
-**HOB (Atlas frame, serial H0-B).** The UEN's robots are Atlas combat frames: two-and-a-quarter-metre bipeds in navy ceramic with gold unit bands, built at the Copernicus Yards and attached to marine squads. HOB goes with Torv's squad from mission 3 and speaks only in short clipped telemetry; it has never been wrong about a distance and nobody has asked whether it minds. Rules (see `story/EARTH.md` §5): it does not breathe, flinch or take headshot damage, ignores smoke and vacuum, carries plate and no regenerating shield, and is stunned and cooked by arc/EMP. Frames never give orders to people; HOB leads on point because Torv asks it to. Appears in the missions 3, 5, 9, 13, 14, 16, 19 and 20 ally lists and in the scenes after missions 3, 17 and 21. **Survives.** *Lines:* "Contact. Aft corridor. Four. Engaging." / "Vacuum. Air not required. Frame leads on the hull."
+**HOB (Atlas frame, serial H0-B).** The UEN's robots are Atlas combat frames: two-and-a-quarter-metre bipeds in navy ceramic with gold unit bands, built at the Copernicus Yards and attached to marine squads. HOB goes with Torv's squad from mission 3 and speaks only in short clipped telemetry; it has never been wrong about a distance and nobody has asked whether it minds. Rules (see `story/EARTH.md` §5): it does not breathe, flinch or take headshot damage, ignores smoke and vacuum, carries plate and no regenerating shield, and is stunned and cooked by arc/EMP. Frames never give orders to people; HOB leads on point because Torv asks it to. Appears in the missions 3, 5, 9, 13, 14, 16, 19, 20 and 21 ally lists and in the scenes after missions 3, 17 and 21. **Survives.** *Lines:* "Contact. Aft corridor. Four. Engaging." / "Vacuum. Air not required. Frame leads on the hull."
 
 ### Vharek
 
@@ -213,6 +213,8 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Dessek (Ulm, Foundry quartermaster) | Alive | Mission 7 only (voice); took the first lifeboat |
 | Ossek (Aun, Kethra stone-tender) | Alive | Mission 14 only; stays on Varkhul with the memorial stones |
 | Rhae, Tenno, Ilsk (Teshavar conscripts) | Alive | Mission 14 only; freed from the pens, among the 306 brought home |
+| Gun-Master Hesk (Black Helm, Spindle battery) | **Dead** (mission 21) | Boss in the fire-control bunker |
+| Vay (Vharek siege-shelter gunner) | Alive | Mission 21 only; his east-shelter crew surrender and stay in the shelter |
 | Ruhl (Dig-Master, Black Helm overseer) | **Dead** (mission 14) | Boss at the Keystone pit |
 | Ishvan (Keeper of the Halcyon watch, tender Still Water) | **Dead** (mission 8) | Boss at the Halcyon's bow collar; kept the Warden's watch nine years, never relieved |
 | Solano (Capt. Imre, UES Halcyon) | **Dead** (2181) | Mission 8 only (recorded captain's log) |
@@ -232,7 +234,7 @@ The player character never speaks. Vale's arc is shown through how other charact
 | Teruk (Teshavar-levy drone handler, Mother of Iron) | Alive | Mission 17 only (voice); one of forty handlers taken off the carrier as prisoners |
 | Hive-Master Ghresh (Mother of Iron) | **Dead** (mission 17) | Boss on the Hive command deck; carried the spire's hand key |
 | Kirrel (Ringhold levy deckhand, the Maw) | Alive | Mission 18 only (voice); freed from the deck crew hold with forty conscripts, walks to the Ashen Vow |
-| Asante (Lt. Kwame, Diadem dropship pilot) | Alive | Mission 18 only (radio); lands the second wave in the Maw's hangar |
+| Asante (Lt. Kwame, Diadem dropship pilot) | Alive | Mission 18 (radio; lands the second wave in the Maw's hangar) and mission 21 (Dropship Two shot down on the Spindle; his four wounded are bagged and lifted off) |
 | Gate-Captain Drassu (Black Helm) | **Dead** (mission 18) | Boss at the Maw's spine gate; ordered the hangar fuel store burned |
 | Esk (Imra, cradle tuner of the Maw) | Alive | Mission 19 only (voice); freed from the Tuners' Gallery, leaves with the pump crews' boat |
 | Danso (Cpl. Kofi), Ferro (Pvt.) (UEN Marines, Coll's detachment) | Alive | Mission 19 only; freed in the Maw's lifeboat bay, stay with the boats and ride the last one out with the children |
