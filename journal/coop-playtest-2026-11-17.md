@@ -66,3 +66,7 @@ History only. Current state and todos live in `AGENTS.md`.
 - Merged `enemies-organic` (item 15). Coordinator after merge: npm test, M4 autoplay won, skirmish screenshot; read the agent's before/after studio shots (clearly more alien: coloured bare skin, fewer helmets).
 - User asked to publish to GitHub (2026-11-17): all finished branches merged; waiting for story-audit and the user's answers (gh not installed; public/private; Pages or code only).
 - Merged `story-audit` (item 17); M3 conflict with item 15's pool (kept the audit's barks + the organic pool). After merge: npm test, M1–M3 autoplay won, COOP PASS level 0. Nothing in flight.
+
+## Round 5 (2026-11-17): items 18 + 19
+- User will push to GitHub themselves; asked to continue the todo list and keep this journal updated.
+- Split by file ownership: `props` (item 19 interiors: room-type prop kits placed by room role + drawing the never-rendered `LAYOUTS[i].landmarks`; new module, Sonnet, PORT 8161) and `skyshow` (item 18 story set-pieces + item 19 ambient traffic outside windows/sky, reusing the Fleet hull models; Opus, PORT 8162). Item 20 (3× longer campaign + checkpoints) waits for both.
