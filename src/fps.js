@@ -537,7 +537,7 @@ async function run(root, opts, resolve) {
     if (src && src.team !== t.team) { src.kills++; tst[src.team].k++; if (skirmish) score[src.team]++; }
     if (t.kind !== 'core') { feedKill(src ? src.team : 1, src ? src.name : '—', head, t.team, t.name); hostN?.ev('k', src ? src.team : 1, src ? src.name : '—', head ? 1 : 0, t.team, t.name); }
     if (t.model && t.model.tag) t.model.tag.visible = false;
-    if (t.kit) { t.kit = 0; addPickup('shield', t.pos.x, t.pos.z, true); log('shield dropped', t.name); } // a carried turret shield falls where its carrier died, for anyone to take (one-time pickup)
+    if (t.kit) { addPickup('shield', t.pos.x, t.pos.z, true).hp = t.kit; t.kit = 0; log('shield dropped', t.name); } // a carried turret shield falls where its carrier died, for anyone to take (one-time pickup)
     if (t.fly || t.kind === 'core') { fx.explode(v1.set(t.pos.x, t.pos.y + t.aimY, t.pos.z), t.fly ? 1 : 2.4, 0xff8a40); sfx('explode', t.pos, t.fly ? .6 : 1.2); if (t.kind === 'core') t.model.group.visible = false; }
     if (!skirmish && t.team === 1 && !t.static && !t.remote) { const r = Math.random(); if (r < .25) addPickup(r < .09 ? 'health' : 'vharek', t.pos.x, t.pos.z, true); }
     if (skirmish || t.remote) t.respawnT = t.isPlayer ? 3 : 4 + (animLod && !t.remote ? Math.random() * 3 : 0); // big battles: staggered respawns
@@ -932,7 +932,7 @@ async function run(root, opts, resolve) {
   let toastT = 0; function toast(t) { if (t === 'AMMO FULL' || t === 'HEALTH FULL') { if (time < toastT) return; toastT = time + 1.5; } else toastT = 0; el.pk.textContent = t; el.pk.className = 'pk num'; void el.pk.offsetWidth; el.pk.className = 'pk num on'; }
   function collect(a) { // pickups within reach of a human actor (the host player, or a co-op friend's body)
     for (const p of pickups) { if (!p.on || Math.hypot(p.x - a.pos.x, p.z - a.pos.z) > 1.3 ) continue;
-      if (p.type === 'shield') { if (a.kit) { if (a.isPlayer) toast('SHIELD CARRIED'); continue; } a.kit = 1; log('shield taken', a.name); if (a.isPlayer) toast('TURRET SHIELD · F TO DEPLOY'); }
+      if (p.type === 'shield') { if (a.kit) { if (a.isPlayer) toast('SHIELD CARRIED'); continue; } a.kit = p.hp || SHIELD.hp; log('shield taken', a.name, a.kit | 0); if (a.isPlayer) toast('TURRET SHIELD · F TO DEPLOY'); }
       else if (p.type === 'health') { if (a.hp >= a.maxHp) { if (a.isPlayer) toast('HEALTH FULL'); continue; } a.hp = Math.min(a.maxHp, a.hp + 45); if (a.isPlayer) toast('+45 HEALTH'); }
       else { let any = false; const got = []; // Vharek drops also feed UEN guns (so kill drops always help); UEN crates skip Vharek-pool guns. Current weapon first, empty guns included.
         for (const w of [a.weapons[a.cur], ...a.weapons.filter((_, i) => i !== a.cur)]) { const cap = w.def.reserve * 1.5; if (w.def.melee || w.key === 'sidearm' || (w.def.pool === 'vharek' && p.type !== 'vharek') || w.reserve >= cap) continue;
@@ -950,10 +950,13 @@ async function run(root, opts, resolve) {
     fx.explode(v1.set(s.x, .8, s.z), 1.3, TEAM_COL[s.team]); sfx('slabbreak', sp, 1); log('shield broken', s.id); removeShield(s);
   }
   function placeShield(a) { // host/solo only (a co-op friend's F arrives as a counter and calls this for their body)
-    if (!a.kit || !a.alive || isClient) return false; const fx_ = -Math.sin(a.yaw), fz_ = -Math.cos(a.yaw), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
+    if (!a.alive || isClient) return false;
+    if (!a.kit) { let s = null, bd = 2.5; for (const o of shields) { const d = Math.hypot(o.x - a.pos.x, o.z - a.pos.z); if (o.team === a.team && d < bd) { bd = d; s = o; } } // F next to your side's shield picks it up, damage and all (a.kit = its hp)
+      if (!s) return false; removeShield(s); a.kit = s.hp; sfx('pickup', a.isPlayer ? null : a.pos); log('shield picked up', a.name, s.id, s.hp | 0); if (a.isPlayer) toast(`SHIELD PICKED UP · ${Math.ceil(s.hp)} HP · F TO DEPLOY`); return true; }
+    const fx_ = -Math.sin(a.yaw), fz_ = -Math.cos(a.yaw), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw);
     for (const d of [SHIELD.reach, 1.1]) { const x = a.pos.x + fx_ * d, z = a.pos.z + fz_ * d;
       if (![-1.2, -.6, 0, .6, 1.2].every(u => L.get(cellOf(x + rx * u), cellOf(z + rz * u)) === FLOOR) || shields.some(o => Math.hypot(o.x - x, o.z - z) < 1.2)) continue; // only on open floor (not a doorway), never on top of another shield
-      a.kit = 0; const s = addShield(a.team, x, z, a.yaw); sfx('door', { x, y: 1, z }, .8); log('shield placed', a.name, s.id, x.toFixed(1), z.toFixed(1)); if (a.isPlayer) toast('SHIELD DEPLOYED'); return true; }
+      const s = addShield(a.team, x, z, a.yaw, a.kit); a.kit = 0; sfx('door', { x, y: 1, z }, .8); log('shield placed', a.name, s.id, x.toFixed(1), z.toFixed(1)); if (a.isPlayer) toast('SHIELD DEPLOYED'); return true; }
     if (a.isPlayer) toast('NO ROOM FOR SHIELD'); return false;
   }
   function stepShields(dt) { for (const s of shields) { s.fl = Math.max(0, s.fl - dt); s.m.pane.material.opacity = .03 + .09 * s.hp / s.max + s.fl * 1.2; } }
@@ -1234,7 +1237,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
     else if (e.code === 'KeyT') toggleMap();
     else if (e.code === 'KeyZ') orderSquad('follow'); else if (e.code === 'KeyX') orderSquad('hold'); else if (e.code === 'KeyB') orderSquad('cover', bigMap ? mapPoint() : lookPoint()); else if (e.code === 'KeyY') selectAlly(e.shiftKey);
     else if (e.code === 'KeyN') { const pt = bigMap ? mapPoint() : lookPoint(); if (e.shiftKey) markPoint(pt); else orderSquad('go', pt); } else if (e.code === 'KeyM') orderSquad('patrol', bigMap ? mapPoint() : lookPoint());
-    else if (e.code === 'KeyF') { if (clientN) { if (P.kit) clientN.cnt.fc++; } else placeShield(P); }
+    else if (e.code === 'KeyF') { if (clientN) clientN.cnt.fc++; else placeShield(P); } // the host decides: deploy the carried shield or pick one up
     else if (e.code === 'KeyR') { reload(P); if (clientN) clientN.cnt.rc++; } else if (e.code === 'KeyE') { interact(); if (clientN) clientN.cnt.uc++; }
   });
   on(window, 'keyup', e => { keys[e.code] = false; if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && multi.length) { orderSplit(multi.slice()); multi.length = 0; } if(e.code==='KeyG'&&grenadeHeld)throwGrenade(); if (e.code === 'Tab') el.sb.style.display = 'none'; });
@@ -1255,7 +1258,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
 
   const dbg = { sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, orderSplit, orderLine, selectAlly, sel, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
-  if (opts.shield) { P.kit = 1; if (opts.shield !== 'carry') placeShield(P); if (opts.shield === 'front' && shields[0]) { const s = shields[0]; P.pos.set(s.x + s.fx * 3.5, 0, s.z + s.fz * 3.5); P.yaw += Math.PI; } } // debug: ?shield=place deploys one ahead of the player, =front then views it from the other side
+  if (opts.shield) { P.kit = SHIELD.hp; if (opts.shield !== 'carry') placeShield(P); if (opts.shield === 'front' && shields[0]) { const s = shields[0]; P.pos.set(s.x + s.fx * 3.5, 0, s.z + s.fz * 3.5); P.yaw += Math.PI; } } // debug: ?shield=place deploys one ahead of the player, =front then views it from the other side
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
   if (opts.noVm) vmScene.visible = false; // test: no first-person weapon (menu preview renders)
   const nc = { shields, addShield, removeShield, sky, peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
