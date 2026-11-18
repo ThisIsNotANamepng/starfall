@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>stage audit</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000}#game{position:fixed;inset:0}</style><div id="game"></div>
+<script type="module">
+// Stage-timing audit: ?levels=1,2&ts=60 (0-based). One "GAP" line per stage: firstBarkLag = game seconds from the previous stage
+// completing to the first radio line shown, queueAtStart = lines waiting when the stage began, areaDist = metres from the player
+// to the stage's trigger area at that moment. FLAG = lag > 3 s or arrival > 40 s after the stage began.
+const q=new URLSearchParams(location.search), root=document.getElementById('game');
+window.addEventListener('error',e=>console.log('PAGEERROR',e.message));
+const {start}=await import('../src/fps.js');
+for(const l of (q.get('levels')||'1').split(',').map(Number)){
+  let doneT=null, ev=[], cur=null;
+  const audit=e=>{ if(e.e==='done')doneT=e.time;
+    else if(e.e==='bark'){ if(cur&&cur.dt!=null&&cur.lag==null)cur.lag=e.time-cur.dt; }
+    else if(e.e==='arrive'){ if(cur)cur.arr=e.time-cur.at; }
+    else if(e.e==='start')ev.push(cur={i:e.i,t:e.t,area:e.area,q:e.q,dt:doneT,lag:null,at:e.time,arr:null}); };
+  const r=await start(root,{mode:'campaign',level:l,autoplay:true,god:true,timeScale:+(q.get('ts')||60),quality:'low',audit});
+  for(const s of ev){ const lag=s.dt==null?undefined:s.lag, bad=(lag!=null&&lag>3)||(s.arr>40);
+    console.log('GAP',l+1,'stage',s.i,s.t,'firstBarkLag',lag==null?(s.dt==null?'-':'none'):lag.toFixed(1)+'s','queueAtStart',s.q,'areaDist',s.area==null?'-':Math.round(s.area)+'m','secToArrive',s.arr==null?'-':s.arr.toFixed(0),bad?'FLAG':''); }
+  console.log('RESULT campaign',l,JSON.stringify(r),'rootChildren',root.childNodes.length);
+}
+console.log('ALLDONE');
+</script>
