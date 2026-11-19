@@ -434,7 +434,7 @@ async function run(root, opts, resolve, res = {}) {
       spread += Math.hypot(a.vel.x, a.vel.z) * .22 + (a.onGround ? 0 : 2); if (ads) spread *= .45; if (a.crouch) spread *= .7;
       if (w.key === 'lmg' && (ads || a.crouch)) spread *= .5;
       if (mine) { vM.set(.2, -.15, -.8).applyQuaternion(camera.quaternion).add(camera.position);
-        recoil += def.kick; vmKick += def.kick; shake = Math.min(1.2, shake + def.kick * .12); shots++; vmr.kick(vms[w.key], Math.min(1.6, .6 + def.kick * .35));
+        const rk = def.kick * .6; /* felt recoil -40 % (user, 2026-11-19) */ recoil += rk; vmKick += rk; shake = Math.min(1.2, shake + rk * .12); shots++; vmr.kick(vms[w.key], .6 * Math.min(1.6, .6 + def.kick * .35));
         const vm = vms[w.key]; vm.flash.visible = true; vm.flash.rotation.z = Math.random() * 6; models.flashFrame(vm); a.flashT = .05; vmFlash.color.setHex(FLCOL[vm.flashStyle] || 0xffc070); vmFlash.intensity = 6; ejectCase(a, w, vm); }
       else { vM.copy(vO).addScaledVector(vD, 1.05); vM.y -= .26; a.flashT = .06; models.flashFrame(false); ejectCase(a, w, null); }
     } else {
@@ -634,7 +634,7 @@ async function run(root, opts, resolve, res = {}) {
     let best = null, bc = Math.cos(.21); const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
     if (!clear) for (const a of squad()) { const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z, d = Math.hypot(dx, dz); if (d > 10 || d < .3) continue; const c = (dx * fx + dz * fz) / d; if (c > bc && los(P, a)) { bc = c; best = a; } }
     if (!best) { if (sel.size) { sel.clear(); toast('SELECTION CLEARED · ORDERS GO TO THE WHOLE SQUAD'); } return; }
-    if (sel.has(best)) sel.delete(best); else sel.add(best); toast(`${best.name} ${sel.has(best) ? 'SELECTED' : 'DESELECTED'} · ${sel.size} SELECTED`); log('select', best.name, sel.has(best), sel.size); }
+    if (sel.has(best)) sel.delete(best); else { sel.add(best); best.ai.order = null; best.ai.role = 'follow'; } /* selecting someone = they follow you (like Z) until another order */ toast(`${best.name} ${sel.has(best) ? 'SELECTED · FOLLOWING YOU' : 'DESELECTED'} · ${sel.size} SELECTED`); log('select', best.name, sel.has(best), sel.size, best.ai.role, best.ai.order ? best.ai.order.k : 'none'); }
   const SQ_SAY = { follow: 'FOLLOWING', hold: 'HOLDING', cover: 'TAKING COVER', go: 'MOVING OUT', patrol: 'PATROLLING' };
   function snapWalk(x, z) { const c = cellOf(x), r = cellOf(z); for (let R = 0; R < 5; R++) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (Math.max(Math.abs(i), Math.abs(j)) === R && walkable(c + i, r + j, false)) return { x: cx(c + i), z: cx(r + j) }; return null; }
   function lookPoint() { const dx = -Math.sin(P.yaw), dz = -Math.cos(P.yaw), d = Math.min(rayGrid(P.pos.x, 1.2, P.pos.z, dx, 0, dz, 40), 40) - 1; return snapWalk(P.pos.x + dx * d, P.pos.z + dz * d); }

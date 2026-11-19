@@ -131,6 +131,9 @@ const Expose = { uniforms: { tDiffuse: { value: null }, tAd: { value: null }, uB
   fragmentShader: 'uniform sampler2D tDiffuse,tAd;uniform float uBase,uAd,uK;varying vec2 vUv;void main(){float a=texelFetch(tAd,ivec2(0),0).r;float f=mix(1.,(a>0.&&!isnan(a))?a:1.,uAd);vec3 c=texture2D(tDiffuse,vUv).rgb;float l=max(dot(c,vec3(.2126,.7152,.0722)),1e-4);c*=pow(l/.18,uK-1.);gl_FragColor=vec4(c*uBase*f,1.);}' };
 
 // opt: { tm: 'agx'|'neutral'|'aces' (the renderer's tone mapper is set by the caller from post.tm) }
+// Sanitize: one bad pixel (NaN/Inf from a degenerate normal or 0/0 on some GPUs) would be smeared over the whole frame by bloom (and kept by TAA history) = black flicker. Zero it, cap fireflies.
+const Sanitize = { uniforms: { tDiffuse: { value: null } }, vertexShader: VS,
+  fragmentShader: 'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float s=c.r+c.g+c.b;bool bad=isnan(s)||isinf(s)||!(s<1e30);gl_FragColor=bad?vec4(0.,0.,0.,1.):vec4(min(c.rgb,vec3(64.)),c.a);}' };
 export function makePost(renderer, scene, camera, vmScene, vmCam, opt = {}) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 }); rt.depthTexture = new THREE.DepthTexture(4, 4); // scene depth, sampled by TAA/DoF
   const composer = new EffectComposer(renderer, rt);
@@ -147,7 +150,8 @@ export function makePost(renderer, scene, camera, vmScene, vmCam, opt = {}) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .5, 1.6);
   const adapt = new AdaptPass(), expo = new ShaderPass(Expose), out = new OutputPass(), fin = new ShaderPass(Finish);
   let smaa = null; try { smaa = new SMAAPass(); } catch (e) { console.warn('[fps] WARN SMAA unavailable:', e.message); }
-  const passes = [jit, main, taa, gtao, vm, bloom, adapt, expo, out, ...(smaa ? [smaa] : []), fin];
+  const san = new ShaderPass(Sanitize), san2 = new ShaderPass(Sanitize); // after the scene (before TAA/AO) and after the gun (before bloom)
+  const passes = [jit, main, san, taa, gtao, vm, san2, bloom, adapt, expo, out, ...(smaa ? [smaa] : []), fin];
   for (const p of passes) composer.addPass(p);
   let aoScale = .5, aa = 'smaa', base = 1, tm = opt.tm || 'agx'; jit.enabled = taa.enabled = false; if (smaa) smaa.enabled = false;
   const api = {

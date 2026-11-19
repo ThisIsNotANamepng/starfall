@@ -67,15 +67,15 @@ const SKINS = {
   torv: { human: 1, kit: 'torv', N: 0x14233f, N2: 0x22375e, G: 0xc9a227, glove: 0x1b1d22, bulk: 1, sk: 3, hr: 0 },
   vip: { human: 1, kit: 'vip', N: 0x6e82a6, N2: 0x8497b8, G: 0xd8b840, glove: 0xf0eee8, sk: 1, hr: 4 },
   frame: { frame: 1, N: 0x14233f, N2: 0x1f3558, G: 0xc9a227 }, // Atlas combat frame (robot)
-  vharek: { skin: 0x434b40, A: 0x2b2629, D: 0x0f0c0e, T: 0x7a1c14, glow: 0xff2a1a, am: .85, crest: 1 },
-  brute: { skin: 0x41372f, A: 0x2f2724, D: 0x110d0d, T: 0x6a1610, glow: 0xff3418, am: .85, crest: 1, bulk: 1, helm: 1 },
-  warden: { skin: 0x3d4339, A: 0x25201f, D: 0x0d0b0f, T: 0x8a1a12, glow: 0xff3a22, am: .9, crest: 1, helm: 1 },
-  archon: { skin: 0x383029, A: 0x1e1819, D: 0x0a080a, T: 0x96190f, glow: 0xff4a28, am: .95, crest: 1, bulk: 1, horns: 1, helm: 1 },
+  vharek: { skin: 0x6b7866, A: 0x453d42, D: 0x0f0c0e, T: 0x7a1c14, glow: 0xff2a1a, am: .85, crest: 1 },
+  brute: { skin: 0x68584b, A: 0x4b3e3a, D: 0x110d0d, T: 0x6a1610, glow: 0xff3418, am: .85, crest: 1, bulk: 1, helm: 1 },
+  warden: { skin: 0x626b5b, A: 0x3b3332, D: 0x0d0b0f, T: 0x8a1a12, glow: 0xff3a22, am: .9, crest: 1, helm: 1 },
+  archon: { skin: 0x5a4d42, A: 0x302628, D: 0x0a080a, T: 0x96190f, glow: 0xff4a28, am: .95, crest: 1, bulk: 1, horns: 1, helm: 1 },
 };
-SKINS.sniper={...SKINS.vharek,skin:0x3f453f,A:0x2a2a2d,T:0x5a1b16,glow:0xff1818,cloak:0x2b2a2e,hood:1,lean:1};
-SKINS.saboteur={...SKINS.vharek,skin:0x3b4a40,A:0x1d2526,T:0x5a1b16,glow:0xb5ff7d,cloak:0x1d2a28,hood:1,lean:1};
-SKINS.bulwark={...SKINS.brute,skin:0x433a30,T:0x7a1c14,plates:1};
-SKINS.breacher={...SKINS.brute,skin:0x4d3b32,T:0x8a2512,plates:1};
+SKINS.sniper={...SKINS.vharek,skin:0x656e65,A:0x434348,T:0x5a1b16,glow:0xff1818,cloak:0x45434a,hood:1,lean:1};
+SKINS.saboteur={...SKINS.vharek,skin:0x5e7666,A:0x2e3b3d,T:0x5a1b16,glow:0xb5ff7d,cloak:0x2e4340,hood:1,lean:1};
+SKINS.bulwark={...SKINS.brute,skin:0x6b5d4d,T:0x7a1c14,plates:1};
+SKINS.breacher={...SKINS.brute,skin:0x7b5e50,T:0x8a2512,plates:1};
 const GUN = [0x1c1e23, .36, .9], GLV = [0x15171b, .72, .1];
 // rifle carried at the shoulder (right grip at gx, left hand on the foregrip); acc = accent colour of the top rail
 // Vharek rivet driver ("hull-mender", arsenal.md 1.3): industrial iron receiver, rivet-drum hopper, ribbed heat shroud, pneumatic tank, sinew cables, clamp-and-spike muzzle.

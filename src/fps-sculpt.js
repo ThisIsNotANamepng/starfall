@@ -139,7 +139,7 @@ const solidBox = P => { const S = P.filter(p => !p.s); return [0, 1, 2].map(i =>
 // -> {chest, lames, tass, cloth, strap, cuisse, greave, helm?}: white geometry (metal .5 plates / rough .95 cloth), tinted per kind by the caller
 function armorParts(k, lod, helm) {
   const f = lod ? 2.6 : 1, G = armorGroups(k, helm), hh = { chest: .026, lames: .026, tass: .026, cloth: .034, back: .028, strap: .018, cuisse: .026, greave: .022, helm: .017 }, out = {};
-  for (const n in G) { if (!G[n] || (lod && n === 'strap')) continue; out[n] = toGeo(sculpt(G[n], solidBox(G[n]), hh[n] * f), 0xffffff, n === 'cloth' || n === 'strap' ? .95 : .55, n === 'cloth' || n === 'strap' ? 0 : .55, null); }
+  for (const n in G) { if (!G[n] || (lod && n === 'strap')) continue; out[n] = toGeo(sculpt(G[n], solidBox(G[n]), hh[n] * f), 0xffffff, n === 'cloth' || n === 'strap' ? .95 : .55, n === 'cloth' || n === 'strap' ? 0 : .35, null); } /* plates .35 metal: at .55 they went near-black in dim rooms */
   return out;
 }
 
