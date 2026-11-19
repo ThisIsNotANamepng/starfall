@@ -11,7 +11,7 @@ try {
   await relayJoin('Early').then(() => ok(0, 'joined without a host'), e => ok(/Nobody is hosting/.test(e.message), 'no-host error: ' + e.message));
   const s = await relayHost(); ok(net.relay === s && s.open, 'net.relay');
   await relayHost().then(() => ok(0, 'second host accepted'), e => ok(/already has a host/.test(e.message), 'second host error: ' + e.message));
-  const jp = await relayJoin('Pat'); await wait(() => net.peers.some(x => x.role === 'host'));
+  const jp = await relayJoin('Pat', net.relay.pin); await wait(() => net.peers.some(x => x.role === 'host'));
   const hp = net.peers.find(x => x.role === 'host'); ok(jp.role === 'join' && net.peers.length === 2, 'roles and net.peers');
   await wait(() => hp.name === 'Pat'); ok(1, 'callsign arrives as the host-side name');
   const got = { h: [], j: [] }; hp.on('r', m => got.h.push(m.n)); jp.on('r', m => got.j.push(m.n));
@@ -21,9 +21,9 @@ try {
   for (let i = 0; i < 5; i++) hp.send(snap, true); await wait(() => ns === 5); ok(1, 'snapshot-sized messages');
   await wait(() => hp.rtt != null && jp.rtt != null); ok(1, 'rtt'); console.log('rtt host', hp.rtt, 'friend', jp.rtt, '| snap bytes', JSON.stringify(snap).length);
   let hc = 0; hp.onclose = () => hc++; jp.close(); await wait(() => hc === 1); ok(!net.peers.includes(hp) && net.peers.length === 0, 'friend leaving closes the host-side peer');
-  const jp2 = await relayJoin('Rook'); await wait(() => net.peers.length === 2); let jc = 0; jp2.onclose = () => jc++;
+  const jp2 = await relayJoin('Rook', net.relay.pin); await wait(() => net.peers.length === 2); let jc = 0; jp2.onclose = () => jc++;
   net.peers.find(x => x.role === 'host').close(); await wait(() => jc === 1); ok(1, 'host closing a friend (kick) closes that friend');
-  const jp3 = await relayJoin('Dee'); await wait(() => net.peers.length === 2); let j3 = 0; jp3.onclose = () => j3++;
+  const jp3 = await relayJoin('Dee', net.relay.pin); await wait(() => net.peers.length === 2); let j3 = 0; jp3.onclose = () => j3++;
   s.close(); await wait(() => j3 === 1 && net.relay === null && net.peers.length === 0); ok(1, 'stop hosting closes every friend');
   console.log('RELAY PASS ' + n);
 } catch (e) { console.log('RELAY FAIL ' + e.message) }

@@ -7,8 +7,8 @@ const srv = await startServer({ port: 0, host: '127.0.0.1', root: '.' }), port =
 const raw = p => new Promise(res => http.get({ host: '127.0.0.1', port, path: p }, r => { r.resume(); r.on('end', () => res(r.statusCode)) }));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, what, ms = 3000) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > ms) throw new Error('timeout: ' + what); await sleep(5) } };
-function client(role, name = '', s = srv) {
-  const ws = new WebSocket(`ws://127.0.0.1:${s.address().port}/net?role=${role}&name=${name}`), c = { ws, got: [], closed: null };
+function client(role, name = '', s = srv, pin = '') {
+  const ws = new WebSocket(`ws://127.0.0.1:${s.address().port}/net?role=${role}&name=${name}&pin=${pin}`), c = { ws, got: [], closed: null };
   ws.onmessage = e => c.got.push(String(e.data)); ws.onclose = e => { c.closed = e.code };
   c.ready = () => until(() => c.got.some(m => m.includes('"_ok"')) || c.closed != null, role + ' handshake');
   return c;
@@ -23,14 +23,17 @@ try {
   assert.equal(await rawSub('/unit.mjs'), 200);
   for (const p of ['/../package.json', '/%2e%2e/package.json', '/x%2f..%2f..%2fpackage.json', '/..%5c..%5cpackage.json', '/shots/%2e%2e/%2e%2e/package.json']) assert.equal(await rawSub(p), 404, 'outside root refused: ' + p);
   sub.close(); sub.closeAllConnections();
-  const info = await (await fetch(base + '/net/info')).json(); assert.deepEqual([info.relay, info.host, info.hosted, info.max], [1, true, false, 7]);
+  const info = await (await fetch(base + '/net/info')).json(); assert.deepEqual([info.relay, info.host, info.hosted, info.max], [1, true, false, 7]); assert.ok(Array.isArray(info.lan));
+  const byName = await new Promise(res => http.get({ host: '127.0.0.1', port, path: '/net/info', headers: { Host: 'my-pc:' + port } }, r => { let t = ''; r.on('data', d => t += d); r.on('end', () => res(JSON.parse(t))) }));
+  assert.equal(byName.host, false, 'opened by machine name: no HOST GAME (the host socket would refuse it)'); assert.deepEqual(byName.lan, [], 'LAN addresses only for the host');
   assert.ok(isLoopback('127.0.0.1') && isLoopback('::1') && isLoopback('::ffff:127.0.0.1') && !isLoopback('192.168.1.5') && !isLoopback('::ffff:10.0.0.2'));
 
   // nobody hosting -> a friend is refused with a reason
   const early = client('join'); await until(() => early.closed != null, 'early friend refused'); assert.match(early.got.join(), /Nobody is hosting/);
   // host + two friends, relay both ways
-  const H = client('host'); await H.ready(); assert.ok(H.got[0].includes('_ok'));
-  const F1 = client('join', 'Pat'), F2 = client('join', 'Rook'); await F1.ready(); await F2.ready();
+  const H = client('host'); await H.ready(); assert.ok(H.got[0].includes('_ok')); const PIN = JSON.parse(H.got[0]).pin; assert.match(PIN, /^\d{4}$/, 'host gets a PIN');
+  const bad = client('join', 'X', srv, PIN === '0000' ? '0001' : '0000'); await until(() => bad.closed != null, 'wrong PIN refused'); assert.match(bad.got.join(), /Wrong PIN/);
+  const F1 = client('join', 'Pat', srv, PIN); await F1.ready(); const F2 = client('join', 'Rook', srv, PIN); await F2.ready(); // one after the other: ids follow the join order
   await until(() => H.got.filter(m => m.includes('_join')).length === 2, 'host told about both friends');
   const ids = H.got.filter(m => m.includes('_join')).map(m => JSON.parse(m.slice(2)).id);
   assert.ok((await (await fetch(base + '/net/info')).json()).hosted);
@@ -43,8 +46,8 @@ try {
   F1.ws.close(); await until(() => H.got.some(m => m.includes('_leave') && m.includes(`"id":${ids[0]}`)), 'leave notification');
   H.ws.send('0 ' + JSON.stringify({ t: '_kick', id: ids[1] })); await until(() => F2.closed != null, 'kick'); await until(() => H.got.some(m => m.includes('_leave') && m.includes(`"id":${ids[1]}`)), 'kick -> leave');
   // cap: 7 friends, the 8th is refused
-  const many = Array.from({ length: 7 }, (_, i) => client('join', 'f' + i)); for (const c of many) await c.ready(); assert.ok(many.every(c => c.closed == null));
-  const eighth = client('join'); await until(() => eighth.closed != null, '8th refused'); assert.match(eighth.got.join(), /full/);
+  const many = Array.from({ length: 7 }, (_, i) => client('join', 'f' + i, srv, PIN)); for (const c of many) await c.ready(); assert.ok(many.every(c => c.closed == null));
+  const eighth = client('join', '', srv, PIN); await until(() => eighth.closed != null, '8th refused'); assert.match(eighth.got.join(), /full/);
   // size cap: a frame over MAX_MSG closes that socket (1009)
   many[0].ws.send('x'.repeat(MAX_MSG + 10)); await until(() => many[0].closed != null, 'oversize closes'); assert.equal(many[0].closed, 1009);
   // host leaves -> every friend is closed
@@ -62,5 +65,11 @@ try {
   assert.equal(await up({ Origin: 'http://evil.example' }), '403', 'foreign origin refused');
   assert.match(await up({ Host: 'evil.example:' + port, Origin: 'http://evil.example:' + port }), /^101 .*Only the computer running the server can host/s, 'rebound name cannot host');
   assert.match(await up({ Origin: 'http://127.0.0.1:' + port }), /^101 .*_ok/s, 'own page can host');
+  // brute force: after 5 wrong PINs this address is refused even with the right one, until hosting restarts
+  const bf = await startServer({ port: 0, host: '127.0.0.1', root: '.' }), bh = client('host', '', bf); await bh.ready(); const bp = JSON.parse(bh.got[0]).pin, wrong = bp === '0000' ? '0001' : '0000';
+  for (let i = 0; i < 5; i++) { const w = client('join', '', bf, wrong); await until(() => w.closed != null, 'wrong ' + i); }
+  const late = client('join', '', bf, bp); await until(() => late.closed != null, 'locked out'); assert.match(late.got.join(), /Too many wrong PINs/);
+  bh.ws.close(); await sleep(50); const bh2 = client('host', '', bf); await bh2.ready(); const ok2 = client('join', '', bf, JSON.parse(bh2.got[0]).pin); await ok2.ready(); assert.equal(ok2.closed, null, 'new hosting session clears the lock');
+  bh2.ws.close(); bf.close(); bf.closeAllConnections();
   console.log('relay server ok');
 } finally { srv.close(); srv.closeAllConnections?.() }

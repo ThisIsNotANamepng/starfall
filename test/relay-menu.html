@@ -22,6 +22,7 @@ try {
   out('friend before host:', btnOf('f', 'JOIN GAME').innerText.replace(/\s+/g, ' '));
   if (q.has('holdjoin')) { out('holding for a screenshot'); await new Promise(() => {}); }
   btnOf('h', 'HOST GAME').click(); await wait(() => /WAITING FOR FRIENDS/.test(txt('h')), 'hosting screen'); out('host:', txt('h').slice(0, 260));
+  const pin = (txt('h').match(/PIN FOR FRIENDS\s*(\d{4})/i) || [])[1]; if (!pin) throw new Error('host screen shows no PIN'); D('f').querySelector('#pin').value = pin; out('PIN', pin);
   btnOf('f', 'JOIN GAME').click(); await wait(() => /CONNECTED · PING \d+/.test(txt('f')), 'friend connected');
   await wait(() => /HOSTING · 2 PLAYERS/.test(txt('h')) && /Pat\s*PING \d+/.test(D('h').querySelector('.pl')?.textContent || ''), 'host lists Pat'); out('host list:', D('h').querySelector('.pl').innerText.replace(/\s+/g, ' '), '| friend:', txt('f').slice(0, 80));
   if (q.has('hold')) { out('holding for a screenshot'); await new Promise(() => {}); }

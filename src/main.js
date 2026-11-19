@@ -177,9 +177,9 @@ async function coop() {
     const rl = !!net.relay?.open, list = h('<div></div>'); status(p, 'HOSTING'); p.append(list);
     if (rl) {
       const local = /^(localhost|127\.|\[::1\])/.test(location.hostname), url = local ? `http://<your public IP>:${relay.port}/` : location.origin + location.pathname.replace(/index\.html$/, '');
-      p.append(h(`<label class="st url"><span>Friends open</span><b>${esc(url)}</b></label>`));
+      p.append(h(`<label class="st url"><span>PIN for friends</span><b>${esc(net.relay.pin)}</b></label>`), h(`<label class="st url"><span>Friends open</span><b>${esc(url)}</b></label>`));
       if (local && relay.lan.length) p.append(h(`<label class="st url"><span>Same network</span><b>${relay.lan.map(esc).join('<br>')}</b></label>`));
-      p.append(h(`<label>then CO-OP → JOIN GAME. No codes.${local ? ` Over the internet: forward TCP port ${relay.port} on your router to this computer.` : ''}</label>`));
+      p.append(h(`<label>then CO-OP → JOIN GAME and type the PIN. No codes.${local ? ` Over the internet: forward TCP port ${relay.port} on your router to this computer.` : ''}</label>`));
     }
     let inv = null;
     if (!rl) {
@@ -235,9 +235,9 @@ async function coop() {
       status(p, 'STARTING…'); try { await relayHost(); hosting() } catch (e) { status(p, 'FAILED · ' + e.message) }
     });
     else if (relay) {
-      const name = callsign(p);
+      const name = callsign(p), pin = h('<label>Host\'s PIN <input id=pin maxlength=4 inputmode=numeric autocomplete=off placeholder="0000"></label>'); p.append(pin); // the 4-digit PIN on the host's CO-OP screen
       btn(p, 'JOIN GAME', relay.hosted ? 'The host is waiting for you' : 'Nobody is hosting yet: ask the host to open CO-OP → HOST GAME', async () => {
-        status(p, 'CONNECTING…'); try { await relayJoin(name()); joined() } catch (e) { status(p, 'FAILED · ' + e.message) }
+        status(p, 'CONNECTING…'); try { await relayJoin(name(), pin.firstElementChild.value); joined() } catch (e) { status(p, 'FAILED · ' + e.message) }
       });
     }
     btn(p, 'HOST A GAME', relay ? 'With codes instead of this server (one code per friend)' : 'Make a code for each friend', hosting);

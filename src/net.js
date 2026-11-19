@@ -2,8 +2,8 @@
 //  * Relay (preferred): the game is served by tools/serve.mjs (`npm run serve`), which also relays JSON over a WebSocket at <site root>/net.
 //    relayInfo() -> {host, hosted, friends, max, port, lan:[urls]} or null (static host: no relay). `host` = this browser runs on the server
 //    machine (loopback) and may host; open index.html?friend to act as a friend from that machine anyway (two windows on one PC).
-//      H: const s = await relayHost();   net.relay = s (s.open, s.close()); every friend who joins becomes a Peer in net.peers.
-//      J: const peer = await relayJoin(callsign);
+//      H: const s = await relayHost();   net.relay = s (s.open, s.pin, s.close()); every friend who joins becomes a Peer in net.peers.
+//      J: const peer = await relayJoin(callsign, pin);   pin = the host's 4-digit s.pin (the server refuses a wrong one)
 //  * Copy-paste codes (fallback for static hosting): WebRTC DataChannels, one fresh offer code PER FRIEND (an offer pairs with exactly one answer).
 //      H: const h = await hostPeer();            show h.code (offer)
 //      J: const j = await joinPeer(h.code);      show j.code (answer)          j.peer resolves when connected (waits up to ANSWER_MS)
@@ -198,20 +198,20 @@ export async function relayInfo() {
     const j = await r.json(); return j?.relay ? { ...j, host: !!j.host && !/[?&]friend\b/.test(location.search) } : null;
   } catch { return null }
 }
-function socket(role, name = '') {
-  const u = relayUrl('net'); u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:'; u.search = new URLSearchParams({ role, name });
+function socket(role, name = '', pin = '') {
+  const u = relayUrl('net'); u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:'; u.search = new URLSearchParams({ role, name, pin });
   return new WebSocket(u);
 }
 const ctl = s => { if (!s.startsWith('{"t":"_')) return null; try { return JSON.parse(s) } catch { return null } };
 export function relayHost() {
   return new Promise((res, rej) => {
     const ws = socket('host'), friends = new Map(); let err = '';
-    const s = { get open() { return ws.readyState === 1 }, close() { ws.close() }, onclose: null };
+    const s = { get open() { return ws.readyState === 1 }, close() { ws.close() }, onclose: null, pin: '' };
     ws.onmessage = ev => {
       const d = String(ev.data), sp = d.indexOf(' '), bare = d[0] === '{', id = bare ? 0 : +d.slice(0, sp), body = bare ? d : d.slice(sp + 1); // _ok/_err come bare
       if (id) return friends.get(id)?.recv(body);
       const m = ctl(body); if (!m) return;
-      if (m.t === '_ok') { net.relay = s; res(s) }
+      if (m.t === '_ok') { s.pin = String(m.pin || ''); net.relay = s; res(s) }
       else if (m.t === '_err') err = m.msg;
       else if (m.t === '_join' && !friends.has(m.id)) {
         const f = makePeer('host', t => ws.readyState === 1 && (ws.send(m.id + ' ' + t), true), () => { friends.delete(m.id); if (ws.readyState === 1) ws.send('0 ' + JSON.stringify({ t: '_kick', id: m.id })) });
@@ -221,9 +221,9 @@ export function relayHost() {
     ws.onclose = () => { if (net.relay === s) net.relay = null; for (const f of [...friends.values()]) f.peer.close(); rej(new Error(err || 'Could not reach the game server.')); s.onclose?.() };
   });
 }
-export function relayJoin(callsign = '') {
+export function relayJoin(callsign = '', pin = '') {
   return new Promise((res, rej) => {
-    const ws = socket('join', cleanName(callsign)); let err = '';
+    const ws = socket('join', cleanName(callsign), String(pin).trim()); let err = '';
     const f = makePeer('join', t => ws.readyState === 1 && (ws.send(t), true), () => ws.close()); f.peer.callsign = cleanName(callsign);
     ws.onmessage = ev => {
       const d = String(ev.data), m = ctl(d);

@@ -13,6 +13,7 @@ import { showLoading, paint } from './loading.js';
 import { uiSlider, bindUiSlider, uiScale } from './text-scale.js';
 import { net } from './net.js';
 import { hostNet, clientNet } from './fps-net.js';
+import { splitAssign, grenadeTopUp } from './fps-squad.js';
 import { SHIELD, SHIELD_STAGES, SHIELD_SKIRMISH, SHIELD_RESPAWN, mkShield, shieldHit, behindShield } from './fps-shield.js';
 import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts, isRobot, headMult, stunFor, repairRate, ROBOT } from './fps-arsenal.js';
 
@@ -635,9 +636,8 @@ async function run(root, opts, resolve) {
   function addDead(s) { if (skirmish) for (const a of actors) if (!a.alive && squadOK(a)) s.push(a); return s; } // skirmish dead respawn: they get the order too (it survives respawn)
   // split orders: each point in turn takes the nearest ally still free, so the squad divides evenly and nobody crosses the map
   function orderSplit(pts) { pts = pts.filter(Boolean); if (clientN || state !== 'play' || !pts.length) return; if (pts.length === 1) return orderSquad('go', pts[0]);
-    const left = orderTargets(), n = left.length, per = pts.map(() => 0); if (!n) return;
-    for (let j = 0; left.length; j = (j + 1) % pts.length) { const p = pts[j]; let bi = 0, bd = 1e9; left.forEach((b, i) => { const d = (b.pos.x - p.x) ** 2 + (b.pos.z - p.z) ** 2; if (d < bd) { bd = d; bi = i; } });
-      const b = left.splice(bi, 1)[0]; b.ai.goalCell = -1; b.ai.order = { k: 'go', l: 'G', x: p.x, z: p.z }; per[j]++; }
+    const s = orderTargets(), n = s.length, per = pts.map(() => 0); if (!n) return;
+    splitAssign(pts, s.map(b => b.pos)).forEach((j, i) => { const b = s[i], p = pts[j]; b.ai.goalCell = -1; b.ai.order = { k: 'go', l: 'G', x: p.x, z: p.z }; per[j]++; });
     radioQ.push(['SQUAD', `SPLITTING UP · ${pts.length} POINTS`, time]); log('squad split', n, 'per point', per.join(',')); }
   function orderLine(a, b) { if (!a || !b) return; const n = orderTargets().length, pts = []; // one spot per ally, evenly along the line a->b
     for (let i = 0; i < n; i++) { const t = n < 2 ? .5 : i / (n - 1); pts.push(snapWalk(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)); } orderSplit(pts); }
@@ -945,8 +945,8 @@ async function run(root, opts, resolve) {
       else { let any = false; const got = []; // Vharek drops also feed UEN guns (so kill drops always help); UEN crates skip Vharek-pool guns. Current weapon first, empty guns included.
         for (const w of [a.weapons[a.cur], ...a.weapons.filter((_, i) => i !== a.cur)]) { const cap = w.def.reserve * 1.5; if (w.def.melee || w.key === 'sidearm' || (w.def.pool === 'vharek' && p.type !== 'vharek') || w.reserve >= cap) continue;
           const n = Math.min(cap, w.reserve + Math.ceil(w.def.mag * 1.5)) - w.reserve; w.reserve += n; any = true; got.push('+' + n + ' ' + w.def.name.toUpperCase()); }
-        const G = a.remote ? a.net.gren : grenades, have = GRENADES.reduce((n, k) => n + (issued.includes(k) ? G[k] : 0), 0), gk = [GRENADES[a.remote ? a.net.gi : grenadeI], ...GRENADES].find(k => k && issued.includes(k)); // any ammo box: +1 grenade (selected type) while under 3 in total
-        if (gk && have < 3) { G[gk]++; any = true; got.push('+1 ' + WEAPONS[gk].name.toUpperCase()); }
+        const G = a.remote ? a.net.gren : grenades, gk = grenadeTopUp(G, issued, GRENADES[a.remote ? a.net.gi : grenadeI], GRENADES); // any ammo box: +1 grenade (selected type) while under 3 in total
+        if (gk) { G[gk]++; any = true; got.push('+1 ' + WEAPONS[gk].name.toUpperCase()); }
         if (!any) { if (a.isPlayer) toast('AMMO FULL'); continue; } if (a.isPlayer) toast(got.slice(0, 2).join(' · ') + (got.length > 2 ? ' · +' + (got.length - 2) + ' MORE' : '')); }
       p.on = false; p.mesh.visible = false; p.t = opts.range ? .3 : skirmish ? (p.type === 'shield' ? SHIELD_RESPAWN : 20) : 1e9; /* range: the ammo box is back at once */ sfx('pickup', a.isPlayer ? null : a.pos); }
   }
@@ -1256,7 +1256,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
     else if (e.code === 'KeyR') { reload(P); if (clientN) clientN.cnt.rc++; } else if (e.code === 'KeyE') { interact(); if (clientN) clientN.cnt.uc++; }
   });
   on(window, 'keyup', e => { keys[e.code] = false; if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && multi.length) { orderSplit(multi.slice()); multi.length = 0; } if(e.code==='KeyG'&&grenadeHeld)throwGrenade(); if (e.code === 'Tab') el.sb.style.display = 'none'; });
-  on(window, 'blur', () => { for (const k in keys) keys[k] = false; mouse0 = false; aiming = false; });
+  on(window, 'blur', () => { for (const k in keys) keys[k] = false; mouse0 = false; aiming = false; multi.length = 0; drag = null; }); // Alt+Tab loses the Shift release: drop marked points and a half-made drag
   on(document, 'mousemove', e => { if (bigMap && state === 'play' && !paused) { const { S } = mapScale(), r = mapCtx.canvas.getBoundingClientRect(); mcx = clamp(mcx + e.movementX * S / r.width, 0, S); mcy = clamp(mcy + e.movementY * S / r.height, 0, S); return; }
     if (!locked() || state !== 'play' || paused || reading || !P.alive) return;
     const s = .0022 * (opts.sensitivity || 1) * camera.fov / 75; P.yaw -= e.movementX * s; P.pitch = clamp(P.pitch - e.movementY * s, -1.5, 1.5);

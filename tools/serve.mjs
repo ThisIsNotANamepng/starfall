@@ -2,7 +2,8 @@
 // Usage: npm run serve  (= npm run site, then node tools/serve.mjs)   options: --port 8137  --host 0.0.0.0  --root site
 // Friends open http://<your public IP>:<port>/ (forward that TCP port on your router) or the LAN URL printed at start.
 // Only a browser on this computer (a loopback address) may host; everyone else joins as a friend (1 host + 7 friends).
-// HTTP: GET static files under --root (no dot-files, no path traversal), GET /net/info (JSON), WebSocket /net?role=host|join&name=.
+// HTTP: GET static files under --root (no dot-files, no path traversal), GET /net/info (JSON), WebSocket /net?role=host|join&name=&pin=.
+// Friends need the host's 4-digit PIN (made fresh each time hosting starts, sent only to the host); 5 wrong PINs lock that address out until the next hosting session.
 // Wire (text frames): friend <-> server = bare JSON; host <-> server = "<friendId> <json>", id 0 = control (see src/net.js).
 // Node built-ins only. startServer(opts) is exported for test/relay.mjs.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import os from 'node:os';
@@ -11,7 +12,7 @@ import { execFileSync } from 'node:child_process'; import { fileURLToPath } from
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.wasm': 'application/wasm', '.bin': 'application/octet-stream' };
-export const MAX_FRIENDS = 7, MAX_MSG = 65536, IDLE_MS = 30000;
+export const MAX_FRIENDS = 7, MAX_MSG = 65536, IDLE_MS = 30000, PIN_TRIES = 5;
 export const isLoopback = a => /^(127\.|::1$|::ffff:127\.)/.test(String(a));
 const VIRTUAL = /^(docker|br-|veth|virbr|lxc|cni|flannel|vmnet|vboxnet|podman)/; // container/VM bridges: friends never reach the game there
 const lanUrls = port => Object.entries(os.networkInterfaces()).filter(([n]) => !VIRTUAL.test(n)).flatMap(([, l]) => l).filter(i => i.family === 'IPv4' && !i.internal).map(i => `http://${i.address}:${port}/`);
@@ -62,20 +63,22 @@ function wsAccept(req, sock, onOpen, idleMs = IDLE_MS) {
 
 // ---- relay: one host, up to MAX_FRIENDS friends ----
 function relay(log) {
-  let host = null, next = 0; const friends = new Map(); // id -> ws
+  let host = null, next = 0, pin = '', fails = new Map(); const friends = new Map(); // id -> ws; fails: address -> wrong PINs this hosting session
   const ctl = m => '0 ' + JSON.stringify(m), err = (ws, msg) => { ws.send(JSON.stringify({ t: '_err', msg })); ws.close(4000, 'refused') };
   return {
-    info: addr => ({ relay: 1, host: isLoopback(addr), hosted: !!host, friends: friends.size, max: MAX_FRIENDS }),
-    connect(ws, role, name, canHost) {
+    info: canHost => ({ relay: 1, host: canHost, hosted: !!host, friends: friends.size, max: MAX_FRIENDS }),
+    connect(ws, role, name, canHost, given = '', addr = '') {
       if (role === 'host') {
         if (!canHost) return err(ws, 'Only the computer running the server can host. Open the game there at http://127.0.0.1:<port>/');
         if (host) return err(ws, 'This server already has a host (another window is hosting).');
-        host = ws; ws.send(JSON.stringify({ t: '_ok' })); log('host connected');
+        host = ws; pin = String(crypto.randomInt(10000)).padStart(4, '0'); fails = new Map(); ws.send(JSON.stringify({ t: '_ok', pin })); log('host connected, PIN ' + pin);
         ws.onmessage = d => { const sp = d.indexOf(' '), id = +d.slice(0, sp); if (id) return friends.get(id)?.send(d.slice(sp + 1)); try { const m = JSON.parse(d.slice(sp + 1)); if (m.t === '_kick') friends.get(m.id)?.close(4001, 'kicked') } catch {} };
         ws.onclose = () => { host = null; log('host left: closing friends'); for (const f of [...friends.values()]) f.close(4002, 'host left') };
         return;
       }
       if (!host) return err(ws, 'Nobody is hosting yet. Ask the host to open CO-OP → HOST GAME, then try again.');
+      if ((fails.get(addr) || 0) >= PIN_TRIES) return err(ws, 'Too many wrong PINs. Ask the host to stop hosting and start again.');
+      if (given !== pin) { fails.set(addr, (fails.get(addr) || 0) + 1); log(`wrong PIN from ${addr}`); return err(ws, "Wrong PIN. The host's CO-OP screen shows the 4-digit PIN."); }
       if (friends.size >= MAX_FRIENDS) return err(ws, `The game is full (${MAX_FRIENDS + 1} players).`);
       const id = ++next; friends.set(id, ws); host.send(ctl({ t: '_join', id })); ws.send(JSON.stringify({ t: '_ok' })); log(`friend ${id} joined (${name || 'no callsign'})`);
       ws.onmessage = d => host?.send(id + ' ' + d);
@@ -89,10 +92,10 @@ function relay(log) {
 const sameSite = req => !req.headers.origin || req.headers.origin.replace(/^https?:\/\//, '') === req.headers.host;
 const localName = h => /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?$/.test(h || '');
 export function startServer({ port = 8137, host = '0.0.0.0', root = 'site', hostOk = isLoopback, log = () => {}, idleMs = IDLE_MS } = {}) {
-  root = path.resolve(root); const R = relay(log);
+  root = path.resolve(root); const R = relay(log), canHost = req => hostOk(req.socket.remoteAddress) && localName(req.headers.host); // the same rule for the HOST GAME button and the host socket
   const server = http.createServer((req, res) => {
     let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname) } catch { res.writeHead(400).end(); return }
-    if (p === '/net/info') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ ...R.info(req.socket.remoteAddress), port: server.address().port, lan: lanUrls(server.address().port) })); return }
+    if (p === '/net/info') { const local = canHost(req); res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ ...R.info(local), port: server.address().port, lan: local ? lanUrls(server.address().port) : [] })); return } // LAN addresses only for the host's own browser
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return }
     let f = path.resolve(root, '.' + path.posix.normalize('/' + p));
     if ((f !== root && !f.startsWith(root + path.sep)) || /[\0\\]/.test(p) || p.split('/').some(s => s.startsWith('.'))) { res.writeHead(404).end('not found'); return }
@@ -107,7 +110,7 @@ export function startServer({ port = 8137, host = '0.0.0.0', root = 'site', host
     const u = new URL(req.url, 'http://x');
     if (u.pathname !== '/net') return sock.end('HTTP/1.1 404 Not Found\r\n\r\n');
     if (!sameSite(req)) return sock.end('HTTP/1.1 403 Forbidden\r\n\r\n');
-    wsAccept(req, sock, ws => R.connect(ws, u.searchParams.get('role'), String(u.searchParams.get('name') || '').replace(/[^\w .'-]/g, '').slice(0, 16), hostOk(req.socket.remoteAddress) && localName(req.headers.host)), idleMs);
+    wsAccept(req, sock, ws => R.connect(ws, u.searchParams.get('role'), String(u.searchParams.get('name') || '').replace(/[^\w .'-]/g, '').slice(0, 16), canHost(req), String(u.searchParams.get('pin') || ''), req.socket.remoteAddress), idleMs);
   });
   return new Promise((res, rej) => { server.once('error', rej); server.listen(port, host, () => res(server)) });
 }
@@ -118,7 +121,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (!fs.existsSync(path.join(root, 'index.html'))) { console.log(`${root} has no index.html: building it (npm run site)…`); execFileSync(process.execPath, ['tools/site.mjs'], { cwd: repo, stdio: 'inherit' }) }
   startServer({ port, host, root, log: m => console.log(new Date().toTimeString().slice(0, 8), m) }).then(() => {
     console.log(`\nStarfall server: serving ${root} (only that folder) + co-op relay on ${host}:${port}
-  Host (this computer): open http://127.0.0.1:${port}/  →  CO-OP → HOST GAME
+  Host (this computer): open http://127.0.0.1:${port}/  →  CO-OP → HOST GAME (it shows the PIN friends need)
   Friends on your network: ${lanUrls(port).join('  ') || '(no LAN address found)'}
   Friends on the internet: http://<your public IP>:${port}/  (forward TCP port ${port} on your router to this computer)
   Ctrl+C to stop.\n`);

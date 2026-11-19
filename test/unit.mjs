@@ -180,3 +180,18 @@ console.log('net codec ok');
   for (const [i, js] of Object.entries(SHIELD_STAGES)) for (const j of js) assert(['hold', 'defend'].includes(CAMPAIGN_DEFS[i].stages[j]?.t), `mission ${i} stage ${j} is a hold/defend stage`);
   console.log('turret shield ok');
 }
+
+// squad split orders + ammo-box grenade top-up (src/fps-squad.js)
+{
+  const { splitAssign, grenadeTopUp } = await import('../src/fps-squad.js');
+  const P2 = [{ x: 0, z: 0 }, { x: 100, z: 0 }], near = (x, n) => Array.from({ length: n }, (_, i) => ({ x: x + i, z: 1 }));
+  const a = splitAssign(P2, [...near(0, 3), ...near(100, 3)]); assert.deepEqual(a, [0, 0, 0, 1, 1, 1], 'each point takes the allies near it');
+  const b = splitAssign(P2, near(0, 4)); assert.deepEqual(b.filter(j => j === 0).length, 2, 'even split even when everyone stands at one point');
+  assert.deepEqual(splitAssign([{ x: 5, z: 5 }], near(0, 3)), [0, 0, 0], 'one point takes all'); assert.deepEqual(splitAssign(P2, []), [], 'no allies');
+  const G = ['frag', 'arcgren', 'smoke'];
+  assert.equal(grenadeTopUp({ frag: 2, arcgren: 0, smoke: 0 }, ['frag'], 'frag', G), 'frag', 'under 3: +1 of the selected type');
+  assert.equal(grenadeTopUp({ frag: 2, arcgren: 1, smoke: 0 }, ['frag', 'arcgren'], 'frag', G), null, '3 in total: nothing');
+  assert.equal(grenadeTopUp({ frag: 0, arcgren: 0, smoke: 9 }, ['frag'], 'smoke', G), 'frag', 'unissued types neither count nor get picked');
+  assert.equal(grenadeTopUp({}, [], 'frag', G), null, 'nothing issued');
+  console.log('squad orders ok');
+}
