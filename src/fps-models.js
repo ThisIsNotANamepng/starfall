@@ -31,6 +31,7 @@ import * as THREE from 'three';
 import { cv, B, RB, Cy, T, merge, pbrMat, glowTex } from './fps-world.js';
 import { makeViewmodels } from './fps-vm.js';
 import { muzzleSheet } from './fps-fx.js';
+import { alienMat, machineMat, skinSeed } from './fps-skin.js';
 
 export const TEAM_COL = [0xe0b43a, 0xff5030]; // UEN gold, Vharek red
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), ONE = V(1, 1, 1);
@@ -62,15 +63,15 @@ const SKINS = {
   torv: { human: 1, kit: 'torv', N: 0x14233f, N2: 0x22375e, G: 0xc9a227, glove: 0x1b1d22, bulk: 1, sk: 3, hr: 0 },
   vip: { human: 1, kit: 'vip', N: 0x6e82a6, N2: 0x8497b8, G: 0xd8b840, glove: 0xf0eee8, sk: 1, hr: 4 },
   frame: { frame: 1, N: 0x14233f, N2: 0x1f3558, G: 0xc9a227 }, // Atlas combat frame (robot)
-  vharek: { skin: 0x687f66, A: 0x3d3639, D: 0x131012, T: 0x9a2018, glow: 0xff2a1a, am: .85, crest: 1 },
-  brute: { skin: 0x84574a, A: 0x4c3c36, D: 0x161111, T: 0x741410, glow: 0xff3418, am: .85, crest: 1, bulk: 1, helm: 1 },
-  warden: { skin: 0x636d8c, A: 0x302b32, D: 0x100e12, T: 0xc79a2a, glow: 0xff3a22, am: .9, crest: 1, helm: 1 },
-  archon: { skin: 0x735580, A: 0x261d24, D: 0x0c090b, T: 0xd8a830, glow: 0xff4a28, am: .95, crest: 1, bulk: 1, horns: 1, helm: 1 },
+  vharek: { skin: 0x4c5d4e, A: 0x2b2629, D: 0x0f0c0e, T: 0x7a1c14, glow: 0xff2a1a, am: .85, crest: 1 },
+  brute: { skin: 0x5e3f35, A: 0x362c28, D: 0x110d0d, T: 0x5c120e, glow: 0xff3418, am: .85, crest: 1, bulk: 1, helm: 1 },
+  warden: { skin: 0x4a5370, A: 0x26222a, D: 0x0d0b0f, T: 0xa77f22, glow: 0xff3a22, am: .9, crest: 1, helm: 1 },
+  archon: { skin: 0x4a3f53, A: 0x1d171c, D: 0x0a080a, T: 0xb98a24, glow: 0xff4a28, am: .95, crest: 1, bulk: 1, horns: 1, helm: 1 },
 };
-SKINS.sniper={...SKINS.vharek,skin:0x6c7088,A:0x3c3d4a,T:0x696270,glow:0xff1818,cloak:0x2b2d36,hood:1,lean:1};
-SKINS.saboteur={...SKINS.vharek,skin:0x56806e,A:0x252f30,T:0x32625c,glow:0xb5ff7d,cloak:0x1d2a28,hood:1,lean:1};
-SKINS.bulwark={...SKINS.brute,skin:0x7a6248,T:0x8a622a,plates:1};
-SKINS.breacher={...SKINS.brute,skin:0x8a4c3c,T:0xc83a17,plates:1};
+SKINS.sniper={...SKINS.vharek,skin:0x4e5266,A:0x2d2e38,T:0x55505a,glow:0xff1818,cloak:0x2b2d36,hood:1,lean:1};
+SKINS.saboteur={...SKINS.vharek,skin:0x3f6354,A:0x1d2526,T:0x28504a,glow:0xb5ff7d,cloak:0x1d2a28,hood:1,lean:1};
+SKINS.bulwark={...SKINS.brute,skin:0x5c4934,T:0x7a5524,plates:1};
+SKINS.breacher={...SKINS.brute,skin:0x69392d,T:0xa82f12,plates:1};
 const GUN = [0x1c1e23, .36, .9], GLV = [0x15171b, .72, .1];
 // rifle carried at the shoulder (right grip at gx, left hand on the foregrip); acc = accent colour of the top rail
 const rifleParts = (gx, acc) => [[RB(.065, .12, .44, .016), T(gx, .37, -.5), ...GUN], [B(.03, .025, .3), T(gx, .44, -.5), ...GLV], [Cy(.022, .022, .34, 10), T(gx, .385, -.88, Z), ...GUN], [Cy(.032, .032, .08, 10), T(gx, .385, -1.05, Z), 0x2c2f35, .3, 1],
@@ -88,7 +89,7 @@ function botSheet() { // 2x2 sheet of star-shaped flashes
 }
 
 export function makeModels(humans = null) { // humans: optional { actor(kind, team, scale, name) -> handle|null } from fps-humans.js
-  const mat = pbrMat({ envMapIntensity: 1.1 });
+  const mat = pbrMat({ envMapIntensity: 1.1 }), alienM = alienMat(), machM = machineMat(); // alienM: Vharek bodies, machM: robots/drones/walkers/props (fps-skin.js, seeded per mesh)
   const flashT = glowTex('rgba(255,255,255,1)', 'rgba(255,220,150,.5)'), sheet = botSheet();
   const fm = (c, k = 2.2) => new THREE.MeshBasicMaterial({ map: sheet, color: new THREE.Color(c).multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   const flashM = [fm(0xffd890), fm(0xff8a50)];
@@ -110,7 +111,9 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
   const hexT = (() => { const c = cv(128, 128), g = c.getContext('2d'); g.fillStyle = '#241408'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#ffd9a8'; g.lineWidth = 2; const r = 21, dx = r * 1.732;
     for (let j = -1; j < 8; j++) for (let i = -1; i < 5; i++) { const x = i * dx + (j & 1) * dx / 2, y = j * r * 1.5; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; g.lineTo(x + Math.cos(a) * r * .94, y + Math.sin(a) * r * .94); } g.closePath(); g.stroke(); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const mk = (geo, m = mat) => { const o = new THREE.Mesh(geo, m); if (m === mat) o.castShadow = o.receiveShadow = true; return o; };
+  const mk = (geo, m = mat) => { const o = new THREE.Mesh(geo, m); if (m === mat || m.userData.sk) o.castShadow = o.receiveShadow = true; if (m.userData.sk) skinSeed(o, m, (seedV = (seedV * 16807 + 11) % 2147483647) / 2147483647); return o; };
+  let seedV = 12345, seedN2 = 0; /* per-mesh pattern seed chain, restarted from the actor name in actor() (visual only) */
+  const mkM = g => mk(g, machM);
   const fx1 = o => { o.layers.set(1); return o; }; // layer 1 = skipped by the AO pass
   const blob = (s) => { const b = fx1(new THREE.Mesh(blobG, blobM)); b.scale.setScalar(s); b.position.y = .025; b.renderOrder = 1; return b; };
 
@@ -203,6 +206,10 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
       [...seg(sx, .56, 0, sx, .33, -.06, .066), ...Sd], [...seg(sx, .33, -.06, gx + .02, .3, -.33, .052), ...Sk], [...seg(sx, .33, -.06, sx - .05, .31, -.2, .066), ...A], [Sp(.056), T(gx + .02, .3, -.34), ...Sk], ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.009, .05, 5), T(gx + .02 + i * .025, .3, -.4, -Z), 0x1a1214, .4, .3]),
       [...seg(-sx, .56, 0, -sx + .02, .34, -.2, .066), ...Sd], [...seg(-sx + .02, .34, -.2, gx - .03, .3, -.7, .052), ...Sk], [...seg(-sx + .02, .34, -.2, -sx - .02, .32, -.42, .066), ...A], [Sp(.056), T(gx - .03, .31, -.71), ...Sk], ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.009, .05, 5), T(gx - .03 + i * .025, .31, -.77, -Z), 0x1a1214, .4, .3]),
       [...seg(0, .6, .03, 0, .73, -.06, .062), ...Sk], [Sp(.1, 12, 8), T(0, .64, .05, 0, 0, 0, 1.5, .75, 1), ...Sd], ...[.64, .68, .72].map(y => [new THREE.TorusGeometry(.06, .01, 5, 12), T(0, y, y * .0 - (y - .6) * .6 + .03, Z + .5, 0, 0), ...Sd]),
+      /* sculpting: elbow spurs, forearm and shoulder muscle bulges, dorsal spines, thick neck tendons */
+      ...[1, -1].flatMap(x => [[new THREE.ConeGeometry(.022, .12, 6), T(x * (sx + .04), .335, -.02 - (x < 0) * .18, 0, 0, -x * 1.9), ...Sd], [Sp(.062), T(x > 0 ? sx : -sx + .02, x > 0 ? .33 : .34, x > 0 ? -.06 : -.2, 0, 0, 0, 1.25, 1, 1.25), ...Sk], [Sp(.07), T(x * (sx - .01), .52, 0, 0, 0, 0, .95, 1.5, 1), ...Sm],
+        [...seg(x * .045, .66, .07, x * .1, .55, -.02, .016), ...Sd]]),
+      ...[0, 1, 2].map(i => [new THREE.ConeGeometry(.018 - i * .003, .12 - i * .02, 6), T(0, .56 - i * .13, .28 + i * .01, -.9, 0, 0), ...Sd]),
       ...rifleParts(gx, Tm)]);
     // head, local to the neck pivot: skull sweeps back, face is narrow and noseless, mandible tusks flank a wide dark mouth
     const eyeP = [1, -1].map(x => [Sp(.02, 8, 6), T(x * .052, .128, -.112, 0, 0, x * .4, 2.1, .75, .9)]);
@@ -210,12 +217,13 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
       [RB(.17, .03, .07, .012), T(0, .158, -.1, .15), ...Sd], ...[1, -1].map(x => [Sp(.03, 8, 6), T(x * .05, .128, -.1, 0, 0, x * .4, 1.5, .7, .8), ...Sd]),
       ...[1, -1].map(x => [B(.006, .016, .01), T(x * .011, .078, -.138), 0x1a1214, .5, 0]), [B(.075, .009, .02), T(0, .04, -.112), 0x1a0e10, .5, 0],
       ...[1, -1].flatMap(x => [[new THREE.ConeGeometry(.007, .045, 5), T(x * .036, .052, -.122), 0xcfc8b0, .4, 0], [...seg(x * .055, .06, -.085, x * .07, -.005, -.115, .011), ...Sd], [new THREE.ConeGeometry(.016, .075, 5), T(x * .105, .15, .07, 0, 0, -x * (Z - .35)), ...Sd]]),
+      ...[1, -1].flatMap(x => [[Sp(.026, 8, 6), T(x * .062, .1, -.098, 0, 0, 0, 1, .8, 1.2), ...Sm], [...seg(x * .03, .0, -.02, x * .045, -.075, -.1, .014), ...Sd]]), [Sp(.04, 10, 8), T(0, -.012, -.09, 0, 0, 0, 1, .8, 1.1), ...Sm],
       ...(s.helm ? [[new THREE.SphereGeometry(.105, 16, 10, Math.PI / 2 - 1.3, 2.6, .3, 1.7), T(0, .14, .05, 0, 0, 0, .92 * 1.06, 1.08 * 1.06, 1.7 * 1.04), ...A]] : [[Sp(.045, 8, 6), T(0, .2, -.02, 0, 0, 0, 1.6, .5, 2.6), ...Sd], [RB(.15, .012, .05, .006), T(0, .19, -.115, .1), ...Sd]]),
       ...(s.crest ? [[RB(.022, .05, .34, .01), T(0, .252, .09, .3), ...Sd], [B(.01, .008, .26), T(0, .283, .09, .3), ...Tm], ...[0, 1, 2, 3].map(i => [new THREE.ConeGeometry(.012, .05, 5), T(0, .27 - i * .012, .0 + i * .085, -.3 + i * .15), ...Sd])] : []),
       ...(s.horns ? [[new THREE.ConeGeometry(.04, .3, 8), T(.13, .3, 0, 0, 0, -.5), ...Tm], [new THREE.ConeGeometry(.04, .3, 8), T(-.13, .3, 0, 0, 0, .5), ...Tm]] : [])]);
     const visor = merge(eyeP);
     // digitigrade legs: thigh slopes forward to the knee, calf swings back to a thin ankle, a toed foot points forward. Cloth thigh wraps, skin lower leg, flat armour plates (no ball joints)
-    const thigh = merge([[...seg(0, -.02, .09, 0, -.43, 0, .105 * k), ...Cl], [...seg(0, -.02, .09, 0, -.2, .05, .115 * k), ...Cl], [RB(.15 * k, .22, .05, .02), T(0, -.2, -.075 * k, .3), ...A], [RB(.17 * k, .05, .13, .02), T(0, -.43, -.03), ...A], [Cy(.113 * k, .113 * k, .035, 10), T(0, -.12, .06, .5), ...Tm]]);
+    const thigh = merge([[...seg(0, -.02, .09, 0, -.43, 0, .105 * k), ...Cl], [...seg(0, -.02, .09, 0, -.2, .05, .115 * k), ...Cl], [RB(.15 * k, .22, .05, .02), T(0, -.2, -.075 * k, .3), ...A], [RB(.17 * k, .05, .13, .02), T(0, -.43, -.03), ...A], [Cy(.113 * k, .113 * k, .035, 10), T(0, -.12, .06, .5), ...Tm], [new THREE.ConeGeometry(.026, .1, 6), T(0, -.43, -.1, -Z * .8), ...Sd]]);
     const shin = merge([[...seg(0, -.02, .02, 0, -.2, .1, .078 * k), ...Cl], [...seg(0, -.2, .1, 0, -.36, .1, .042), ...Sd], [...seg(0, -.36, .1, 0, -.47, -.04, .045), ...Sd], [RB(.14 * k, .03, .2, .02), T(0, -.49, -.1), 0x1a1214, .8, 0], [RB(.09 * k, .2, .045, .015), T(0, -.2, -.065, -.15), ...A],
       ...[-1, 0, 1].map(i => [new THREE.ConeGeometry(.012, .06, 5), T(i * .04, -.49, -.2, -Z), 0x1a1214, .4, .3])]);
     const glow = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: .08, metalness: .6, emissive: s.glow, emissiveIntensity: 2.6 });
@@ -249,7 +257,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
         ...[0, 1, 2, 3, 4, 5].map(i => [B(.03, .02, .1), T(Math.cos(i * 1.047) * .29, .075, Math.sin(i * 1.047) * .29, 0, -i * 1.047 + Z, 0), ...GUN])]),
       eye: merge([[Sp(.075, 12, 8), T(0, 0, -.335)], [Cy(.105, .105, .012, 14), T(0, -.207, 0)], [Sp(.022, 6, 4), T(.56, -.02, .15)], [Sp(.022, 6, 4), T(-.56, -.02, .15)]]),
       glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff4a22).multiplyScalar(2.6) }) };
-    const g = new THREE.Group(), upper = new THREE.Group(); upper.add(mk(droneG.body), mk(droneG.eye, droneG.glow));
+    const g = new THREE.Group(), upper = new THREE.Group(); upper.add(mk(droneG.body, machM), mk(droneG.eye, droneG.glow));
     const flash = fx1(new THREE.Mesh(flashG, flashM[1])); flash.position.set(0, -.02, -.5); flash.scale.setScalar(.7); flash.visible = false; upper.add(flash);
     const b = blob(1.4); g.add(upper, b);
     return { group: g, upper, flash, blob: b };
@@ -259,7 +267,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
     coreG ||= { body: merge([[lathe([[0, 0], [.72, 0], [.74, .12], [.56, .3], [.45, .36], [0, .36]], 20), null, ...H], [lathe([[0, 2.0], [.45, 2.0], [.56, 2.06], [.6, 2.3], [.3, 2.42], [0, 2.42]], 20), null, ...H],
         ...[0, 1, 2, 3].map(i => { const a = i * Z + .78; return [...seg(Math.cos(a) * .5, .34, Math.sin(a) * .5, Math.cos(a) * .44, 2.02, Math.sin(a) * .44, .04), ...GUN]; }),
         ...[.7, 1.2, 1.7].map(y => [new THREE.TorusGeometry(.46, .035, 8, 24), T(0, y, 0, Z), 0x8a9098, .3, 1])]), in: Cy(.3, .3, 1.66, 20) };
-    const g = new THREE.Group(); g.add(mk(coreG.body)); const gm = new THREE.MeshBasicMaterial({ color: 0xd040ff }), i = new THREE.Mesh(coreG.in, gm); i.position.y = 1.18; g.add(i, blob(2.4));
+    const g = new THREE.Group(); g.add(mk(coreG.body, machM)); const gm = new THREE.MeshBasicMaterial({ color: 0xd040ff }), i = new THREE.Mesh(coreG.in, gm); i.position.y = 1.18; g.add(i, blob(2.4));
     return { group: g, glowMat: gm };
   }
   function tag(name) {
@@ -273,7 +281,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
     const g = new THREE.Group(), upper = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), legs = [];
     const H = [0x403c3a, .4, .85], R = [0x86261d, .5, .65], D2 = [0x1c1b1d, .5, .8];
     upper.position.y = .95; body.position.y = .55; upper.add(body);
-    const bm = mk(merge([[RB(1.35, .52, 1.8, .16), null, ...H], [RB(.95, .2, 1.25, .08), T(0, .33, .08), ...R], [RB(1.2, .12, 1.4, .05), T(0, -.28, .0), ...D2],
+    const bm = mkM(merge([[RB(1.35, .52, 1.8, .16), null, ...H], [RB(.95, .2, 1.25, .08), T(0, .33, .08), ...R], [RB(1.2, .12, 1.4, .05), T(0, -.28, .0), ...D2],
       ...[-1, 1].flatMap(x => [[RB(.28, .34, .95, .06), T(x * .8, .06, .05), ...R], [Cy(.05, .05, .5, 8), T(x * .8, .1, -.7, Z), ...GUN], [Cy(.07, .07, .08, 8), T(x * .8, .1, -.95, Z), ...GUN]]),
       [RB(.8, .46, .12, .04), T(0, .02, .93), ...D2], ...[-.28, 0, .28].map(x => [B(.1, .34, .14), T(x, .5, .55), ...GUN]), [Cy(.04, .04, .9, 6), T(.6, .62, .5, .2, 0, .1), ...GUN], [Cy(.012, .012, .5, 5), T(-.5, .9, .6), ...GUN]]));
     body.add(bm);
@@ -281,13 +289,13 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
     const hc = new THREE.Color(), hot = new THREE.Color(0xff7a18), cool = new THREE.Color(0xc02808);
     live(vent, t => { const f = .55 + .45 * Math.sin(t * 3.1); ventMat.color.copy(cool).lerp(hot, f).multiplyScalar(1.6 + f * 1.3); });
     head.position.set(0, .98, -.5); const eyeM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3010).multiplyScalar(2.6) });
-    head.add(mk(merge([[Sp(.3, 16, 10), T(0, .1, 0, 0, 0, 0, 1.15, .7, 1.25), ...H], [Cy(.3, .34, .1, 16), T(0, -.04, 0), ...D2], [Cy(.075, .095, 1.2, 12), T(.24, .08, -.95, Z), ...GUN], [Cy(.075, .095, 1.2, 12), T(-.24, .08, -.95, Z), ...GUN],
+    head.add(mkM(merge([[Sp(.3, 16, 10), T(0, .1, 0, 0, 0, 0, 1.15, .7, 1.25), ...H], [Cy(.3, .34, .1, 16), T(0, -.04, 0), ...D2], [Cy(.075, .095, 1.2, 12), T(.24, .08, -.95, Z), ...GUN], [Cy(.075, .095, 1.2, 12), T(-.24, .08, -.95, Z), ...GUN],
       [Cy(.1, .1, .16, 12), T(.24, .08, -1.6, Z), ...D2], [Cy(.1, .1, .16, 12), T(-.24, .08, -1.6, Z), ...D2], [RB(.5, .1, .3, .04), T(0, .3, .05), ...R], [Cy(.012, .012, .36, 5), T(.18, .42, .1), ...GUN]])), new THREE.Mesh(merge([[Sp(.075, 10, 8), T(0, .13, -.38)], [Sp(.04, 8, 6), T(.14, .2, -.33)], [Sp(.04, 8, 6), T(-.14, .2, -.33)]]), eyeM));
     upper.add(head); const flash = fx1(new THREE.Mesh(flashG, flashM[1])); flash.position.set(0, .08, -1.8); flash.scale.setScalar(1.2); flash.visible = false; head.add(flash);
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       const hip = new THREE.Group(), knee = new THREE.Group(); hip.position.set(x * .62, 1.38, z * .62);
-      hip.add(mk(merge([[Sp(.18), null, ...R], [...seg(0, 0, 0, x * .6, -.55, z * .2, .15), ...H], [RB(.26, .2, .32, .05), T(x * .3, -.26, z * .1, 0, 0, -x * .5), ...R]])));
-      knee.position.set(x * .6, -.55, z * .2); knee.add(mk(merge([[Sp(.14), null, ...R], [...seg(0, 0, 0, x * .2, -.72, z * .05, .115), ...GUN], [RB(.2, .4, .22, .04), T(x * .08, -.34, z * .02, 0, 0, -x * .2), ...R], [RB(.44, .12, .6, .04), T(x * .2, -.77, z * .07), ...H], [RB(.46, .03, .62, .01), T(x * .2, -.82, z * .07), 0x0a0a0c, .9, 0]])));
+      hip.add(mkM(merge([[Sp(.18), null, ...R], [...seg(0, 0, 0, x * .6, -.55, z * .2, .15), ...H], [RB(.26, .2, .32, .05), T(x * .3, -.26, z * .1, 0, 0, -x * .5), ...R]])));
+      knee.position.set(x * .6, -.55, z * .2); knee.add(mkM(merge([[Sp(.14), null, ...R], [...seg(0, 0, 0, x * .2, -.72, z * .05, .115), ...GUN], [RB(.2, .4, .22, .04), T(x * .08, -.34, z * .02, 0, 0, -x * .2), ...R], [RB(.44, .12, .6, .04), T(x * .2, -.77, z * .07), ...H], [RB(.46, .03, .62, .01), T(x * .2, -.82, z * .07), 0x0a0a0c, .9, 0]])));
       hip.add(knee); g.add(hip); legs.push({ hip, knee, pair: x * z > 0 ? 0 : 1 });
     }
     const legL = new THREE.Object3D(), legR = new THREE.Object3D(), shinL = new THREE.Object3D(), shinR = new THREE.Object3D();
@@ -299,7 +307,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
   function mite() {
     const g = new THREE.Group(), upper = new THREE.Group(), Dm = [0x4a3f3d, .5, .8], Rm = [0x8f1c15, .45, .5];
     const prongs = []; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3; prongs.push([...seg(Math.cos(a) * .2, .0, Math.sin(a) * .2, Math.cos(a) * .42, -.17, Math.sin(a) * .42, .025), ...GUN], [Sp(.03, 6, 4), T(Math.cos(a) * .42, -.17, Math.sin(a) * .42), ...Rm]); }
-    upper.add(mk(merge([[Sp(.26, 16, 10), T(0, 0, 0, 0, 0, 0, 1, .72, 1), ...Dm], [new THREE.TorusGeometry(.29, .03, 8, 20), T(0, -.02, 0, Z), ...GUN], [Cy(.13, .16, .15, 10), T(0, -.2, 0), ...Rm], [Cy(.15, .15, .035, 10), T(0, -.2, 0), 0xc8a020, .5, .4],
+    upper.add(mkM(merge([[Sp(.26, 16, 10), T(0, 0, 0, 0, 0, 0, 1, .72, 1), ...Dm], [new THREE.TorusGeometry(.29, .03, 8, 20), T(0, -.02, 0, Z), ...GUN], [Cy(.13, .16, .15, 10), T(0, -.2, 0), ...Rm], [Cy(.15, .15, .035, 10), T(0, -.2, 0), 0xc8a020, .5, .4],
       [RB(.2, .08, .16, .03), T(0, .12, .05), ...GUN], [Cy(.008, .008, .26, 5), T(.1, .3, .08), ...GUN], [B(.06, .05, .08), T(0, .02, -.27), ...GUN], ...prongs])));
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xff2810 }), lamp = new THREE.Mesh(Sp(.055, 10, 8), lampMat); lamp.position.set(0, .19, -.02); upper.add(lamp);
     const on = new THREE.Color(0xff2810).multiplyScalar(4), off = new THREE.Color(0x2a0604); live(lamp, t => { lampMat.color.copy(((t * 4.2) % 1) < .3 ? on : off); });
@@ -310,12 +318,12 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
   // ---- defend target: pressure pump / generator with a damaged state
   function guard() {
     const g = new THREE.Group(), dmgG = new THREE.Group(), S1 = [0x56616b, .45, .8], S2 = [0x2b2f35, .5, .8], OR = [0xb8841f, .5, .5];
-    g.add(mk(merge([[RB(1.6, .22, 1.6, .06), T(0, .11, 0), 0x34383e, .6, .7], [lathe([[0, .22], [.64, .22], [.68, .34], [.6, .5], [.6, 1.7], [.5, 1.86], [0, 1.9]], 24), null, ...S1],
+    g.add(mkM(merge([[RB(1.6, .22, 1.6, .06), T(0, .11, 0), 0x34383e, .6, .7], [lathe([[0, .22], [.64, .22], [.68, .34], [.6, .5], [.6, 1.7], [.5, 1.86], [0, 1.9]], 24), null, ...S1],
       ...[.62, 1.0, 1.38, 1.66].map(y => [new THREE.TorusGeometry(.62, .04, 8, 28), T(0, y, 0, Z), ...S2]), ...[-1, 1].flatMap(x => [[Cy(.1, .1, 1.0, 10), T(x * .95, .85, 0, 0, 0, Z), 0x8a9098, .35, 1], [Cy(.3, .3, 1.1, 16), T(x * 1.2, .8, .05), ...OR], [Cy(.31, .31, .06, 16), T(x * 1.2, 1.38, .05), ...S2], [Cy(.31, .31, .06, 16), T(x * 1.2, .26, .05), ...S2], [new THREE.TorusGeometry(.13, .025, 6, 14), T(x * 1.2, 1.25, -.28, 0, 0, 0), 0xb02020, .4, .6]]),
       [RB(.5, .62, .3, .05), T(.95, .55, -.8), ...S2], [RB(.62, .3, .4, .05), T(-.9, .15, -.85), ...S2], [Cy(.012, .012, 1.0, 5), T(-.4, 2.35, .2), ...S2], [Cy(.05, .05, .18, 8), T(.4, 1.98, .3), ...S2]])));
     const coreMat = new THREE.MeshBasicMaterial({ color: 0x40ccff }); g.add(new THREE.Mesh(merge([[B(.2, 1.0, .06), T(0, 1.1, -.62)], [new THREE.TorusGeometry(.46, .035, 6, 24), T(0, 1.88, 0, Z)], [B(.4, .12, .02), T(.95, .66, -.96)], [Sp(.045, 8, 6), T(-.4, 2.85, .2)]]), coreMat));
     // damage overlay: scorch, a sprung access plate, torn cables, hot sparks
-    dmgG.add(mk(merge([[Sp(.34, 10, 6), T(.12, .9, -.6, 0, 0, 0, 1, 1.5, .14), 0x0b0a0a, .95, 0], [Sp(.25, 10, 6), T(-.28, 1.55, -.55, 0, 0, 0, 1, 1, .12), 0x0b0a0a, .95, 0], [Sp(.3, 10, 6), T(1.2, 1.3, -.28, 0, 0, 0, 1, 1.1, .18), 0x0b0a0a, .95, 0],
+    dmgG.add(mkM(merge([[Sp(.34, 10, 6), T(.12, .9, -.6, 0, 0, 0, 1, 1.5, .14), 0x0b0a0a, .95, 0], [Sp(.25, 10, 6), T(-.28, 1.55, -.55, 0, 0, 0, 1, 1, .12), 0x0b0a0a, .95, 0], [Sp(.3, 10, 6), T(1.2, 1.3, -.28, 0, 0, 0, 1, 1.1, .18), 0x0b0a0a, .95, 0],
       [RB(.5, .85, .05, .02), T(-.3, 1.0, -.7, 0, .0, .55), 0x4a5058, .5, .8], ...[0, 1, 2].map(i => [Cap(.012, .3, 5), T(-.05 + i * .06, .55 - i * .02, -.72, .0, 0, .5 - i * .5), 0x151515, .6, .2])])));
     const sparks = new THREE.Mesh(merge([[Sp(.03, 6, 4), T(-.2, .5, -.68)], [Sp(.025, 6, 4), T(.0, .45, -.7)], [Sp(.03, 6, 4), T(-.35, 1.0, -.72)]]), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .8, .4).multiplyScalar(4) })); dmgG.add(sparks);
     dmgG.visible = false; g.add(dmgG, blob(2.8)); let dmg = 0; const cyan = new THREE.Color(0x40ccff), red = new THREE.Color(0xff2a10), tmp = new THREE.Color();
@@ -344,15 +352,36 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
     else g.add(mk(merge([[Cy(.042, .042, .15, 14), null, 0x8a9096, .5, .6], [Cy(.043, .043, .035, 14), T(0, .02, 0), 0xd8b020, .5, .3], [Cy(.036, .042, .03, 14), T(0, .09, 0), 0x3c4046, .4, .9], [Cy(.012, .012, .03, 8), T(0, .115, 0), 0x9aa0a8, .3, 1], [new THREE.TorusGeometry(.02, .004, 5, 10), T(.012, .13, 0, 0, Z, 0), 0xc0c4c8, .3, 1], ...[0, 1, 2, 3].map(i => [B(.012, .012, .012), T(Math.cos(i * 1.57) * .026, .075, Math.sin(i * 1.57) * .026), 0x15171b, .8, .2])])));
     return g;
   }
+  // extra procedural motion on top of fps.js animate(), called after its pose each frame: m.anim(a, time, dt). Organics (Vharek): breathing, idle head scan,
+  // hunched stance, head snap + shoulder kick on hit (a.flinch), death spasms. Machines: servo scan / hover bob. No gameplay state is touched.
+  function animFor(kind, m) {
+    const h = a => (a.id || 0) * 1.7;
+    if (kind === 'drone' || kind === 'mite') return (a, t) => { if (a.alive && m.upper) { m.upper.position.y = Math.sin(t * 3.1 + h(a)) * .045; m.upper.rotation.z += Math.sin(t * 2.3 + h(a)) * .05; } };
+    if (kind === 'walker') return (a, t) => { if (a.alive && m.head) m.head.rotation.y += Math.sin(t * .7 + h(a)) * .22 * (a.flashT > 0 ? 0 : 1); };
+    if (kind === 'frame') return (a, t) => { if (a.alive && m.head) { const idle = Math.hypot(a.vel.x, a.vel.z) < .3; m.head.rotation.y += (idle ? Math.sin(t * 1.1 + h(a)) * .35 : Math.sin(t * 7 + h(a)) * .015) + (Math.sin(t * 23 + h(a)) > .985 ? .08 : 0); } };
+    const S = SKINS[{ trooper: 'vharek' }[kind] || kind]; if (!S || S.human || S.frame || !m.upper) return null; // Vharek bodies only
+    const hunch = S.lean ? .16 : S.bulk ? .12 : .09;
+    return (a, t, dt) => {
+      const u = m.upper, hd = m.head, k = Math.min(1, Math.hypot(a.vel.x, a.vel.z) / 3);
+      if (a.alive) {
+        const b = Math.sin(t * 2.1 + h(a)) * .5 + .5, fl = Math.min(1, a.flinch || 0), side = a.id % 2 ? 1 : -1;
+        u.scale.set(1 + b * .01, 1 + b * .018, 1 + b * .012); u.rotation.x += hunch * (1 - k * .4);
+        hd.rotation.x += -hunch * .6 - fl * .5 + Math.sin(t * 1.3 + h(a)) * .03; hd.rotation.y += Math.sin(t * .6 + h(a)) * .14 * (1 - k); hd.rotation.z = fl * .3 * side;
+        u.rotation.z += fl * .12 * side; m.legL.rotation.z += fl * .05; m.legR.rotation.z -= fl * .05;
+      } else if (a.deadT < 1.4) { const f = Math.max(0, 1 - a.deadT / 1.4), j = Math.sin(a.deadT * 47 + h(a)) * f; m.legL.rotation.z += j * .18; m.legR.rotation.z -= j * .15; u.rotation.z += j * .1; hd.rotation.z = j * .25; m.legR.rotation.x += Math.sin(a.deadT * 31) * f * .12; }
+    };
+  }
   function actor(kind, team, scale, name) {
     let m = humans && humans.actor(kind, team, scale, name); if (m) { if (team === 0 && name) { m.tag = tag(name); m.tag.position.y = 2.3 * (scale || 1); /* glTF group is unscaled */ m.group.add(m.tag); } return m; }
+    seedV = 1 + hashS(name || 'e' + seedN2++) % 2147483000;
     if (kind === 'walker') m = walker(); else if (kind === 'limpet') m = limpet();
     else if (kind === 'mite') { m = mite(); m.group.scale.setScalar(scale ? scale * .9 : .55); }
     else if (kind === 'drone') m = drone();
     else if (kind === 'guard') m = guard();
     else if (kind === 'core') m = core();
     else if (kind === 'saboteur') { m = humanoid('saboteur', scale, team, ghostM, ghostM); m.group.traverse(o => { if (o.isMesh) o.castShadow = false; }); ghostTick(m.upper.children[0]); }
-    else m = humanoid({ officer: 'officer', torv: 'torv', vip: 'vip', frame: 'frame', marine: 'trooper0', trooper: team ? 'vharek' : 'trooper0', brute: 'brute', warden: 'warden', archon: 'archon', sniper: 'sniper', bulwark: 'bulwark', breacher: 'breacher' }[kind] || (team ? 'vharek' : 'trooper0'), scale, team, undefined, undefined, name);
+    else { const sk = { officer: 'officer', torv: 'torv', vip: 'vip', frame: 'frame', marine: 'trooper0', trooper: team ? 'vharek' : 'trooper0', brute: 'brute', warden: 'warden', archon: 'archon', sniper: 'sniper', bulwark: 'bulwark', breacher: 'breacher' }[kind] || (team ? 'vharek' : 'trooper0'), S = SKINS[sk];
+      m = humanoid(sk, scale, team, S.frame ? machM : S.human ? mat : alienM, undefined, name); }
     if (kind === 'sniper') { // long rifle on a bipod, scope, red laser emitter under the barrel
       m.upper.add(mk(merge([[Cy(.024, .024, .95, 10), T(.13, .385, -1.38, Z), ...GUN], [Cy(.036, .036, .14, 10), T(.13, .385, -1.88, Z), 0x2c2f35, .3, 1], [RB(.07, .1, .5, .016), T(.13, .39, -.62), ...GUN],
         [Cy(.045, .05, .34, 12), T(.13, .5, -.62, Z), ...GUN], [Cy(.06, .06, .05, 12), T(.13, .5, -.8, Z), 0x1a1c20, .2, .6], ...[1, -1].map(x => [Cy(.007, .007, .36, 6), T(.13 + x * .06, .26, -1.2, 0, 0, x * .3), 0x2c2f35, .4, .9]), [RB(.05, .06, .16, .012), T(.13, .33, -1.0), ...GUN]])));
@@ -385,6 +414,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
       const lm = new THREE.MeshBasicMaterial({ color: 0x40ff40 }); m.led = new THREE.Mesh(Sp(.018, 6, 4), lm); m.led.position.set(.24, .13, .335); m.upper.add(m.led); const on = new THREE.Color(0x40ff40).multiplyScalar(4), off = new THREE.Color(0x082008);
       live(m.led, t => { lm.color.copy(((t * 2.2) % 1) < .2 ? on : off); });
     }
+    m.anim = animFor(kind, m);
     if (team === 0 && name) { m.tag = tag(name); m.tag.position.y = 2.3 / scale; m.group.add(m.tag); }
     return m;
   }

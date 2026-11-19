@@ -1013,6 +1013,7 @@ async function run(root, opts, resolve) {
         m.group.position.set(a.pos.x, .16 * e * a.sc - Math.max(0, a.deadT - 5) * .3, a.pos.z);
         ease(m.legL, -.55); ease(m.legR, .25); ease(m.shinL, -1.1); ease(m.shinR, -.45); ease(m.upper, -.3); ease(m.head, .4); m.upper.rotation.y += (side * .35 - m.upper.rotation.y) * Math.min(1, 5 * dt); }
       if (a.deadT > 7 && !skirmish) m.group.visible = false;
+      if (m.anim) m.anim(a, time, dt);
       if (m.flash) m.flash.visible = false; return; }
     m.group.position.copy(a.pos); m.group.rotation.set(0, a.yaw, 0);
     if (m.legL) {
@@ -1026,6 +1027,7 @@ async function run(root, opts, resolve) {
       m.head.rotation.set(a.pitch * .28 - br * 2, -Math.sin(w) * .05 * k, 0);
     } else if (m.upper) { m.upper.rotation.x = a.pitch + Math.hypot(a.vel.x, a.vel.z) * -.035; m.upper.rotation.z = -a.flinch * .5 + Math.sin(time * 1.7 + a.id) * .08; if (m.blob) m.blob.position.y = .03 - a.pos.y; }
     if (m.glowMat) m.glowMat.color.setHSL(.8, 1, .5 + .2 * Math.sin(time * 5 + a.id) + (1 - a.hp / a.maxHp) * .25).multiplyScalar(2.2);
+    if (m.anim) m.anim(a, time, dt);
     a.flinch = Math.max(0, a.flinch - dt * 5);
     if (m.flash) { a.flashT -= dt; m.flash.visible = a.flashT > 0; if (a.flashT > 0) m.flash.rotation.z = Math.random() * 6; }
   }
