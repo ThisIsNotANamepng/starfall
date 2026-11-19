@@ -188,3 +188,11 @@
 - Source: rendered by this game itself (no third-party content): `test/chrome.sh pv-<id> "fps.html?shot&map=<id>&allies=0&enemies=1&idle&noauto&q=high&nohud&pose=<x>,<y>,<yaw>,-0.04" 14000 960,540`, poses chosen by the most open view of each arena's grid (deck 11,13,4.45; ring 17,15,4.45; yard 4,23,4.71; forge 5,39,4.97; frost 39,4,1.83; sanctum 39,50,1.05), then saved as JPEG q80 with Pillow. Re-render after an arena's look changes.
 - License: same as the project (original work).
 - SHA-256: deck 60b7d94c…f20a, forge f3a9ba21…f33d, frost 0d55a274…45c1, ring bcefb0a2…20f8, sanctum 81f80d6d…c544, yard c99c8d93…c704 (full hashes: `sha256sum assets/previews/*.jpg`).
+
+## assets/hdri/ (environment reflection / image-based light, planet-surface themes only)
+
+All four are Poly Haven HDRIs, **CC0 1.0** (https://polyhaven.com/license), 1k Radiance `.hdr`, downloaded 2026-11-18 from `https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/<id>_1k.hdr`. Used by `src/fps-hdri.js` through `makeEnv` (the visible sky stays procedural); the game runs without them (procedural probe).
+- `assets/hdri/kessar.hdr` = Valley of Desolation (https://polyhaven.com/a/valley_of_desolation), 1481806 bytes; theme `kessar`.
+- `assets/hdri/ice.hdr` = Snow Field (https://polyhaven.com/a/snow_field), 1364880 bytes; theme `ice`.
+- `assets/hdri/earth.hdr` = Drakensberg Solitary Mountain, pure sky (https://polyhaven.com/a/drakensberg_solitary_mountain_puresky), 1081235 bytes; themes `earth`, `skyhook`.
+- `assets/hdri/ashfall.hdr` = Rogland Sunset (https://polyhaven.com/a/rogland_sunset), 1487232 bytes; theme `ashfall`.

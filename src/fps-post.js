@@ -11,8 +11,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-// Exposure that gives the same mid-grey as the old ACES curve at the theme's `expo` (fitted on a grey ramp, see CLAUDE.md "Quality").
-export const TM_EXPO = { agx: 1.03, neutral: 1.34 };
+// Exposure multiplier + contrast about mid-grey (applied to luminance, hue kept) that make each tone mapper reproduce the old ACES look at the theme's `expo`
+// (least-squares fit on the luminance percentiles of the level-0 baseline shot, 2026-11-18). AgX alone lifts shadows and is flat, hence the contrast.
+export const TM_EXPO = { agx: .945, neutral: 1.41, aces: 1 }, TM_CON = { agx: 1.3, neutral: 1, aces: 1 };
 export const TM_TYPE = { agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping, aces: THREE.ACESFilmicToneMapping };
 
 // FXAA (medium fallback only) + slight chromatic aberration + vignette + film grain, applied on the display-referred image
@@ -126,8 +127,8 @@ class AdaptPass extends Pass {
 }
 
 // scene-referred exposure: theme exposure (uBase) x eye adaptation factor (uAd = 0 turns the eye off); the tone mapper itself then runs at exposure 1
-const Expose = { uniforms: { tDiffuse: { value: null }, tAd: { value: null }, uBase: { value: 1 }, uAd: { value: 1 } }, vertexShader: VS,
-  fragmentShader: 'uniform sampler2D tDiffuse,tAd;uniform float uBase,uAd;varying vec2 vUv;void main(){float f=mix(1.,texelFetch(tAd,ivec2(0),0).r,uAd);gl_FragColor=vec4(texture2D(tDiffuse,vUv).rgb*uBase*f,1.);}' };
+const Expose = { uniforms: { tDiffuse: { value: null }, tAd: { value: null }, uBase: { value: 1 }, uAd: { value: 1 }, uK: { value: 1 } }, vertexShader: VS,
+  fragmentShader: 'uniform sampler2D tDiffuse,tAd;uniform float uBase,uAd,uK;varying vec2 vUv;void main(){float f=mix(1.,texelFetch(tAd,ivec2(0),0).r,uAd);vec3 c=texture2D(tDiffuse,vUv).rgb;float l=max(dot(c,vec3(.2126,.7152,.0722)),1e-4);c*=pow(l/.18,uK-1.);gl_FragColor=vec4(c*uBase*f,1.);}' };
 
 // opt: { tm: 'agx'|'neutral'|'aces' (the renderer's tone mapper is set by the caller from post.tm) }
 export function makePost(renderer, scene, camera, vmScene, vmCam, opt = {}) {
@@ -158,7 +159,7 @@ export function makePost(renderer, scene, camera, vmScene, vmCam, opt = {}) {
       taa.valid = 0; if (aa !== 'taa') camera.clearViewOffset();
     },
     aa: () => aa,
-    setExposure(e) { base = e * (TM_EXPO[tm] || 1); expo.uniforms.uBase.value = base; },
+    setExposure(e) { base = e * TM_EXPO[tm]; expo.uniforms.uBase.value = base; expo.uniforms.uK.value = TM_CON[tm]; },
     resetAdapt() { adapt.reset = 1; },
     adaptValue() { /* debug only (stalls the GPU): [factor, log2 luminance, reference] */ const b = new Uint16Array(4); renderer.readRenderTargetPixels(adapt.st[adapt.s], 0, 0, 1, 1, b); return [0, 1, 2].map(i => +THREE.DataUtils.fromHalfFloat(b[i]).toFixed(2)); },
     setDof(w, focus) { taa.dof = aa === 'taa' ? w : 0; taa.focus = Math.max(.4, focus); },
