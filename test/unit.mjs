@@ -18,7 +18,7 @@ import { cleanStats, hostNet, safeObj } from '../src/fps-net.js';
 import { pair } from '../src/net.js';
 
 const L = levels();
-assert.equal(L.missions, 24); assert.equal(L.maps, 6); assert.equal(L.distinctLayouts, 30);
+assert.equal(L.missions, 24); assert.equal(L.maps, 11); assert.equal(L.distinctLayouts, 35);
 assert.equal(arsenal(), true);
 
 const hit = (w, kind, rear = false) => damageParts(WEAPONS[w].dmg ?? WEAPONS[w].damage, { K: KINDS[kind] }, WEAPONS[w], rear).hp;

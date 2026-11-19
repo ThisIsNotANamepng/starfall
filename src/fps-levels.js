@@ -139,6 +139,11 @@ export const MAP_DEFS = [
   { id: 'forge', name: 'Orrin Assembly Halls', gen: 'arena-forge', size: [54, 54], theme: 'foundry' },
   { id: 'frost', name: 'Harrow Reactor District', gen: 'arena-frost', size: [62, 56], theme: 'ice' },
   { id: 'sanctum', name: 'Crown Galleries', gen: 'arena-sanctum', size: [66, 66], theme: 'lattice' },
+  { id: 'crater', name: 'Kethra Crater Rim', gen: 'arena-crater', size: [60, 54], theme: 'ashfall' },
+  { id: 'geneva', name: 'Geneva Admiralty Quarter', gen: 'arena-geneva', size: [60, 56], theme: 'earth' },
+  { id: 'copernicus', name: 'Copernicus Dry Docks', gen: 'arena-copernicus', size: [62, 50], theme: 'luna' },
+  { id: 'anchor', name: 'Quito Anchor Station', gen: 'arena-anchor', size: [60, 56], theme: 'skyhook' },
+  { id: 'maw', name: "Varkhul's Maw", gen: 'arena-maw', size: [66, 54], theme: 'maw' },
 ];
 
 export function buildLevel(def, skirmish, raw) {
@@ -154,7 +159,7 @@ export function buildLevel(def, skirmish, raw) {
 export function selfCheck() {
   const fail = (n, m) => { throw new Error(n + ': ' + m); };
   if (CAMPAIGN_DEFS.length !== 24) fail('campaign', 'need 24 missions, have ' + CAMPAIGN_DEFS.length);
-  if (MAP_DEFS.length !== 6) fail('maps', 'need 6 skirmish maps, have ' + MAP_DEFS.length);
+  if (MAP_DEFS.length !== 11) fail('maps', 'need 11 skirmish maps, have ' + MAP_DEFS.length);
   const hashes = new Map(), built = [];
   const hash = L => { let h = 2166136261; for (const v of L.t) h = Math.imul(h ^ v, 16777619); return h + ':' + L.w + 'x' + L.h; };
   for (const d of CAMPAIGN_DEFS) {
