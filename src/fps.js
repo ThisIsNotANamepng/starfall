@@ -394,7 +394,8 @@ async function run(root, opts, resolve) {
     if (!team) uenFriends++; if (skirmish) { const b = actors.findLast(o => o.team === team && !o.isPlayer && !o.remote); a.tookBot = !!b; a.tookKind = b?.kind; if (b) dropRemote(b); } // skirmish: a friend takes a CPU slot of their side
     return a;
   }
-  function dropRemote(a) { if (a.kit) { addPickup('shield', a.pos.x, a.pos.z, true).hp = a.kit; a.kit = 0; log('shield dropped', a.name); } /* a friend who leaves carrying a shield drops it, like a death */ const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); a.alive = false; if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); const t = a.model.tag; if (t) { t.material.map?.dispose(); t.material.dispose(); } a.model.group.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); } // free what only this body owns (name tag, per-actor skeleton); geometry/materials are shared
+  function freeModel(a) { const g = a.model.group; g.visible = false; scene.remove(g); const t = a.model.tag; if (t) { t.material.map?.dispose(); t.material.dispose(); } g.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); } // frees only what this body owns (name tag, per-actor skeleton); geometry/materials are shared
+  function dropRemote(a) { if (a.kit) { addPickup('shield', a.pos.x, a.pos.z, true).hp = a.kit; a.kit = 0; log('shield dropped', a.name); } /* a friend who leaves carrying a shield drops it, like a death */ const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); a.alive = false; if (a.model) { freeModel(a); }
     if (a.remote) { if (!a.team) uenFriends--; if (skirmish && a.tookBot) { const s = L.spawns[a.team][nid % L.spawns[a.team].length]; mkActor(a.tookKind || (a.team ? foes[nid % foes.length] : 'officer'), a.team, cx(s.x), cx(s.y), SKIRMISH_NAMES[a.team][nid % SKIRMISH_NAMES[a.team].length], 'hunt'); } } } // ...and the CPU slot comes back when they leave
   function remoteUpdate(a, dt) {
     const n = a.net, k = Math.min(1, 20 * dt); a.pos.x += (n.x - a.pos.x) * k; a.pos.y += (n.y - a.pos.y) * k; a.pos.z += (n.z - a.pos.z) * k; a.vel.set(n.vx, 0, n.vz); a.yaw = n.yaw; a.pitch = n.pitch; a.crouch = n.crouch; a.aim = n.aim; if (a.alive) collide(a.pos, a.r, false); // walls stop a friend whatever they report
@@ -1070,6 +1071,8 @@ async function run(root, opts, resolve) {
     updateProjs(dt);
     if (tscale < 3 && (ventT -= dt) <= 0) { ventT = .09; for (const v of world.vents) if (Math.random() < .5 && Math.abs(v.x - P.pos.x) + Math.abs(v.z - P.pos.z) < 26) fx.smoke(v.x, .12, v.z, v.nx * .5 + (Math.random() - .5) * .2, .7 + Math.random() * .4, v.nz * .5 + (Math.random() - .5) * .2, 1.5 + Math.random(), .55, .11, 0xb4bcc4); }
     for (const p of pickups) { if (p.on) { p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .9 + Math.sin(time * 2 + p.x) * .08; } else if ((p.t -= dt) <= 0 && !p.temp) { p.on = true; p.mesh.visible = true; } }
+    for (let i = pickups.length; i--;) if (pickups[i].temp && !pickups[i].on) { scene.remove(pickups[i].mesh); pickups.splice(i, 1); } // collected drops are gone for good (the co-op snap lists only p.on)
+    if (!skirmish && !isClient) for (let i = actors.length; i--;) { const a = actors[i]; if (!a.alive && a.deadT > 7 && a.model && !a.isPlayer && !a.remote && !a.static && a !== st?.vip && a !== st?.boss) { freeModel(a); actors.splice(i, 1); } } // campaign corpses: hidden after 7 s, now gone (keeps loops and co-op snaps short)
     missionTick(dt);
     pumpRadio(dt); decayFx(dt);
     if (auto && time > (opts.maxTime || 1800)) { log('autoplay timeout', objText, 'near', nearCon && nearCon.label, 'path', P.ai.path && P.ai.path.length, 'target', P.ai.target && P.ai.target.name); finish(false, 'autoplay timeout'); }

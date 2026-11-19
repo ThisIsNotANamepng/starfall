@@ -62,7 +62,7 @@ export function hostNet(c) {
   function forFriend(m, me) { // nearest actors/projectiles only (see ACT_CAP)
     const keep = me.keep ||= new Set(), boss = c.st?.boss, sc = actors.map((o, i) => [o === me || o === c.P || o.remote || o.static || o === boss ? -1e9 : Math.hypot(o.pos.x - me.pos.x, o.pos.z - me.pos.z) - (keep.has(o.id) ? 8 : 0), i]);
     sc.sort((x, y) => x[0] - y[0]); keep.clear(); const nT = [0, 0], a = [];
-    for (const [v, i] of sc) { const t = actors[i].team ? 1 : 0; if (v > -1e9 && nT[t] >= ACT_CAP / 2) continue; nT[t]++; keep.add(actors[i].id); a.push(m.a[i]); }
+    for (const [v, i] of sc) { const t = actors[i].team ? 1 : 0; if (v > -1e9 && (nT[t] >= ACT_CAP / 2 || (!actors[i].alive && actors[i].deadT > 3))) continue; /* corpses older than 3 s don't take a slot */ nT[t]++; keep.add(actors[i].id); a.push(m.a[i]); }
     return { ...m, a, pr: m.pr.filter(r => Math.hypot(r[1] - me.pos.x, r[3] - me.pos.z) < PROJ_R).slice(0, PROJ_CAP), f: 1 };
   }
   const fit = m => { if (JSON.stringify(m).length > SNAP_MAX) m.ev = []; return m; }; // fast channel messages must stay small
