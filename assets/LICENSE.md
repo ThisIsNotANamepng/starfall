@@ -1,17 +1,16 @@
 # Third-party assets
 
-## uen-human.glb
+## uen-soldier.glb, uen-skin-light.webp (UEN human figures, replaced the earlier Quaternius "SWAT" low-poly glb on 2026-11-18)
 
-- What: "SWAT" animated low-poly human character (rigged, 24 animation clips: Idle*, Walk, Run*, Gun_Shoot, HitRecieve, Death, ...).
-- Author: Quaternius (https://quaternius.com)
-- Source page: https://poly.pizza/m/Btfn3G5Xv4 (file: https://static.poly.pizza/713f6535-f4f3-4367-a4c6-ced126ae0936.glb)
-- License: CC0 1.0 Universal (public domain dedication), https://creativecommons.org/publicdomain/zero/1.0/
-  - The Poly Pizza page lists the model as "Public Domain (CC0)" / "Licence: CC0 1.0", creator Quaternius.
-  - quaternius.com states "License CC0" for his packs (e.g. https://quaternius.com/packs/animatedmen.html, which links the CC0 1.0 text).
-  - No attribution is required; it is credited here anyway.
-- Downloaded: 2026-11-17
-- SHA-256: a835107bac833eb916c494e10997ae1709e85957ea6f6c59ace3c9a66f6d1fec (1,560,900 bytes, unmodified)
-- Use in the game: `src/fps-humans.js` loads it as a model only, recolours its materials (UEN navy and gold) and attaches procedural trim, heads and a gun.
+- What: derived from two Quaternius packs, both **CC0 1.0 Universal** (https://creativecommons.org/publicdomain/zero/1.0/; no attribution required, credited anyway):
+  - "Universal Base Characters [Standard]" (https://quaternius.itch.io/universal-base-characters, licence line "Creative Commons Zero v1.0 Universal"; pack README `License_Standard.txt`: "CC0 1.0 Universal"; https://quaternius.com/packs/universalbasecharacters.html says "CC0 License"). Used: `Superhero_Male_FullBody.gltf` (body, eyes, eyebrows, 65-bone rig, 2K textures) and the rigged-to-head hairstyles `Hair_Buzzed`, `Hair_SimpleParted`, `Hair_Beard`.
+  - "Universal Animation Library [Standard]" (https://quaternius.itch.io/universal-animation-library, "Creative Commons Zero v1.0 Universal"; its `License.txt`: CC0 1.0). Used: 16 of its clips (Idle_Loop, Idle_Talking_Loop, Pistol_*, Walk_Loop, Jog_Fwd_Loop, Sprint_Loop, Crouch_*, Hit_*, Death01) from `Unreal-Godot/UAL1_Standard.glb`; same skeleton as the characters.
+- Downloaded 2026-11-18 from the itch.io free-download links. Source zips (not in the repo): `Universal Base Characters[Standard].zip` sha256 fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40 (128,968,391 bytes); `Universal Animation Library[Standard].zip` sha256 cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724 (15,904,933 bytes).
+- Modified (offline, with @gltf-transform + meshoptimizer; not part of the repo): body, eyes, brows, 3 hair meshes and the 16 clips merged into one glb on the character skeleton; textures resized to 1024 px WebP (q88); animation keys resampled; two extra index-only LODs of the body (36 % and 12 % of the triangles). `uen-skin-light.webp` = `T_Superhero_Male_Ligh.png` (the light skin variant of the body colour map) at 1024 px WebP.
+- `assets/uen-soldier.glb` sha256 c8e62057ae793bb7401c0b84cc6df7cdb71715742e57c043e404318858c412b8 (5,929,536 bytes)
+- `assets/uen-skin-light.webp` sha256 3fd5d41a3a2fe8933f31bc1a6f3966fac9f744de12c0d815c98b8c954a83e57e (27,436 bytes)
+- Use in the game: `src/fps-humans.js` only. The uniform, vest, boots, gloves, cap/helmet, insignia and sidearm are generated procedurally at load time; the game falls back to the procedural figures if either file fails to load.
+- Not used: Mixamo / other non-CC0 mocap (licence is not CC0), MakeHuman/MPFB (would need Blender to export; Quaternius gave the same CC0 clarity without it).
 
 ## assets/materials/ (photo-scanned PBR surfaces)
 

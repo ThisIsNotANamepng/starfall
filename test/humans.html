@@ -1,11 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>humans</title>
 <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}</style>
-<!-- Humans scratch page. ?raw=1&anims=Idle_Gun,Run (raw asset, one per anim at time t)  |  default: loadHumans() lineup of kinds/states.  &t=<seconds> &kinds=officer,torv,vip &state=idle|run|fire|dead &cam=x,y,z,tx,ty,tz -->
+<!-- Humans scratch page: loadHumans() lineup. &t=<seconds> &kinds=officer,torv,trooper,vip &state=idle|walk|run|fire|crouch|dead &yaw=3.14 (face the camera) &pitch= &name= &cam=x,y,z,tx,ty,tz &url=<glb> (missing-asset test) -->
 <script type="module">
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { loadHumans } from '../src/fps-humans.js';
 const q = new URLSearchParams(location.search); const W = innerWidth, H = innerHeight, T = +q.get('t') || 1;
 window.addEventListener('error', e => console.log('PAGEERROR', e.message, e.filename, e.lineno));
@@ -17,28 +15,13 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x808890, 1.6)); const key = new T
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x555a62 })); scene.add(floor); scene.add(new THREE.GridHelper(40, 40));
 const cam = new THREE.PerspectiveCamera(40, W / H, .1, 100); const c = (q.get('cam') || '0,1.4,6,0,.9,0').split(',').map(Number); cam.position.set(c[0], c[1], c[2]); cam.lookAt(c[3], c[4], c[5]);
 const tick = [];
-if (q.has('raw')) {
-  const g = await new GLTFLoader().loadAsync('../assets/uen-human.glb'); const names = (q.get('anims') || 'Idle_Gun,Idle_Gun_Pointing,Idle_Gun_Shoot,Run,Run_Shoot,Walk,Death,HitRecieve').split(',');
-  names.forEach((n, i) => { const o = SU.clone(g.scene); o.position.x = (i - (names.length - 1) / 2) * 1.5; scene.add(o); const mx = new THREE.AnimationMixer(o); mx.clipAction(g.animations.find(a => a.name.endsWith('|' + n))).play(); mx.update(T); });
-  console.log('RAW', g.animations.map(a => a.name + ':' + a.duration.toFixed(2)).join(' '));
-} else {
+{
   const h = await loadHumans(q.get('url') || undefined); if (!h) { console.log('HUMANS null'); } 
   const kinds = (q.get('kinds') || 'officer,torv,vip').split(','), st = q.get('state') || 'idle'; const hs = [];
   kinds.forEach((k, i) => { const m = h.actor(k, 0, 1, q.get('name') || 'Cpl. T' + i * 7); if (!m) return console.log('null for', k); m.group.position.x = (i - (kinds.length - 1) / 2) * 1.6; m.group.rotation.y = +q.get('yaw') || 0; scene.add(m.group); hs.push(m); });
-  const s = { alive: st !== 'dead', deadT: 0, speed: st === 'run' ? 5 : st === 'walk' ? 1.8 : 0, fwd: 1, pitch: 0, flinch: 0, firing: st === 'fire', crouch: st === 'crouch', time: 0 };
+  const s = { alive: st !== 'dead', deadT: 0, speed: st === 'run' ? 5 : st === 'walk' ? 1.8 : 0, fwd: 1, pitch: +q.get('pitch') || 0, flinch: 0, firing: st === 'fire', crouch: st === 'crouch', time: 0, cam: q.has('d') ? new THREE.Vector3(0, 0, +q.get('d') + 0) : undefined };
   for (let t = 0; t < T; t += 1 / 30) { s.time = t; if (!s.alive) s.deadT = t; for (const m of hs) { m.update(1 / 30, s); m.flash.visible = s.firing; } }
   console.log('flash', hs[0].flash.visible, 'upper', !!hs[0].upper, 'head', !!hs[0].head);
 }
-renderer.render(scene, cam); console.log('RENDERED');
-</script>
-<script type="module">
-if (new URLSearchParams(location.search).has('bones')) {
-  const THREE = await import('three'); const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const g = await new GLTFLoader().loadAsync('../assets/uen-human.glb'); let sm; g.scene.traverse(o => { if (o.isSkinnedMesh && !sm) sm = o; });
-  const sk = sm.skeleton, out = []; g.scene.updateMatrixWorld(true); const dc = m => { const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); m.decompose(p, q, sc); return 'p' + p.toArray().map(v => v.toFixed(4)) + ' q' + q.toArray().map(v => v.toFixed(2)) + ' s' + sc.toArray().map(v => v.toFixed(3)); };
-  console.log('BIND', dc(sm.bindMatrix), '| MW', dc(sm.matrixWorld)); const hi = sk.bones.findIndex(b => b.name === 'Head'); console.log('BONEINV Head', dc(sk.boneInverses[hi]), '| bone world', dc(sk.bones[hi].matrixWorld));
-  sk.bones.forEach((b, i) => { const p = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(sm.matrixWorld, new THREE.Matrix4().copy(sk.boneInverses[i]).invert())); if (/^(Hips|Abdomen|Torso|Chest|Neck|Head|Head_end|Shoulder[LR]|UpperArm[LR]|LowerArm[LR]|Wrist[LR]|Index1R|Thumb1R|UpperLeg[LR]|Foot[LR])$/.test(b.name)) out.push(b.name + ' ' + p.toArray().map(v => v.toFixed(3)).join(',')); }); 
-  console.log('LOCAL', ['WristR','Index1R','Thumb1R','Pinky1R','Middle1R'].map(n => { const b = sm.parent.getObjectByName(n) || g.scene.getObjectByName(n); return n + ' ' + b.position.toArray().map(v => v.toExponential(2)).join(','); }).join(' | '));
-  console.log('BONES', out.join(' | '));
-}
+renderer.render(scene, cam); console.log('INFO tris', renderer.info.render.triangles, 'calls', renderer.info.render.calls, '(grid+floor included)'); setInterval(() => renderer.render(scene, cam), 100); console.log('RENDERED');
 </script>
