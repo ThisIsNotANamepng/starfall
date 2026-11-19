@@ -1000,7 +1000,7 @@ async function run(root, opts, resolve) {
     if (m.update) { // skinned glTF human (fps-humans.js) animates itself from this state
       if (a.alive) { m.group.position.copy(a.pos); m.group.rotation.set(0, a.yaw, 0); } else a.deadT += dt;
       const sp = Math.hypot(a.vel.x, a.vel.z), fx_ = -Math.sin(a.yaw), fz_ = -Math.cos(a.yaw);
-      m.update(dt, { alive: a.alive, deadT: a.deadT, speed: sp, fwd: sp > .2 ? (a.vel.x * fx_ + a.vel.z * fz_) / sp : 1, pitch: a.pitch, flinch: a.flinch, firing: a.flashT > 0, crouch: !!a.crouch, time });
+      m.update(dt, { alive: a.alive, deadT: a.deadT, speed: sp, fwd: sp > .2 ? (a.vel.x * fx_ + a.vel.z * fz_) / sp : 1, pitch: a.pitch, flinch: a.flinch, firing: a.flashT > 0, crouch: !!a.crouch, time, cam: camera.position });
       if (!a.alive && a.deadT > 7 && !skirmish) m.group.visible = false;
       a.flinch = Math.max(0, a.flinch - dt * 5); if (m.flash) { a.flashT -= dt; m.flash.visible = a.alive && a.flashT > 0; }
       return;

@@ -9,6 +9,11 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 4. `journal/HISTORY.md`: what was built when, the user's past decisions and why, process lessons. Don't load it by default.
 
 ## Current state (2026-11-18)
+- **In flight (2026-11-18, user away, told to keep going):** three Sonnet agents in `.claude/worktrees/agent-*` (branches `worktree-agent-*`), merged by the lead after its own checks, then a bug scan:
+  - V: ADS fixes from the playtest: rifle optic is opaque black (must be see-through), `arc` ADS brings the stock in front of the eye; check ADS of all 12 weapons (port 8143);
+  - H: realism phase 3, UEN humans (CC0 rigged realistic base, skin/eyes/uniform materials, animation set, LOD; `fps-humans.js`), port 8144;
+  - X: realism phase 3, Vharek + machines (procedural sculpted bodies, skin/carapace/hard-surface materials, motion, LOD; `fps-models.js`; fix the pastel/unlit Vharek look), port 8145.
+  Playtest 2026-11-18: medium quality smooth on the user's laptop, high a little laggy (accepted); audio and looks approved; gun turn-sway removed (`05d7630`). Don't run full 24-mission regressions or co-op checks unless asked.
 - **Realism pass phases 1, 2, 4 done (2026-11-18), merged to `main` 2026-11-18** (people = phase 3, later). Merged from four stream branches (worktrees deleted):
   - A lighting/camera: AgX, eye adaptation, TAA, SMAA (medium), aim DoF, baked GI (`src/fps-gi.js`), HDRI reflections (`src/fps-hdri.js`, `assets/hdri/` 5 MB);
   - B surfaces: anti-tiling, bevels/edge wear, world grime layer, decals, overhead structure + floor grates, scanned props (`assets/props/` 11 MB, 1K);
@@ -17,7 +22,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
   Verified: `npm test`; autoplay M1 (q=high and low), M5, M6 won with rootChildren 0; q=high shots of M1/M5 without errors. Not run: full 24-mission regression, co-op pages, fleet (untouched).
   Open look items: Vharek trooper looks pastel/unlit up close (not compared with `main`); chromatic aberration at edges is strong; scanned props never clearly seen in a shot.
 - Before the realism pass everything was merged on `main`. Last full campaign regression (2026-11-18): all 24 missions + the `take` finale won by autoplay, rootChildren 0, no page errors; `npm test` green.
-- Branches: `main` only (all worktrees removed 2026-11-18).
+- Branches: `main` + the in-flight agent worktrees above.
 - The user has a GitHub repo and **pushes themselves**; never push.
 
 ## Open work
