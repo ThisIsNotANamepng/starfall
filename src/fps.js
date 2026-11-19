@@ -29,7 +29,7 @@ const SK_FOES = ['trooper', 'trooper', 'drone', 'trooper', 'brute', 'trooper', '
 export const SK_KINDS = [...new Set(SK_FOES)].map(id => ({ id, name: KINDS[id].label, robot: !!KINDS[id].machine })); // skirmish menu: enemy types to pick from
 const SKIRMISH_NAMES = [['Sgt. Torv', 'Ens. Ilyan', 'Cpl. Hadd', 'Crew. Oran', 'Crew. Sethe', 'Ens. Mirov', 'PO Quill', 'Cpl. Denholm'], ['Krath', 'Vorzag', 'Dhurn', 'Sketh', 'Morvak', 'Ghazr', 'Ulvek', 'Tharn', 'Brokk', 'Zhev', 'Ragan', 'Yurth']];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+import { esc } from './util.js';
 
 const CSS = `
 .sfc{position:absolute;inset:0;overflow:hidden;font:13px/1.35 "Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color:#f2f2f2;user-select:none;cursor:default;background:#000}
