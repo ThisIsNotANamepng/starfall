@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { disposeTrees } from './dispose.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { buildProps } from './fps-props.js';
+import { buildProps, buildDecals, buildStructure } from './fps-props.js';
 import { CELL, WALL_H, CRATE_H, FLOOR, WALL, WINDOW, CRATE, DOOR, CONSOLE, LM } from './fps-levels.js';
 
 // style: clean | iron | lattice | sand. amb = baked fill, hemi = sky fill, key = shadow-casting key light, env = reflection strength
@@ -739,10 +739,18 @@ export function buildWorld(L, opt = {}) {
     [profV([[-.1, 0], [.1, 0], [.1, .045], [.055, .09], [-.055, .09], [-.1, .045]], WALL_H - .56), T(-CELL / 2, .26, 0), sand ? 0x5a4a3a : th.style === 'ash' ? 0x3a2f2a : th.navy ? 0x1d2f52 : earth ? 0xcfc9bb : 0x3a4048, earth ? .8 : .4, earth ? 0 : .9],
     [B(.24, .1, .12), T(-CELL / 2, 1.3, .05), TR, .4, .9], [B(.24, .1, .12), T(-CELL / 2, 2.7, .05), TR, .4, .9]]);
   const kit = inst(kitG, kitM, faces.length, false); all.push(kit);
+  // convex wall corners get a chamfered post with bare-metal edge lines, plinth and cap (a bare 90-degree wall end is a razor edge); skipped beside doors, which have their own posts
+  { const free = (x, y) => { const t = L.get(x, y); return t !== 0 && t !== WALL && t !== WINDOW; }, cps = [];
+    for (const v of cells.wall) for (const [x, y] of v) for (const sx of [-1, 1]) for (const sz of [-1, 1]) if (free(x + sx, y) && free(x, y + sz) && free(x + sx, y + sz) && L.get(x + sx, y) !== DOOR && L.get(x, y + sz) !== DOOR && L.get(x + sx, y + sz) !== DOOR) cps.push([x, y, sx, sz]);
+    const pc = sand ? 0x5a4a3a : th.style === 'ash' ? 0x3a2f2a : th.navy ? 0x1d2f52 : earth ? 0xcfc9bb : 0x3a4048, oct = (r, c) => [[-r, -c], [-c, -r], [c, -r], [r, -c], [r, c], [c, r], [-c, r], [-r, c]],
+      postG = merge([[profV(oct(.09, .06), WALL_H - .02), null, pc, .4, .9], [profV(oct(.115, .085), .3), null, TR, .4, .9], [profV(oct(.115, .085), .24), T(0, WALL_H - .26, 0), TR, .4, .9],
+        ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => [B(.014, WALL_H - .6, .014), T(i * .078, .3 + (WALL_H - .6) / 2, j * .078), 0x9aa0a8, .3, 1])]), pm = inst(postG, kitM, cps.length, false); all.push(pm);
+    for (const [x, y, sx, sz] of cps) put(pm, cx(x) + sx * CELL / 2, 0, cx(y) + sz * CELL / 2, cellLight(x + sx, y + sz)); }
   // conduits on some wall runs: two pipes on brackets, with a junction box
   const pipeG = merge([[Cy(.05, .05, CELL, 10), T(0, 3.12, .13, 0, 0, Math.PI / 2), 0x7d848c, .35, 1], [Cy(.028, .028, CELL, 8), T(0, 2.98, .1, 0, 0, Math.PI / 2), sand ? 0x8a5a30 : 0xb86a30, .4, .9],
     [B(.07, .3, .17), T(.5, 3.05, .085), TR, .5, .9], [B(.07, .3, .17), T(-.5, 3.05, .085), TR, .5, .9], [Cy(.062, .062, .08, 10), T(.0, 3.12, .13, 0, 0, Math.PI / 2), 0x4a5058, .4, 1]]);
-  const pipeFaces = faces.filter(f => !f.win && !f.out && hash(f.i ? f.x + f.i * 7 : 1000 + f.y + f.j * 7, 5) % 3 === 0), pipes = inst(pipeG, kitM, pipeFaces.length, false); all.push(pipes);
+  const pipeRun = f => hash(f.i ? 3000 + f.x * 5 + f.i * 3 + (f.y >> 3) * 977 : 6000 + f.y * 5 + f.j * 3 + (f.x >> 3) * 977, 17) % 4 === 0, /* whole 8-cell stretches of wall carry a conduit, so runs read as continuous */
+    pipeFaces = faces.filter(f => !f.win && !f.out && (hash(f.i ? f.x + f.i * 7 : 1000 + f.y + f.j * 7, 5) % 3 === 0 || pipeRun(f))), pipes = inst(pipeG, kitM, pipeFaces.length, false); all.push(pipes);
   for (const f of pipeFaces) put(pipes, f.px, 0, f.pz, cellLight(f.x, f.y), 1, 1, 1, f.ry);
   // emissive strips sit in the recess above the baseboard and under the cornice
   const unit = B(1, 1, 1), trims = inst(unit, new THREE.MeshBasicMaterial({ color: 0xffffff }), faces.length * 2, false, false); all.push(trims);
@@ -786,6 +794,8 @@ export function buildWorld(L, opt = {}) {
   for (const m of all) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   decor(th.style, g, { L, th, faces, cells, hash, cx, cellLight, wallLight, put, inst, all, kitM, W, H });
   try { const pr = buildProps(L, th, { faces, cx, cellLight, hash, kitM, glowMat: trims.material, dim, aniso: ANISO }); if (pr) g.add(pr); } catch (e) { console.warn('[fps] WARN props:', e.message); } // item 19: room kits, signs, landmarks (visual only)
+  try { const st = buildStructure(L, th, { cx, cellLight, hash, kitM }); if (st) g.add(st); } catch (e) { console.warn('[fps] WARN structure:', e.message); } // overhead beams/ducts/trays in big halls, floor grates and hatches
+  try { const dc = buildDecals(L, th, { faces, cx, hash, pipeFaces, aniso: ANISO }); if (dc) g.add(dc); } catch (e) { console.warn('[fps] WARN decals:', e.message); } // grime decals: one mesh, layer 1
   const sky = makeSky(th); g.add(sky.mesh);
   // steam vents: a few floor-level emitters next to walls (fps.js feeds them to the smoke pool)
   const vents = faces.filter(f => !f.out && !f.win && hash(f.x * 3 + f.i, f.y * 5 + f.j) % 23 === 0).slice(0, 40).map(f => ({ x: f.px - f.i * .2, z: f.pz - f.j * .2, nx: -f.i, nz: -f.j }));
