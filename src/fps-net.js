@@ -88,7 +88,7 @@ export function clientNet(c) {
   const { peer, actors, P, fx, scene, world } = c; let myId = 0, off = null, lastN = 0, lastRs = 0, joined = false, joinT = 0, inT = 0, seq = 0, ct = null, closed = false, ended = false;
   const mirrors = new Map(), pkm = new Map(), pool = [], cnt = { pc: 0, rc: 0, gc: 0, uc: 0, fc: 0 }, prevClose = peer.onclose;
   const unV = v => v && typeof v === 'object' && !Array.isArray(v) && 'x' in v ? new THREE.Vector3(v.x, v.y, v.z) : Array.isArray(v) ? v.map(unV) : v;
-  const gone = a => { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); } };
+  const gone = a => { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) c.freeModel(a); }; // frees the per-actor tag/skeleton too
 
   function onWelcome(m) { myId = m.id; joined = true; onTp(m); }
   function onTp(m) {
@@ -122,7 +122,7 @@ export function clientNet(c) {
     }
     for (const [id, a] of mirrors) if (!seen.has(id)) {
       if (m.f && (a.hidT ??= m.ts) > m.ts - HIDE_T) { if (a.hidT === m.ts) { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) a.model.group.visible = false; } } // out of range: hidden, kept
-      else { if (a.hidT === undefined) gone(a); else if (a.model) scene.remove(a.model.group); mirrors.delete(id); } }
+      else { if (a.hidT === undefined) gone(a); else if (a.model) c.freeModel(a); mirrors.delete(id); } }
     c.objText = safeObj(m.o || ''); c.alarm = !!m.al; c.netTargets = Array.isArray(m.ot) ? m.ot.slice(0, 8).map(t => ({ x: num(t?.[0]), z: num(t?.[1]) })) : []; c.score[0] = m.sc[0] | 0; c.score[1] = m.sc[1] | 0; ct = m.ct;
     c.el.boss.style.display = m.bs ? 'block' : 'none'; if (m.bs) { c.el.bossN.textContent = String(m.bs[0]); c.el.bossI.style.width = clamp(m.bs[1], 0, 1) * 100 + '%'; }
     c.el.timer.style.display = m.tm >= 0 ? 'block' : 'none'; if (m.tm >= 0) c.el.timer.textContent = m.tm.toFixed(1);

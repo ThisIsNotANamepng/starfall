@@ -808,7 +808,7 @@ async function run(root, opts, resolve, res = {}) {
     if(!['kill','waves','hold','defend','use','destroy','reach','boss'].includes(stage.t)){console.warn('[fps] WARN unknown stage type',stage.t);stage={...stage,t:'kill'};}
     st = { wave: 0, timer: stage.timer || stage.time || 0, spawnT: 2.5, phase: 0, n: 0, pi: 0, each:0, arrived:!stage.area||stage.t==='hold', elapsed:0 };
     if (P.alive && !isClient) { cp = { x: P.pos.x, z: P.pos.z, yaw: P.yaw, ammo: P.weapons.map(w => [w.mag, w.reserve]), gren: { ...grenades } }; if (stageI) toast('Checkpoint'); } // every stage boundary is a checkpoint
-    if (!skirmish && !isClient) for (const a of actors) if (a.remote) a.cp = { ammo: a.weapons.map(w => [w.mag, w.reserve]), gren: { ...a.net.gren } }; // a friend respawns with what they had at stage start, like the host
+    if (!skirmish && !isClient) for (const a of actors) if (a.remote && a.alive) a.cp = { ammo: a.weapons.map(w => [w.mag, w.reserve]), gren: { ...a.net.gren } }; // a friend respawns with what they had at stage start, like the host
     for(const e of L.ents)if(e.stage===stageI)spawnEntity(e);
     for(const p of L.props)if(p.stage===stageI&&['core','guard'].includes(p.kind))spawnProp(p);
     for(const p of L.props)if(p.stage===stageI&&p.kind==='held'){const a=mkActor(p.ak||'officer',0,cx(p.x),cx(p.y),p.name,'guard');a.held=true;a.maxHp=a.hp=300;a.maxShield=a.shield=100;}
@@ -1303,7 +1303,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   if (opts.shield) { P.kit = SHIELD.hp; if (opts.shield !== 'carry') placeShield(P); if (opts.shield === 'front' && shields[0]) { const s = shields[0]; P.pos.set(s.x + s.fx * 3.5, 0, s.z + s.fz * 3.5); P.yaw += Math.PI; } } // debug: ?shield=place deploys one ahead of the player, =front then views it from the other side
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
   if (opts.noVm) vmScene.visible = false; // test: no first-person weapon (menu preview renders)
-  const nc = { shields, addShield, removeShield, sky, peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
+  const nc = { shields, addShield, removeShield, sky, peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, freeModel, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
     get objText() { return objText; }, set objText(v) { objText = v; }, objTargets, set netTargets(v) { netTargets = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
     hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark,
     input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };
