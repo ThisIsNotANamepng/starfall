@@ -184,9 +184,9 @@
 ## assets/previews/ (skirmish arena previews)
 
 - What: one still per skirmish arena (`<map id>.jpg`, 960x540), shown on the right of the Skirmish menu (`src/main.js` `skirmish()`).
-- Source: rendered by this game itself (no third-party content): `test/chrome.sh pv-<id> "fps.html?shot&map=<id>&allies=0&enemies=1&idle&noauto&q=high&nohud&pose=<x>,<y>,<yaw>,-0.04" 14000 960,540`, poses chosen by the most open view of each arena's grid (deck 11,13,4.45; ring 17,15,4.45; yard 4,23,4.71; forge 5,39,4.97; frost 39,4,1.83; sanctum 39,50,1.05), then saved as JPEG q80 with Pillow. Re-render after an arena's look changes.
+- Source: rendered by this game itself (no third-party content): `test/chrome.sh pv-<id> "fps.html?shot&map=<id>&allies=0&enemies=1&idle&noauto&q=high&nohud&pose=<x>,<y>,<yaw>,-0.04" 14000 960,540`, poses chosen by the most open view of each arena's grid (deck 11,13,4.45; ring 17,15,4.45; yard 4,23,4.71; forge 5,39,4.97; frost 39,4,1.83; sanctum 39,50,1.05; crater/geneva/copernicus/anchor/maw 5,25,4.71), then saved as JPEG q80 with Pillow. Re-render after an arena's look changes.
 - License: same as the project (original work).
-- SHA-256: deck 60b7d94c…f20a, forge f3a9ba21…f33d, frost 0d55a274…45c1, ring bcefb0a2…20f8, sanctum 81f80d6d…c544, yard c99c8d93…c704 (full hashes: `sha256sum assets/previews/*.jpg`).
+- SHA-256: deck 60b7d94c…f20a, forge f3a9ba21…f33d, frost 0d55a274…45c1, ring bcefb0a2…20f8, sanctum 81f80d6d…c544, yard c99c8d93…c704, crater 6c8dddc4, geneva 5e808d12, copernicus 453f9984, anchor 82260675, maw a76c270f (first 8 hex; full hashes: `sha256sum assets/previews/*.jpg`).
 
 ## assets/audio/ (recorded sound layers, CC0)
 
