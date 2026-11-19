@@ -9,9 +9,10 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 4. `journal/HISTORY.md`: what was built when, the user's past decisions and why, process lessons. Don't load it by default.
 
 ## Current state (2026-11-18)
-- **Phase 3 (characters) in progress, user away and told to keep going (2026-11-19):** merged on `main`: ADS fixes (rifle/carbine open reflex sight, arc sight above its drum), no turn sway, humans rounds 1-2 (`fps-humans.js`: Quaternius CC0 base + anim library, generated loose uniform, boots, carbine with arm IK, VIP suit, LOD), aliens rounds 1-2 (`fps-skin.js` materials, `fps-sculpt.js` SDF-sculpted Vharek flesh, primitive armour, LOD), bug-scan fixes for the realism pass (`6460d82`). Next: bug scan of the character code, then a round 3 on looks (Vharek armour still boxy "monitor" chest plates, black pelvis blob, orc-like heads, some kinds purple/blue off-palette; human trousers still tight, hands rough).
-  Playtest 2026-11-18: medium quality smooth on the user's laptop, high a little laggy (accepted); audio and looks approved. Don't run full 24-mission regressions or co-op checks unless asked.
-  Test machine: many orphaned `http.server`s from old agents hold ports (see CLAUDE.md "Stale servers"); load is high, give in-game shots budget >= 30000.
+- **Phase 3 (characters) rounds 1-3 merged on `main` (2026-11-19, user away):** ADS fixes (open reflex sights, arc sight above its drum), no turn sway; UEN humans (`fps-humans.js`: Quaternius CC0 base + anim library, generated loose uniform, boots, carbine with arm IK + finger curl, VIP suit, pore/lip/lash skin shader, 3 LODs); Vharek (`fps-sculpt.js` SDF flesh + baked plate armour/tassets/greaves, predator heads, rivet-driver rifle, dark-iron/red palette, per-actor `alienMat()`, near LOD 12 m, bakes prewarmed behind the loading panel); robots keep the UEN carbine (`uenRifleParts`). Four bug scans done and fixed (realism pass + characters); last checks: `npm test`, combat 0 FAIL, M1 autoplay won, in-page frame probe at medium/high (0 bad programs).
+  Limits to tell the user: the humans' base mesh is a stylised CC0 game character, so "photoreal" needs a different (licensed) human asset; near Vharek cost ~40k tris (fine at distance, untested on the real GPU); armour/cloth clipping in motion and the sniper hood close-up unseen.
+  Playtest 2026-11-18: medium smooth on the user's laptop, high a little laggy (accepted); audio and looks approved. Don't run full 24-mission regressions or co-op checks unless asked. NEXT: wait for the user's playtest of the characters.
+  Test machine: many orphaned `http.server`s from old agents hold ports (see CLAUDE.md "Stale servers"); in-game screenshots often come back black under load (CLAUDE.md "Black 3D view": verify with the in-page readPixels probe).
 - **Realism pass phases 1, 2, 4 done (2026-11-18), merged to `main` 2026-11-18** (people = phase 3, later). Merged from four stream branches (worktrees deleted):
   - A lighting/camera: AgX, eye adaptation, TAA, SMAA (medium), aim DoF, baked GI (`src/fps-gi.js`), HDRI reflections (`src/fps-hdri.js`, `assets/hdri/` 5 MB);
   - B surfaces: anti-tiling, bevels/edge wear, world grime layer, decals, overhead structure + floor grates, scanned props (`assets/props/` 11 MB, 1K);
@@ -20,7 +21,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
   Verified: `npm test`; autoplay M1 (q=high and low), M5, M6 won with rootChildren 0; q=high shots of M1/M5 without errors. Not run: full 24-mission regression, co-op pages, fleet (untouched).
   Open look items: Vharek trooper looks pastel/unlit up close (not compared with `main`); chromatic aberration at edges is strong; scanned props never clearly seen in a shot.
 - Before the realism pass everything was merged on `main`. Last full campaign regression (2026-11-18): all 24 missions + the `take` finale won by autoplay, rootChildren 0, no page errors; `npm test` green.
-- Branches: `main` + finished agent worktrees under `.claude/worktrees/` (all merged; safe to delete).
+- Branches: `main` only (agent worktrees removed 2026-11-19).
 - The user has a GitHub repo and **pushes themselves**; never push.
 
 ## Open work
