@@ -63,7 +63,7 @@ export function alienMat() {
     // tint per actor: slight hue drift of the base colour
     diffuseColor.rgb*=1.+(vec3(h31(vec3(uSeed*7.1)),h31(vec3(uSeed*3.3+1.)),h31(vec3(uSeed*5.9+2.)))-.5)*.28;
     if(isSk>.5){
-      vec2 ce=uLod<.5?cells(sp*30.):vec2(.5,.5);
+      vec2 ce=uLod<.5?cells(sp*36.):vec2(.5,.5);
       float scale=smoothstep(.1,.55,ce.x);                    /* 0 = centre of a scale, 1 = the groove between scales */ scale=1.-scale;
       float vein=0.,pore=0.,scar=0.,blot=0.; if(uLod<1.5){ /* far LOD skips the noise-heavy layers */
       vein=pow(1.-abs(fbm3(sp*vec3(9.,9.,9.)+4.)*2.-1.),9.);
@@ -71,7 +71,7 @@ export function alienMat() {
       scar=step(.965,vn(sp*vec3(2.,26.,2.)+11.))*step(.5,vn(sp*3.+5.));
       blot=smoothstep(.35,.8,fbm3(sp*3.+9.)); }
       diffuseColor.rgb*=mix(.62,1.12,lowN)*(.92+.16*ce.y)*(.8+.2*scale);
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.5,.75)+vec3(.012,.0,.02),vein*.55*(1.-uLod*.4));   /* dark violet veins */
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.5,.46)+vec3(.012,.0,.0),vein*.55*(1.-uLod*.4));   /* dark red-brown veins */
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.35,.2,.2)*diffuseColor.rgb*3.,scar*.7);                                     /* pale-red scar tissue */
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.15,.85,.8),blot*.18);                                       /* flushed patches */
       aH=scale*.6+pore*.12+vein*.25-scar*.4; aRg=mix(.62,.34,smoothstep(.3,.75,fbm3(sp*7.+2.)));
@@ -79,17 +79,20 @@ export function alienMat() {
       diffuseColor.rgb*=.7+.5*lowN; aH=fbm3(sp*24.)*.4;
     } else {
       /* armour: dark iron, edge scuffs where the normal bends fast, scratches, grime low on the body */
-      float edge=smoothstep(14.,40.,curv);
+      float edge=smoothstep(26.,70.,curv);
       float scr=pow(vn(sp*vec3(40.,2.,40.))*vn(sp*vec3(2.,40.,30.)+3.),1.4)*3.;
       float chip=smoothstep(.68,.8,fbm3(sp*24.));
       float grime=smoothstep(.2,-.3,vOP.y)*.5+(1.-lowN)*.35;
-      diffuseColor.rgb*=mix(1.,.45,grime*.8);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.19,.18),clamp(edge*.75+chip*.6+scr*.12,0.,1.)*step(.2,mt)*(1.-uLod*.5));
+      diffuseColor.rgb*=mix(1.,.45,grime*.8)*mix(.8,1.3,lowN);
+      float rust=smoothstep(.6,.8,fbm3(sp*vec3(7.,5.,7.)+3.))*(1.-uLod*.5), streak=smoothstep(.45,.8,fbm3(sp*vec3(26.,2.5,26.)+8.));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.09,.05),rust*.42);                                             /* rusty red-brown patches */
+      diffuseColor.rgb*=1.-streak*.35*(1.-uLod*.5);                                                                  /* vertical grime streaks */
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.19,.18),clamp(edge*.75+chip*.6+scr*.14,0.,1.)*step(.2,mt)*(1.-uLod*.5));
       aH=-chip*.4-scr*.2+fbm3(sp*20.)*.2; aRg=mix(.35,.8,grime)-edge*.1;
     }
-    vAh=aH;vAr=aRg; if(isSk+isCl<.5)diffuseColor.rgb*=.72;`,
+    vAh=aH;vAr=aRg; if(isSk+isCl<.5)diffuseColor.rgb*=.85;`,
     rough: 'if(vAr>0.)roughnessFactor=mix(roughnessFactor,vAr,.85);',
-    normal: 'normal=bumpN(normal,vAh,gSkin*.004+.0015,-vViewPosition,faceDirection);',
+    normal: 'normal=bumpN(normal,vAh,gSkin*.0026+.0015,-vViewPosition,faceDirection);',
     emis: 'metalnessFactor*=.7;',
   }, `float vAh=0.,vAr=0.;`);
 }

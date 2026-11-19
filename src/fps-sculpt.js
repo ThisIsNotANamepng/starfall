@@ -96,13 +96,15 @@ export function armPrims(a) {
   const t0 = at(pc, [side, -.026], [up, .008], [d, -.02]), t1 = at(t0, [d, .035], [up, .028], [side, -.004]), t2 = at(t1, [d, .026], [up, .004]); P.push(C(t0, t1, .0135, .0115, .015), C(t1, t2, .0115, .0095, .012));
   return P;
 }
-export function headPrims(a) { // a: {helm, crest} - helm kinds keep the shell primitive, so the skull stays inside it
+export function headPrims(a) { // a: {helm}: helmet kinds get a bare skull (the helmet is armour geometry) - others a swept crest and frills
   const P = [
-    E([0, .14, .05], [.084, .097, .17], .05), E([0, .125, .165], [.066, .07, .095], .04), E([0, .088, -.075], [.046, .058, .066], .04), E([0, .04, -.075], [.036, .04, .06], .03), E([0, .105, -.12], [.014, .04, .03], .02),
-    ...[1, -1].flatMap(x => [C([x * .012, .168, -.082], [x * .078, .158, -.04], .022, .018, .02), C([x * .038, .1, -.08], [x * .076, .106, -.02], .016, .02, .03), E([x * .072, .14, .0], [.028, .05, .08], .03),
-      C([x * .068, .07, .0], [x * .048, -.03, -.095], .019, .011, .02), C([x * .035, .04, -.04], [x * .028, -.01, -.1], .014, .01, .02), C([x * .03, -.065, .02], [x * .018, -.01, -.03], .013, .016, .02),
-      sub(E([x * .052, .128, -.108], [.04, .024, .036], .014, [0, 0, -1], x * .4)), sub(C([x * .012, .076, -.14], [x * .014, .068, -.12], .006, .004, .01))]),
-    C([0, -.07, .035], [0, .075, .0], .064, .05, .04), E([0, -.012, -.09], [.04, .03, .04], .03), sub(C([-.046, .042, -.12], [.046, .042, -.12], .007, .007, .01)), C([0, .2, .1], [0, .24, .2], .01, .012, .02)];
+    E([0, .14, .05], [.082, .095, .17], .05), E([0, .125, .165 - (a.helm ? .03 : 0)], [.062, .066, a.helm ? .07 : .095], .04), E([0, .088, -.075], [.042, .056, .068], .04), E([0, .04, -.075], [.033, .038, .062], .03), E([0, .105, -.12], [.013, .04, .03], .02),
+    ...[1, -1].flatMap(x => [C([x * .012, .168, -.082], [x * .078, .158, -.04], .022, .018, .02), E([x * .052, .158, -.098], [.042, .017, .034], .014), C([x * .038, .1, -.08], [x * .076, .106, -.02], .016, .02, .03), E([x * .072, .14, .0], [.026, .046, .08], .03),
+      C([x * .068, .07, .0], [x * .048, -.03, -.095], .016, .009, .02), C([x * .035, .04, -.04], [x * .028, -.01, -.1], .012, .009, .02), C([x * .03, -.065, .02], [x * .018, -.01, -.03], .013, .016, .02),
+      C([x * .024, .066, -.133], [x * .05, .03, -.122], .006, .004, .01), C([x * .074, .098, -.065], [x * .078, .064, -.025], .006, .005, .01), C([x * .045, .17, -.07], [x * .056, .166, .02], .008, .007, .01),
+      sub(E([x * .052, .128, -.108], [.034, .02, .03], .012, [0, 0, -1], x * .4)), sub(C([x * .011, .084, -.146], [x * .013, .066, -.139], .0055, .004, .008))]),
+    C([0, -.07, .035], [0, .075, .0], .062, .05, .04), E([0, -.012, -.09], [.033, .026, .038], .03), sub(C([-.044, .042, -.12], [.044, .042, -.12], .006, .006, .01))];
+  if (!a.helm) P.push(C([0, .2, -.07], [0, .242, .12], .015, .012, .02), C([0, .242, .12], [0, .21, .27], .012, .005, .02), ...[1, -1].map(x => C([x * .058, .175, .03], [x * .1, .2, .22], .012, .005, .015)));
   return P;
 }
 export function legPrims(k) {
@@ -112,18 +114,47 @@ export function legPrims(k) {
   return { thigh, shin };
 }
 
+// ---------------------------------------------------------------- Vharek armour and clothing: SOLID SDF plates hugging the body (the flat cut faces sit inside the flesh, so no inner surface is paid for),
+// smooth-subtracted clips give bevelled edges, folds are overlapping capsules. Baked per (scale, lod) like the flesh; fps-models.js tints each group per kind.
+// Spaces: upper (chest, belt, cloth), thigh/shin (leg pivots), head. A plate is an ellipsoid; `cut(...)` removes what lies on the wrong side of a plane-ish ellipsoid.
+const cutZ = (z, k = .012) => sub(E([0, 0, z + .6], [1, 1.2, .6], k)), cutY = (y, top, k = .02) => sub(E([0, top ? y + .6 : y - .6, 0], [1, .6, 1], k)); // cutZ(z) removes z > z (keeps the front, -Z); cutY(y, true) removes everything above y, cutY(y, false) everything below
+export function armorGroups(k, helm) {
+  const X = [1, -1], mir = f => X.flatMap(f);
+  return {
+    chest: [E([0, .46, -.03], [.262 * k, .225, .2], .025), cutZ(0), cutY(.575, true), cutY(.33, false), sub(E([0, .585, -.2], [.06, .08, .1], .02)), sub(E([0, .418, -.1], [.4, .017, .4], .006)),
+      C([0, .568, -.224], [0, .335, -.205], .02, .016, .02), C([-.2 * k, .5, -.12], [0, .512, -.224], .013, .013, .01), C([0, .512, -.224], [.2 * k, .5, -.12], .013, .013, .01)],
+    lames: [...[0, 1, 2].map(i => E([0, .295 - i * .062, -.012], [(.168 - i * .014) * k, .056, .155 - i * .006], .004)), cutZ(.0)],
+    tass: [...mir(x => [E([x * .24 * k, -.05, -.03], [.028, .15, .1], .01), E([x * .05 * k, -.05, -.168], [.044 * k, .11, .028], .01)]), E([0, -.06, .158], [.095 * k, .13, .028], .012)],
+    cloth: [E([0, .035, .005], [.18 * k, .115, .15], .04), ...[-2, -1, 0, 1, 2].flatMap(i => { const a = Math.abs(i), w = .052 * k; return [E([i * w * .9, -.07 - a * .012, -.168 - a * .004], [w * .62, .15 - a * .02 + (i & 1) * .03, .022], .02), E([i * w, -.1 - a * .015 + (i & 1) * .02, .205 + Math.sin(i * 1.9) * .006], [w * .62, .17 - a * .018 - (i & 1) * .03, .024], .02)]; })],
+    strap: [C([-.2 * k, .575, -.115], [-.12 * k, .52, -.215], .017, .017, .01), C([-.12 * k, .52, -.215], [0, .45, -.242], .017, .017, .01), C([0, .45, -.242], [.12 * k, .39, -.222], .017, .017, .01), C([.12 * k, .39, -.222], [.2 * k, .33, -.16], .017, .017, .01)],
+    back: [E([0, .46, .035], [.25 * k, .215, .19], .025), sub(E([0, 0, -.6], [1, 1.2, .6], .012)), cutY(.575, true), cutY(.33, false), C([0, .57, .226], [0, .34, .226], .02, .018, .02)],
+    cuisse: [E([0, -.19, -.03], [.108 * k, .17, .075], .015), E([0, -.435, -.065], [.078 * k, .06, .05], .015), cutZ(.0, .01)],
+    greave: [C([0, -.03, .015], [0, -.2, .095], .1 * k, .068, .02), C([0, -.2, .095], [0, -.37, .095], .068, .056, .02), C([0, -.37, .095], [0, -.46, -.035], .056, .05, .02),
+      sub(C([0, -.03, .015 + .14], [0, -.2, .095 + .14], .14, .14, .02)), sub(C([0, -.2, .095 + .14], [0, -.37, .095 + .14], .14, .14, .02)), sub(C([0, -.37, .095 + .14], [0, -.46, -.035 + .14], .14, .14, .02)),
+      C([0, -.035, -.087], [0, -.2, .03], .016, .014, .02), C([0, -.2, .03], [0, -.37, .04], .012, .01, .02), C([0, -.37, .04], [0, -.455, -.075], .01, .01, .02), E([0, -.012, -.05], [.07 * k, .06, .06], .015)],
+    helm: helm ? [E([0, .152, .06], [.099, .108, .186], .02), cutY(.1, false), sub(E([0, .172 - .4, -.2], [.5, .4, .2], .015)), C([-.07, .176, -.115], [.07, .176, -.115], .013, .013, .01)] : null,
+  };
+}
+const solidBox = P => { const S = P.filter(p => !p.s); return [0, 1, 2].map(i => Math.min(...S.map(p => p.lo[i])) - .02).concat([0, 1, 2].map(i => Math.max(...S.map(p => p.hi[i])) + .02)); };
+// -> {chest, lames, tass, cloth, strap, cuisse, greave, helm?}: white geometry (metal .5 plates / rough .95 cloth), tinted per kind by the caller
+export function armorParts(k, lod, helm) {
+  const f = lod ? 2.6 : 1, G = armorGroups(k, helm), hh = { chest: .026, lames: .026, tass: .026, cloth: .034, back: .028, strap: .018, cuisse: .026, greave: .022, helm: .017 }, out = {};
+  for (const n in G) { if (!G[n] || (lod && n === 'strap')) continue; out[n] = toGeo(sculpt(G[n], solidBox(G[n]), hh[n] * f), 0xffffff, n === 'cloth' || n === 'strap' ? .95 : .55, n === 'cloth' || n === 'strap' ? 0 : .55, null); }
+  return out;
+}
+
 // bake all parts for body scale k. lod 0 = near (cell sizes below), 1 = about 1/4 of the triangles
 export function alienParts(k, lod, skin, opts = {}) {
   const f = lod ? 2.6 : 1, back = (x, y, z, nz) => 1 - .14 * Math.max(0, Math.min(1, nz)), Sk = skin, out = {};
   const T = (prims, box, h, sh) => toGeo(sculpt(prims, box, h * f), Sk, .5, 0, sh), arms = ARM(k);
-  out.torso = T(torsoPrims(k), [-.44 * k, -.0, -.0 - .28, .44 * k, .8, .3], .024, back);
-  out.arms = arms.map(a => { const p = armPrims(a), lo = [0, 1, 2].map(i => Math.min(...p.map(q => q.lo[i])) - .01), hi = [0, 1, 2].map(i => Math.max(...p.map(q => q.hi[i])) + .01); return T(p, [...lo, ...hi], .014, back); });
-  out.head = T(headPrims(opts), [-.14, -.1, -.2, .14, .3, .3], .0115, back);
-  const lg = legPrims(k); out.thigh = T(lg.thigh, [-.2 * k, -.52, -.14, .2 * k, .04, .22], .024, back); out.shin = T(lg.shin, [-.16 * k, -.54, -.28, .16 * k, .04, .2], .017, back);
+  out.torso = T(torsoPrims(k), [-.44 * k, -.0, -.0 - .28, .44 * k, .8, .3], .032, back);
+  out.arms = arms.map(a => { const p = armPrims(a), lo = [0, 1, 2].map(i => Math.min(...p.map(q => q.lo[i])) - .01), hi = [0, 1, 2].map(i => Math.max(...p.map(q => q.hi[i])) + .01); return T(p, [...lo, ...hi], .016, back); });
+  out.head = T(headPrims(opts), [-.14, -.1, -.2, .14, .3, .3], .013, back); out.headH = T(headPrims({ helm: 1 }), [-.14, -.1, -.2, .14, .3, .3], .013, back); out.arm = armorParts(k, lod, true); /* armour/cloth groups; helm only used by helmeted kinds */
+  const lg = legPrims(k); out.thigh = T(lg.thigh, [-.2 * k, -.52, -.14, .2 * k, .04, .22], .03, back); out.shin = T(lg.shin, [-.16 * k, -.54, -.28, .16 * k, .04, .2], .019, back);
   return out;
 }
 
 export const bakeLog = [], baked = {};
 // one bake per (body scale, lod), white; kinds tint a copy. Shapes shared by every actor of every kind with that scale.
-export function bakeAlien(k, lod) { const key = k + ':' + lod; if (!baked[key]) { const t = performance.now(), o = alienParts(k, lod, 0xffffff); let tris = 0; for (const g of [o.torso, ...o.arms, o.head, o.thigh, o.shin]) tris += g.attributes.position.count / 3; bakeLog.push({ k, lod, ms: Math.round(performance.now() - t), tris }); console.log('[fps] sculpt bake', JSON.stringify(bakeLog[bakeLog.length - 1])); baked[key] = o; } return baked[key]; }
+export function bakeAlien(k, lod) { const key = k + ':' + lod; if (!baked[key]) { const t = performance.now(), o = alienParts(k, lod, 0xffffff); let tris = 0; for (const g of [o.torso, ...o.arms, o.head, o.thigh, o.shin]) tris += g.attributes.position.count / 3; let at = 0; for (const n in o.arm) at += o.arm[n].attributes.position.count / 3; bakeLog.push({ k, lod, ms: Math.round(performance.now() - t), tris, armour: at }); console.log('[fps] sculpt bake', JSON.stringify(bakeLog[bakeLog.length - 1])); baked[key] = o; } return baked[key]; }
 export function tint(g, hex) { const c = new THREE.Color(hex), col = g.attributes.color.array.slice(); for (let i = 0; i < col.length; i += 3) { col[i] *= c.r; col[i + 1] *= c.g; col[i + 2] *= c.b; } const o = g.clone(); o.setAttribute('color', new THREE.BufferAttribute(col, 3)); return o; }
