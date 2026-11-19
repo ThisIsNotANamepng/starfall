@@ -114,7 +114,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
   const hexT = (() => { const c = cv(128, 128), g = c.getContext('2d'); g.fillStyle = '#241408'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#ffd9a8'; g.lineWidth = 2; const r = 21, dx = r * 1.732;
     for (let j = -1; j < 8; j++) for (let i = -1; i < 5; i++) { const x = i * dx + (j & 1) * dx / 2, y = j * r * 1.5; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; g.lineTo(x + Math.cos(a) * r * .94, y + Math.sin(a) * r * .94); } g.closePath(); g.stroke(); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const mk = (geo, m = mat) => { const o = new THREE.Mesh(geo, m); if (m === mat || m.userData.sk) o.castShadow = o.receiveShadow = true; if (m.userData.sk) skinSeed(o, m, (seedV = (seedV * 16807 + 11) % 2147483647) / 2147483647); return o; };
+  const mk = (geo, m = mat) => { const o = new THREE.Mesh(geo, m); if (m === mat || m.userData.sk) o.castShadow = o.receiveShadow = true; if (m.userData.sk) skinSeed(o, m, m.userData.seed ??= (seedV = (seedV * 16807 + 11) % 2147483647) / 2147483647); return o; }; /* one seed per material = per actor: per-mesh uniform changes don't reach the GPU for non-Shader materials */
   let seedV = 12345, seedN2 = 0; /* per-mesh pattern seed chain, restarted from the actor name in actor() (visual only) */
   const mkM = g => mk(g, machM);
   const fx1 = o => { o.layers.set(1); return o; }; // layer 1 = skipped by the AO pass
@@ -271,9 +271,10 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
     } finally { DET = 1; }
   }
   function humanoid(name, scale, team, bm = mat, cm = clothM, who = null) {
+    if (bm === alienM) bm = alienMat(); else if (bm === machM) bm = machineMat(); /* own material per body (same program): its seed/LOD uniforms upload when the material switches */
     const s = SKINS[name]; let sg;
     let sg1 = null; /* sg1 = far-LOD geometry set (sculpted aliens only) */
-    if (s.human) { const h = hashS(who || '#' + seedN++); sg = humanGeo(name, s, s.sk ?? h % 5, s.hr ?? (h >> 4) % 5); } else if (s.frame) sg = frameGeo(s); else { sg = SCULPT ? skinGeo(name, 0) : null; if (sg) sg1 = skinGeo(name, 1); else sg = skinGeo0(name); }
+    if (s.human) { const h = hashS(who || '#' + seedN++); sg = humanGeo(name, s, s.sk ?? h % 5, s.hr ?? (h >> 4) % 5); } else if (s.frame) sg = frameGeo(s); else { const safe = l => { try { return skinGeo(name, l); } catch (e) { console.warn('[fps] WARN sculpt:', e.message); return null; } }; /* any failure → primitive body, never a dead run */ sg = SCULPT ? safe(0) : null; if (sg) sg1 = safe(1); else sg = skinGeo0(name); }
     const part = (g0, g1) => { if (!g1) return mk(g0, bm); const o = new THREE.Group(), l = new THREE.LOD(); l.addLevel(mk(g0, bm), 0); l.addLevel(mk(g1, bm), LOD_D); o.add(l); return o; };
     const g = new THREE.Group(), upper = new THREE.Group(), head = new THREE.Group();
     upper.position.y = .95; upper.add(part(sg.upper, sg1?.upper)); head.position.y = .7; head.add(part(sg.head, sg1?.head)); if (sg.visor) head.add(mk(sg.visor, sg.glow)); upper.add(head); head.scale.setScalar(s.human ? 1.1 : s.frame ? 1 : 1.22); if (!s.human && !s.frame) head.position.set(0, .68, -.07); // aliens: head juts forward from a hunched back

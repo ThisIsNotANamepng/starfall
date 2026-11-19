@@ -121,7 +121,8 @@ async function run(root, opts, resolve) {
     import('./fps-humans.js').then(m => m.loadHumans()).catch(e => { console.warn('[fps] humans unavailable:', e.message); return null; }).then(stepLoad), // any failure → procedural figures
     /[?&]scanprops=0/.test(location.search) ? stepLoad() : import('./fps-props.js').then(m => m.loadScanProps()).catch(() => null).then(stepLoad), // scanned props before buildWorld, so they get the GI patch (no late swap)
     noMats ? stepLoad() : import('./fps-materials.js').then(m => m.loadThemeMaterials(L.theme, { maxAniso: 8, disp: qName === 'high' })).catch(e => { console.warn('[fps] WARN materials:', e.message); return null; }).then(stepLoad)]); // null = procedural surfaces
-  opts.humans = humans; const hdri = await hdriP; setLoad(1); await paint(+(/[?&]hold=(\d+)/.exec(location.search) || [])[1]); // ?hold=<ms> keeps the panel up (screenshot hook)
+  opts.humans = humans; const hdri = await hdriP; setLoad(1); await paint(+(/[?&]hold=(\d+)/.exec(location.search) || [])[1]);
+  if (!/[?&]sculpt=0/.test(location.search)) { try { const S = await import('./fps-sculpt.js'); for (const k of [1, 1.2, .88]) for (const l of [0, 1]) S.bakeAlien(k, l); } catch (e) { console.warn('[fps] WARN sculpt prewarm:', e.message); } } // bake the Vharek bodies behind the loading panel (cached per page), not at the first spawn mid-fight // ?hold=<ms> keeps the panel up (screenshot hook)
 
   // ------------------------------------------------------------ DOM
   root.innerHTML = `<div class="sfc"><style>${CSS}</style><canvas class="v"></canvas><div class="hud"><div class="vig"></div>
@@ -1001,7 +1002,7 @@ async function run(root, opts, resolve) {
     if (m.update) { // skinned glTF human (fps-humans.js) animates itself from this state
       if (a.alive) { m.group.position.copy(a.pos); m.group.rotation.set(0, a.yaw, 0); } else a.deadT += dt;
       const sp = Math.hypot(a.vel.x, a.vel.z), fx_ = -Math.sin(a.yaw), fz_ = -Math.cos(a.yaw);
-      m.update(dt, { alive: a.alive, deadT: a.deadT, speed: sp, fwd: sp > .2 ? (a.vel.x * fx_ + a.vel.z * fz_) / sp : 1, pitch: a.pitch, flinch: a.flinch, firing: a.flashT > 0, crouch: !!a.crouch, time, cam: camera.position });
+      if (a.alive || a.deadT <= 7 || skirmish) m.update(dt, { alive: a.alive, deadT: a.deadT, speed: sp, fwd: sp > .2 ? (a.vel.x * fx_ + a.vel.z * fz_) / sp : 1, pitch: a.pitch, flinch: a.flinch, firing: a.flashT > 0, crouch: !!a.crouch, time, cam: camera.position });
       if (!a.alive && a.deadT > 7 && !skirmish) m.group.visible = false;
       a.flinch = Math.max(0, a.flinch - dt * 5); if (m.flash) { a.flashT -= dt; m.flash.visible = a.alive && a.flashT > 0; }
       return;
@@ -1288,7 +1289,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { fx, renderer, scene, vmScene, camera, vmCam, setAim: v => { aiming = v; }, reload, sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, orderSplit, orderLine, selectAlly, sel, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
+  const dbg = { fx, renderer, scene, vmScene, camera, vmCam, setAim: v => { aiming = v; }, reload, sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, orderSplit, orderLine, selectAlly, sel, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get post(){return post;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.shield) { P.kit = SHIELD.hp; if (opts.shield !== 'carry') placeShield(P); if (opts.shield === 'front' && shields[0]) { const s = shields[0]; P.pos.set(s.x + s.fx * 3.5, 0, s.z + s.fz * 3.5); P.yaw += Math.PI; } } // debug: ?shield=place deploys one ahead of the player, =front then views it from the other side
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)

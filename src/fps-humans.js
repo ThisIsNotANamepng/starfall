@@ -303,7 +303,7 @@ export async function loadHumans(url = URL_GLB) { // url: test hook (missing-ass
       }
       if (W.hit) W.hit.setEffectiveWeight(hw); if (wasDead) A.Death01.setEffectiveWeight(ov);
       mixer.update(dt);
-      if (rifle) { fire = ease(fire, s.firing ? 1 : 0, dt, s.firing ? 30 : 6); gunRoot.visible = deadW < .5; if (gunRoot.visible) holdRifle(rig, skel, gunRoot, s.pitch, sp, s.firing, fire, keep); }
+      if (rifle) { fire = ease(fire, s.firing ? 1 : 0, dt, s.firing ? 30 : 6); gunRoot.visible = deadW < .5; if (gunRoot.visible && lod < 2) holdRifle(rig, skel, gunRoot, s.pitch, sp, s.firing, fire, keep); } /* no arm IK beyond ~38 m: the clip pose reads the same there */
     } };
   }
   return { actor };
