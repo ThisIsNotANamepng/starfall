@@ -1,6 +1,7 @@
 // Level + mission data for the FPS module. Pure data/logic (no three.js) so it can be checked in node:
 //   node -e "import('./src/fps-levels.js').then(m=>m.selfCheck())"
-import { LAYOUTS, CAMPAIGN_LAYOUT_DEFS, buildCampaignLayout, buildCampaignArena } from './fps-layouts.js';
+import { LAYOUTS, CAMPAIGN_LAYOUT_DEFS, buildCampaignLayout, buildCampaignArena, arenaSym } from './fps-layouts.js';
+import { mirrorOf } from './fps-layouts-gen.js';
 
 export const CELL = 2, WALL_H = 4, CRATE_H = 1.3;
 export const VOID = 0, FLOOR = 1, WALL = 2, WINDOW = 3, CRATE = 4, DOOR = 5, CONSOLE = 6, LM = 7; // LM = solid floor landmark (blocks like a wall; the world draws floor + ceiling, fps-props draws the piece)
@@ -198,6 +199,15 @@ export function selfCheck() {
     const L = buildLevel(d, true), hs = hash(L); if (hashes.has(hs)) fail('map ' + d.id, 'identical layout to ' + hashes.get(hs)); hashes.set(hs, d.id);
     if (!L.labels.length || L.labels.some(l => !l.name)) fail('map ' + d.id, 'no room labels');
     if (L.spawns[0].length < 4 || L.spawns[1].length < 4 || L.pickups.length < 4) fail('map ' + d.id, 'needs >=4 spawns per team and >=4 pickups');
+    const L2 = buildLevel(d, true), pcs = o => JSON.stringify([o.t, o.spawns, o.pickups, o.pieces]);
+    if (pcs(L2) !== pcs(L)) fail('map ' + d.id, 'second build differs (tiles/spawns/pickups/pieces)');
+    const sym = arenaSym(d.id);
+    if (sym) { /* both teams must see the same arena: tile classes (floor / wall / crate), pickups and pieces mirror */
+      const m = mirrorOf(sym, L.w, L.h), cls = t => [0, 1, 2, 2, 4, 1, 1, 2][t], pk = new Set(L.pickups.map(q => q.type + q.x + ',' + q.y)), pc = L.pieces.map(q => [q.kind, q.x, q.y, q.w, q.h].join());
+      for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const [a, b] = m([x, y]); if (cls(L.get(x, y)) !== cls(L.get(a, b))) fail('map ' + d.id, `tile ${x},${y} is not mirrored`); }
+      for (const q of L.pickups) { const [a, b] = m([q.x, q.y]); if (!pk.has(q.type + a + ',' + b)) fail('map ' + d.id, `pickup ${q.x},${q.y} is not mirrored`); }
+      if (new Set(pc).size !== pc.length) fail('map ' + d.id, 'duplicate piece');
+    }
     console.log('ok map ' + d.id + ` (${L.w}x${L.h}) spawns=${L.spawns[0].length}/${L.spawns[1].length} pickups=${L.pickups.length}`);
   }
   return { missions: CAMPAIGN_DEFS.length, maps: MAP_DEFS.length, distinctLayouts: hashes.size };
