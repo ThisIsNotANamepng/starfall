@@ -100,7 +100,7 @@ export function buildScenery(L, th, ctx) {
     const lava = new Set((L.slag || []).map(([x, y]) => x + y * W)), all = cells.crate.splice(0), boul = all.filter(([x, y]) => !lava.has(x + y * W)), slag = all.filter(([x, y]) => lava.has(x + y * W));
     instances(g, geos[1], mat, boul.map(([x, y]) => { const h = hash(x, y); return { x: cx(x), y: .22, z: cx(y), ry: h % 8, sx: .96, sz: .96, sy: .95 + (h % 3) * .08, c: cellLight(x, y).clone() }; }));
     // slag trench = a 1.2 m crust berm (solid like a crate: shots pass over it) with a glowing channel on top
-    instances(g, merge([[B(CELL, 1.2, CELL), null, 0x40322c, .95, 0]]), pbrMat({}), slag.map(([x, y]) => ({ x: cx(x), y: .6, z: cx(y), c: cellLight(x, y).clone() })));
+    instances(g, merge([[B(CELL, 1.2, CELL), null, 0x6a564a, .95, 0]]), pbrMat({ envMapIntensity: .3 }), slag.map(([x, y]) => ({ x: cx(x), y: .6, z: cx(y), c: wallLight(x, y).clone() })));
     instances(g, B(CELL, .1, CELL), new THREE.MeshBasicMaterial({ color: glow(0xff5a14, 2.6) }), slag.map(([x, y]) => ({ x: cx(x), y: 1.22, z: cx(y), sx: .98, sz: .5 })), false);
   }
   if (kind === 'city') {
