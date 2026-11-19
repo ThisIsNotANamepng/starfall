@@ -1,6 +1,7 @@
 // Menu shell: picks a mode, hands a full-screen root to src/fps.js or src/fleet.js, returns to menu when it resolves.
 import { CODEX, ACTS } from './lore.js';
 // Story scenes load lazily: a missing or broken story/interludes.js must never take the menu down with it.
+import { esc } from './util.js';
 let CAST = {}, INTERLUDES = [], CHOICE = null, ENDINGS = {};
 import('../story/interludes.js').then(m => ({ CAST, INTERLUDES, CHOICE, ENDINGS } = m), e => console.warn('[menu] story scenes unavailable:', e.message));
 import { portrait } from './portraits.js';
@@ -166,7 +167,6 @@ async function coop() {
     try { await navigator.clipboard.writeText(ta.value) } catch { ta.select(); document.execCommand('copy') }
     b.firstChild.textContent = 'COPIED'; setTimeout(() => { b.firstChild.textContent = 'COPY CODE' }, 1500);
   };
-  const esc = v => String(v).replace(/[<&"]/g, c => `&#${c.charCodeAt(0)};`);
   const status = (p, text) => { let l = p.querySelector('.st:not(.pl):not(.url)'); if (!l) p.append(l = h('<label class=st><span>STATUS</span><b></b></label>')); l.lastChild.textContent = text };
   const box = (p, label, ro) => { p.append(h(`<label>${label}</label>`)); const t = h(`<textarea rows=2 spellcheck=false ${ro ? 'readonly' : ''}></textarea>`); p.append(t); return t };
   const callsign = p => { const cs = h(`<label>Your callsign <input id=cs maxlength=16 placeholder="Friend" value="${esc(save.callsign.replace(/[^\w .'-]/g, ''))}"></label>`); p.append(cs); return () => (save.callsign = cs.firstElementChild.value) };

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { makePlanet } from './planet-gfx.js';
 import { orbitals } from './planet-ships.js';
 import { disposeTrees } from './dispose.js';
+import { esc } from './util.js';
 
 // ---- the data table: where each mission lives. k = PLANETS kind in planet-gfx.js, r = radius, at = body position, tilt = axial tilt (rad).
 // Site: n = name, m = mission indices (0-based, every mission exactly once per system, checked in test/unit.mjs), b = body index,
@@ -43,7 +44,6 @@ export const VIEWS = {
 const SUN = new THREE.Vector3(-.85, .32, .45).normalize();
 const D2R = Math.PI / 180, ease = k => k * k * (3 - 2 * k);
 const dirOf = (lat, lon) => new THREE.Vector3(-Math.cos(lat * D2R) * Math.cos(lon * D2R), Math.sin(lat * D2R), Math.cos(lat * D2R) * Math.sin(lon * D2R));
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---- small procedural props for the Lattice sites (ships, stations and the dry dock come from src/planet-ships.js) ----
 const M = (c, e = 0, ec = c) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, metalness: .2, emissive: ec, emissiveIntensity: e });

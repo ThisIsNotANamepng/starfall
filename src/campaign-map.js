@@ -2,6 +2,7 @@
 // the DOM list below is the fallback when WebGL is missing).
 // DOM buttons over inline SVG (so keyboard, text scale and test/menu.html's click-by-text all work). Mission indices are 0-based into CAMPAIGN.
 // Coordinates are in a 1000x560 box. `l` = label on the left. Every mission index must appear exactly once, and match the sites of VIEWS in campaign-planet.js (test/unit.mjs).
+import { esc } from './util.js';
 export const SYSTEMS = [
   { name: 'Sol', x: 90, y: 100, sol: 1, m: [10, 14, 15], sub: 'Earth · Luna' },
   { name: 'Kessar', x: 170, y: 380, m: [0, 1, 4] }, // Meridian in the Drift, Kessar IV colony
@@ -15,7 +16,6 @@ export const SYSTEMS = [
 const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const stars = n => Array.from({ length: n }, () => `<circle cx=${(rnd() * 1000) | 0} cy=${(rnd() * 560) | 0} r=${(.5 + rnd() * .9).toFixed(1)} fill=#fff opacity=${(.2 + rnd() * .6).toFixed(2)} />`).join('');
 const pos = s => `left:${s.x / 10}%;top:${s.y / 5.6}%`;
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // p: the screen panel to fill. C: CAMPAIGN. unlocked: missions won (i <= unlocked is playable). go(i): launch. Returns the keydown handler (Esc closes the list / zooms out).
 export function campaignMap(p, { C, unlocked, go }) {

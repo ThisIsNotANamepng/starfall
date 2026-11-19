@@ -1,6 +1,6 @@
 // Mission-control loading panel shared by both modes: showLoading(root, name) fills `root` and returns set(frac 0..1).
 // No cleanup needed: each mode's own DOM build (root.innerHTML / replaceChildren) replaces it.
-const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+import { esc } from './util.js';
 export function showLoading(root, name) {
   root.innerHTML = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000;font:11px/1.35 'Inter','Helvetica Neue',Helvetica,Arial,sans-serif">
 <div style="zoom:var(--ui);width:min(420px,calc(80vw / var(--ui)));padding:18px 22px;background:rgba(8,8,8,.6);border:1px solid rgba(255,255,255,.16)"><div style="letter-spacing:.24em;text-transform:uppercase;color:#8a8a8a">Loading · <span style="color:#f2f2f2">${esc(name)}</span></div>

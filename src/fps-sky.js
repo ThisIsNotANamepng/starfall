@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { shipGeometry, makeShipMats, kit, Builder, WHITE, C_AC, C_DK, C_GL, C_WIN } from './fleet-ships.js';
 import { CLASSES } from './fleet-data.js';
 import { CELL, VOID, WALL, WINDOW } from './fps-levels.js';
+import { mulberry } from './util.js';
 
 // UEN shuttle / lifeboat (+X bow): capsule body, cockpit glass, swept wings, tail, twin drives
 function shuttle(b) {
@@ -82,7 +83,6 @@ export const SCENES = {
 };
 
 const smooth = f => f * f * (3 - 2 * f), EASE = { l: f => f, i: f => f * f, o: f => 1 - (1 - f) * (1 - f) };
-function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export function skyShow(scene, L, th, opt = {}) {
   const near = new THREE.Group(), far = new THREE.Group(); scene.add(near, far);

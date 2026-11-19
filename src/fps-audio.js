@@ -12,6 +12,7 @@
 //   +NEW enemy/world: snipecharge (rising sniper whine ~1.2 s, use instead of 'charge' for sniper), breacher (charging clank-roar), walker (footfall), mite (beep pair), limpet (clamp + beep),
 //     alarm (two-tone siren, ~1.6 s), slabbreak (shield shatter), slabhit, cloak (saboteur shimmer), air (refill hiss), airlow (low-oxygen warning), guardhit (clang), stun
 import { CELL, WALL_H } from './fps-levels.js';
+import { mulberry } from './util.js';
 
 // ---------------------------------------------------------------- pure helpers (unit-tested in test/unit.mjs)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -32,7 +33,7 @@ export function roomParams(L, cx, cy, style) {
 }
 // Stereo impulse response: decorrelated exponential noise (-60 dB at rt60), a few early reflections, high frequencies dying faster, sparse echoes outdoors.
 export function makeIR(rate, { rt60, pre = .01, damp = .5, sparse = 0, dim = 10, seed = 1 }) {
-  let s = seed >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const rnd = mulberry(seed | 0);
   const n = Math.ceil(rate * (pre + rt60 * 1.15)), p0 = Math.floor(pre * rate), k = 6.9078 / (rt60 * 1.18), ch = [new Float32Array(n), new Float32Array(n)];
   for (let c = 0; c < 2; c++) {
     const x = ch[c]; let y = 0;

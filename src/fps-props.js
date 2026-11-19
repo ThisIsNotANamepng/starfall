@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { merge, T, B, Cy } from './fps-world.js';
 import { CELL, WALL_H, FLOOR, WALL, WINDOW, DOOR, LM } from './fps-levels.js';
+import { mulberry } from './util.js';
 
 const b = (w, h, d, x, y, z, c, r = .5, m = .7, rx = 0, ry = 0, rz = 0) => [B(w, h, d), T(x, y, z, rx, ry, rz), c, r, m];
 const cy = (rad, h, x, y, z, c, r = .4, m = .8, rz = 0) => [Cy(rad, rad, h, 10), T(x, y, z, 0, 0, rz), c, r, m];
@@ -213,7 +214,6 @@ export function buildProps(L, th, { faces, cx, cellLight, hash, kitM, glowMat, d
 // ONE procedurally painted atlas (4x4 cells of 256 px, white = no effect) multiplied over the lit scene: leak streaks under conduits, rust, soot, hand smears, cracks and baseboard scuffs on walls;
 // door-threshold wear, oil/water stains, wall-base dirt strips and (dusty themes) footprints on floors; soot over some ceiling lights. All positions come from `hash` (deterministic), all quads are
 // merged into ONE mesh = one draw call, layer 1 (GTAO ignores it), toneMapped off so the white margin stays neutral on the forward tier, fog off. Visual only. ?decals=0 turns it off.
-const mulb = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const DK = (r, g, b, a) => `rgba(${r},${g},${b},${a})`;
 // cell painters: g = 2d context translated to the cell origin, rnd = seeded random
 const DECAL_PAINT = {
@@ -239,7 +239,7 @@ const DECAL_CELLS = ['leak', 'leak2', 'scuff', 'soot', 'oil', 'prints', 'rust', 
 const DC = {}; DECAL_CELLS.forEach((k, i) => { DC[k] ??= i; });
 function decalAtlas() {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1024);
-  DECAL_CELLS.forEach((k, i) => { g.save(); g.translate((i % 4) * 256, (i >> 2) * 256); g.beginPath(); g.rect(8, 8, 240, 240); g.clip(); DECAL_PAINT[k](g, mulb(i * 7919 + 13)); g.restore(); });
+  DECAL_CELLS.forEach((k, i) => { g.save(); g.translate((i % 4) * 256, (i >> 2) * 256); g.beginPath(); g.rect(8, 8, 240, 240); g.clip(); DECAL_PAINT[k](g, mulberry(i * 7919 + 13)); g.restore(); });
   return c;
 }
 export function buildDecals(L, th, { faces, cx, hash, pipeFaces = [], aniso = 4 }) {

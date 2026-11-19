@@ -1,7 +1,7 @@
 // Geometry helpers for room-graph campaign layouts: corridors, doors, windows, cover dressing. Pure data, no three.js.
 // Tile ids mirror fps-levels.js (not imported: that module imports the layouts).
 const FLOOR = 1, WALL = 2, WINDOW = 3, CRATE = 4, DOOR = 5;
-export const mulberry = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+import { mulberry } from './util.js'; export { mulberry };
 export const area = (spec, name) => { const r = spec.rooms.find(r => r.name === name); if (!r) throw new Error('Unknown campaign area ' + name); return r; };
 export const centre = r => [r.x + Math.floor(r.w / 2), r.y + Math.floor(r.h / 2)];
 export const corners = r => [[r.x + 1, r.y + 1], [r.x + r.w - 2, r.y + 1], [r.x + 1, r.y + r.h - 2], [r.x + r.w - 2, r.y + r.h - 2]];
