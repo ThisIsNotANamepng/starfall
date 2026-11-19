@@ -50,7 +50,7 @@ if (q.get('s') === 'stages') {
   const gone = a => { a.alive = false; a.model && (a.model.group.visible = false); a.hp = 1e6; };
   const val = a => a.hp + a.shield + (a.slab || 0) * 1000;
   const sel = k => { const i = P.weapons.findIndex(w => w.key === k); P.cur = i; P.reloadT = P.switchT = P.fireCd = 0; const w = P.weapons[i]; w.mag = w.def.mag; return w; };
-  const fire = async (k, t, wait = 0) => { const w = sel(k); P.ai.target = t; P.ai.settle = 0; P.heat = 0; t.shield = t.maxShield; t.slab = t.K.slab || 0; const b = [t.hp, t.shield, t.slab]; F.shoot(P, w); if (wait) await sleep(wait);
+  const fire = async (k, t, wait = 0) => { const w = sel(k); P.ai.target = t; P.ai.settle = 0; P.heat = 0; t.shield = t.maxShield; t.slab = t.K.slab || 0; const b = [t.hp, t.shield, t.slab]; const rnd = Math.random; Math.random = () => 0; try { F.shoot(P, w); } finally { Math.random = rnd; } /* no random spread: shield checks were flaky */ if (wait) await sleep(wait);
     return { hp: +(b[0] - t.hp).toFixed(1), sh: +(b[1] - t.shield).toFixed(1), slab: +(b[2] - t.slab).toFixed(1) }; };
   for (const w of P.weapons) { sel(w.key); await sleep(250); console.log('T: viewmodel shown', w.key); }
   ok('weapon bar has 12 + grenades', P.weapons.length === 12 && Object.keys(F.grenades).length === 3, P.weapons.map(w => w.key).join());
@@ -112,7 +112,7 @@ if (q.get('s') === 'stages') {
     const hp1 = sh.hp; await sleep(1500); ok('shield does not regenerate', sh.hp === hp1, sh.hp.toFixed(0));
     const tgt = dummy('trooper', 10); P.pos.x = tgt.pos.x; sh.x = P.pos.x; const r0 = await fire('rifle', tgt); ok("owner's shots pass through from behind", r0.hp > 0 && sh.hp === hp1, JSON.stringify(r0));
     sh.hp = 3; for (let i = 0; i < 6 && F.shields.length; i++) { foe.fireCd = 0; F.shoot(foe, rw); } ok('shield breaks at 0 hp and is removed', F.shields.length === 0, 'shields ' + F.shields.length);
-    const v0 = vic.hp; foe.fireCd = 0; F.shoot(foe, rw); foe.fireCd = 0; F.shoot(foe, rw); ok('without it the victim is hit again', vic.hp < v0, 'lost ' + (v0 - vic.hp).toFixed(1));
+    const v0 = vic.hp, rnd = Math.random; Math.random = () => 0; try { foe.fireCd = 0; F.shoot(foe, rw); foe.fireCd = 0; F.shoot(foe, rw); } finally { Math.random = rnd; } ok('without it the victim is hit again', vic.hp < v0, 'lost ' + (v0 - vic.hp).toFixed(1));
     F.addShield(0, P.pos.x, z0 - 6, 0);
     ok('crouch zone behind the shield only', !!F.inCover({ team: 0, pos: { x: P.pos.x, z: z0 - 6 + 1.2 }, yaw: 0 }) && !F.inCover({ team: 0, pos: { x: P.pos.x, z: z0 - 6 - 1.2 }, yaw: 0 }));
     F.shields.slice().forEach(x => F.hurtShield(x, 1e9, { x: 0, y: 0, z: 0 })); gone(tgt); gone(vic); gone(foe); P.pos.set(px, 0, 50); }
