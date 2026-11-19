@@ -1,6 +1,5 @@
 // Spring pose rig for the first-person weapon: recoil, sway, bob, breathing, ADS, sprint, landing dip, reload tilt, slide/pump. Pure maths + the viewmodel objects of fps-vm.js.
-// EXPORTS: makeVmRig() -> { look(dx, dy), kick(vm, mult = 1), step(dt, st), S }, VM_HIP.
-//   look(dx, dy)  mouse movement in pixels: the gun lags, turns against the motion, springs back.
+// EXPORTS: makeVmRig() -> { kick(vm, mult = 1), step(dt, st), S }, VM_HIP.
 //   kick(vm, m)   one shot: impulses on the offset springs (class numbers in VM_FAMILY of fps-vm.js), slide / pump motion.
 //   step(dt, st)  st = { vm, ads, sprint, low 0..1, bob, bobK 0..1, onGround, vy, reloadP (0 = not reloading, else 0..1), charge, empty, time } -> writes vm.group position / rotation,
 //                 vm.slide position and calls vm.reload(p) (left hand + magazine).
@@ -14,7 +13,6 @@ export function makeVmRig() {
   const integ = (s, k, c, dt) => { const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { s.v += (-k * s.p - c * s.v) * h; s.p += s.v * h; } }; // sub-stepped semi-implicit Euler
   return {
     S,
-    look(dx, dy) { S.x.v += -dx * .0016; S.y.v += dy * .0016; S.ry.v += -dx * .0042; S.rx.v += -dy * .0035; S.rz.v += -dx * .0028; },
     kick(vm, mult = 1) {
       fam = VM_FAMILY[vm.fam] || VM_FAMILY.rifle; const f = fam, r = () => Math.random() - .5, m = 18 * mult;
       S.z.v += f.z * m; S.rx.v += f.up * m; S.ry.v += f.side * r() * 2 * m; S.rz.v += f.roll * r() * 2 * m; S.y.v -= f.drop * m; S.x.v += f.side * r() * .5 * m;
