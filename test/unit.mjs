@@ -14,7 +14,8 @@ import { VIEWS } from '../src/campaign-planet.js';
 import { PLANETS } from '../src/planet-gfx.js';
 import { THEMES } from '../src/fps-world.js';
 import { SCENES } from '../src/fps-sky.js';
-import { cleanStats } from '../src/fps-net.js';
+import { cleanStats, hostNet, safeObj } from '../src/fps-net.js';
+import { pair } from '../src/net.js';
 
 const L = levels();
 assert.equal(L.missions, 24); assert.equal(L.maps, 6); assert.equal(L.distinctLayouts, 30);
@@ -219,4 +220,20 @@ console.log('net codec ok');
   const a = bakeAlien(1, 1), b = bakeAlien(1, 1); assert.equal(a, b, 'bake is cached');
   const h = a.head.attributes.position; let top = -9; for (let i = 0; i < h.count; i++) top = Math.max(top, h.getY(i)); assert.ok(top > .22 && top < .3, 'skull top ~.24 above the neck pivot: ' + top);
   console.log('sculpt ok');
+}
+
+{ // co-op host: validation of a friend's `in` reports, join rate limit, objective-line escaping
+  assert.equal(safeObj('<img onerror=1>'), '&lt;img onerror=1>'); assert.equal(safeObj('go <em>x</em>'), 'go <em>x</em>');
+  const [hp, cp] = pair(0, 0), tps = [], made = [], wait = () => new Promise(r => setTimeout(r, 15)), sleep = ms => new Promise(r => setTimeout(r, ms));
+  cp.on('tp', m => tps.push(m));
+  const actors = [], c = { peers: [hp], actors, fx: {}, opts: {}, def: { name: 'T' }, el: { coop: {} }, mkRemote: (team, name) => { const a = { id: 9, name, team, alive: true, pos: { x: 0, y: 0, z: 0 }, net: { n: 0, rs: 0, pc: 0, rc: 0, gc: 0, uc: 0, fc: 0 } }; actors.push(a); made.push(a); return a; }, dropRemote() {} };
+  const h = hostNet(c); cp.send({ t: 'join', team: 0, name: 'Bob' }); await wait(); cp.send({ t: 'join', team: 0, name: 'Bob2' }); await wait();
+  assert.equal(made.length, 1, 'one actor per join'); const a = made[0], q = a.net;
+  const send = m => { cp.send({ t: 'in', rs: q.rs, ...m }); return wait(); };
+  await send({ n: 1, x: 0, z: 0, y: 5 }); assert.equal(q.y, 1.6, 'y clamped to 1.6'); // first message: dt floor .05 s, no motion
+  a.pos.x = 0; await sleep(100); await send({ n: '2', x: 6, z: 0, y: 0 }); assert.equal(q.n, 2, 'numeric string n is stored as a number'); await send({ n: 'x', x: 0, z: 0 }); assert.equal(q.n, 2, 'junk n rejected');
+  await send({ n: 3, x: 6, z: 0, y: 0 }); assert.ok(q.x > 0 && q.x < 4, 'a 6 m step in ~0.1 s is clamped to speed x time + slack: ' + q.x);
+  await send({ n: 4, x: 500, z: 0 }); await send({ n: 5, x: 500, z: 0 }); await send({ n: 6, x: -500, z: 0 }); assert.equal(tps.length, 1, 'far jumps teleport at most once a second: ' + tps.length);
+  await sleep(1050); await send({ n: 7, x: 500, z: 0 }); assert.equal(tps.length, 2, 'teleports again after a second');
+  h.close(); hp.close(); cp.close();
 }

@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 
 const R2 = v => Math.round(v * 100) / 100, num = (v, d = 0) => Number.isFinite(v) ? v : d, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const SNAP_HZ = 18, IN_HZ = 30, LERP_DELAY = .1;
+const MAX_SPEED = 10 /* sprint 7.6 x weapon mult + slack */, SNAP_HZ = 18, IN_HZ = 30, LERP_DELAY = .1;
 // Interest filtering (100v100 skirmish): with more than ACT_CAP actors each friend's `snap` holds only the ACT_CAP / 2 nearest actors of EACH side (so a friend
 // standing in a crowd of 100 allies still sees the enemy; always included on top: their own body,
 // the host, other friends, props and the boss; members of the last set get an 8 m bonus so the edge doesn't flicker) and projectiles within PROJ_R, flagged f:1.
@@ -26,6 +26,8 @@ const ACT_CAP = 48, PROJ_CAP = 40, PROJ_R = 45, HIDE_T = 20, SNAP_MAX = 15000;
 
 // the joiner's main.js turns scoreLimit -1 back into Infinity (JSON has no Infinity)
 export const missionMsg = (o, def) => ({ t: 'mission', name: def.name, o: { mode: o.mode, level: o.level, variant: o.variant, map: o.map, allies: o.allies, enemies: o.enemies, difficulty: o.difficulty, scoreLimit: o.scoreLimit === Infinity ? -1 : o.scoreLimit } });
+
+export const safeObj = h => String(h).replace(/<(?!\/?em>)/g, '&lt;'); // the objective line may carry <em>, nothing else
 
 export function hostNet(c) {
   const { peers, actors, fx } = c; let acc = 0, uiT = 0, n = 0; const evs = [], rem = new Map(), prevClose = new Map(); // rem: peer -> that friend's actor, once they `join`
@@ -36,12 +38,14 @@ export function hostNet(c) {
   function teleport(a) { const q = a.net; q.rs++; q.x = a.pos.x; q.y = a.pos.y; q.z = a.pos.z; a.peer?.send({ t: 'tp', ...pose(a) }); } // client re-seeds and echoes rs; older `in` are ignored
   const drop = p => { const a = rem.get(p); if (a) c.dropRemote(a); rem.delete(p); if (!rem.size) evs.length = 0; };
   const onHello = (m, p) => p.send(missionMsg(c.opts, c.def));
-  const onJoin = (m, p) => { if (rem.has(p)) return; const a = c.mkRemote(m?.team === 1 ? 1 : 0, String(m?.name || '').replace(/[^\w .'-]/g, '').slice(0, 16) || p.name); a.peer = p; rem.set(p, a); p.send({ t: 'welcome', id: a.id, team: a.team, ...pose(a) }); };
+  const joinT = new Map(), onJoin = (m, p) => { const t = performance.now(); if (rem.has(p) || t - (joinT.get(p) ?? -1e9) < 2000) return; joinT.set(p, t); const a = c.mkRemote(m?.team === 1 ? 1 : 0, String(m?.name || '').replace(/[^\w .'-]/g, '').slice(0, 16) || p.name); a.peer = p; rem.set(p, a); p.send({ t: 'welcome', id: a.id, team: a.team, ...pose(a) }); };
   const onIn = (m, p) => {
-    const a = rem.get(p), q = a?.net; if (!a || !a.alive || m.rs !== q.rs || !(m.n > q.n)) return; // stale (unordered channel) or from before a teleport
-    const x = num(m.x, a.pos.x), z = num(m.z, a.pos.z);
-    if (Math.hypot(x - a.pos.x, z - a.pos.z) > 8) return teleport(a); // implausible jump: pull them back
-    q.n = m.n; q.x = x; q.z = z; q.y = clamp(num(m.y), 0, 6); q.vx = clamp(num(m.vx), -12, 12); q.vz = clamp(num(m.vz), -12, 12); q.yaw = num(m.yaw); q.pitch = clamp(num(m.pitch), -1.5, 1.5);
+    const a = rem.get(p), q = a?.net, mn = +m.n; if (!a || !a.alive || m.rs !== q.rs || !(mn > q.n)) return; // stale (unordered channel) or from before a teleport
+    const now = performance.now() / 1000, dt = clamp(now - (q.t ?? now), .05, 2); let x = num(m.x, a.pos.x), z = num(m.z, a.pos.z);
+    const d = Math.hypot(x - a.pos.x, z - a.pos.z), lim = MAX_SPEED * dt + 1.5; // body position = last accepted target: no teleporting by speed
+    if (d > 8) { if (now - (q.tpT ?? -9) < 1) return; q.tpT = now; return teleport(a); } // implausible jump: pull them back (at most once a second)
+    if (d > lim) { x = a.pos.x + (x - a.pos.x) * lim / d; z = a.pos.z + (z - a.pos.z) * lim / d; }
+    q.t = now; q.n = mn; q.x = x; q.z = z; q.y = clamp(num(m.y), 0, 1.6); q.vx = clamp(num(m.vx), -12, 12); q.vz = clamp(num(m.vz), -12, 12); q.yaw = num(m.yaw); q.pitch = clamp(num(m.pitch), -1.5, 1.5);
     q.crouch = !!m.crouch; q.aim = !!m.aim; q.fire = !!m.fire; q.slot = num(m.slot, -1) | 0; q.gi = num(m.gi) | 0;
     if (m.pc > q.pc) q.pressT = .15; q.pc = num(m.pc, q.pc); q.rc = Math.max(q.rc, num(m.rc)); q.gc = Math.max(q.gc, num(m.gc)); q.uc = Math.max(q.uc, num(m.uc)); q.fc = Math.max(q.fc, num(m.fc));
   };
@@ -60,7 +64,7 @@ export function hostNet(c) {
   function forFriend(m, me) { // nearest actors/projectiles only (see ACT_CAP)
     const keep = me.keep ||= new Set(), boss = c.st?.boss, sc = actors.map((o, i) => [o === me || o === c.P || o.remote || o.static || o === boss ? -1e9 : Math.hypot(o.pos.x - me.pos.x, o.pos.z - me.pos.z) - (keep.has(o.id) ? 8 : 0), i]);
     sc.sort((x, y) => x[0] - y[0]); keep.clear(); const nT = [0, 0], a = [];
-    for (const [v, i] of sc) { const t = actors[i].team ? 1 : 0; if (v > -1e9 && nT[t] >= ACT_CAP / 2) continue; nT[t]++; keep.add(actors[i].id); a.push(m.a[i]); }
+    for (const [v, i] of sc) { const t = actors[i].team ? 1 : 0; if (v > -1e9 && (nT[t] >= ACT_CAP / 2 || (!actors[i].alive && actors[i].deadT > 3))) continue; /* corpses older than 3 s don't take a slot */ nT[t]++; keep.add(actors[i].id); a.push(m.a[i]); }
     return { ...m, a, pr: m.pr.filter(r => Math.hypot(r[1] - me.pos.x, r[3] - me.pos.z) < PROJ_R).slice(0, PROJ_CAP), f: 1 };
   }
   const fit = m => { if (JSON.stringify(m).length > SNAP_MAX) m.ev = []; return m; }; // fast channel messages must stay small
@@ -84,7 +88,6 @@ export function clientNet(c) {
   const { peer, actors, P, fx, scene, world } = c; let myId = 0, off = null, lastN = 0, lastRs = 0, joined = false, joinT = 0, inT = 0, seq = 0, ct = null, closed = false, ended = false;
   const mirrors = new Map(), pkm = new Map(), pool = [], cnt = { pc: 0, rc: 0, gc: 0, uc: 0, fc: 0 }, prevClose = peer.onclose;
   const unV = v => v && typeof v === 'object' && !Array.isArray(v) && 'x' in v ? new THREE.Vector3(v.x, v.y, v.z) : Array.isArray(v) ? v.map(unV) : v;
-  const safeObj = h => String(h).replace(/<(?!\/?em>)/g, '&lt;'); // the objective line may carry <em>, nothing else
   const gone = a => { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); } };
 
   function onWelcome(m) { myId = m.id; joined = true; onTp(m); }

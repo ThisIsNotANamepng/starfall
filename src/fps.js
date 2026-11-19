@@ -21,7 +21,7 @@ import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts, isR
 export const CAMPAIGN = CAMPAIGN_DEFS.map(m => ({ name: m.name, brief: m.brief, act: m.act, place: m.place }));
 export const MAPS = MAP_DEFS.map(m => ({ id: m.id, name: m.name }));
 export function start(root, opts = {}) {
-  return new Promise((resolve, reject) => run(root, { ...opts }, resolve).catch(e => { root.replaceChildren(); reject(e); }));
+  return new Promise((resolve, reject) => { const res = {}; run(root, { ...opts }, resolve, res).catch(e => { try { res.free?.(); } catch (e2) { /* best effort */ } root.replaceChildren(); reject(e); }); }); // res.free = what run() has built so far (renderer, audio, listeners), freed when run() throws
 }
 
 // skirmish Vharek mix: troopers, drones/mites, brutes, wardens, plus the newer kinds at low frequency
@@ -95,7 +95,7 @@ const CSS = `
 .sfc .ov .clog{max-height:30vh;overflow:auto;font-size:13px;line-height:1.45;color:#c8c8c8;border-top:1px solid rgba(255,255,255,.16);margin-top:6px}.sfc .ov .clog div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}.sfc .ov .clog b{color:#8a8a8a;font-size:10px;letter-spacing:.2em;font-weight:500;margin-right:6px}
 .sfc .ov .qrow{display:flex;gap:8px}.sfc .ov .qrow button{text-align:center}.sfc .ov .qrow button.on{border-color:#ff5a1f;color:#ff5a1f}`;
 
-async function run(root, opts, resolve) {
+async function run(root, opts, resolve, res = {}) {
   const skirmish = opts.mode === 'skirmish';
   const skFoes = SK_FOES.filter(k => !Array.isArray(opts.foes) || opts.foes.includes(k)), foes = skFoes.length ? skFoes : SK_FOES; // opts.foes = chosen enemy kinds; the trooper weighting of SK_FOES is kept
   const base = opts.testDef || (opts.range ? RANGE_DEF : skirmish ? (MAP_DEFS.find(m => m.id === opts.map) || MAP_DEFS[0]) : CAMPAIGN_DEFS[clamp(opts.level | 0, 0, CAMPAIGN_DEFS.length - 1)]);
@@ -141,6 +141,7 @@ async function run(root, opts, resolve) {
   // LOW = forward render only (no shadows/post). MEDIUM adds shadows + bloom + lens finish. HIGH adds GTAO, bigger shadow map, up to ~1440p.
   let q = { ...QUAL[qName], res: 1 }, post = null, expoV = 1, dofW = 0; const infoOn = /[?&]info\b/.test(location.search); const tmName = (/[?&]tm=(agx|neutral|aces)/.exec(location.search) || [])[1] || 'agx'; // tmName: tone mapper behind the post chain (test hook ?tm=) // q is the live setting; the frame-time watchdog only ever lowers this copy
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }); if (infoOn) renderer.info.autoReset = false; // ?info: per-frame draw calls/triangles in the t= log line
+  res.free = () => { renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* gone */ } };
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.autoClear = false; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), vmScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, 1, .08, 400), vmCam = new THREE.PerspectiveCamera(52, 1, .01, 6);
@@ -313,6 +314,7 @@ async function run(root, opts, resolve) {
 
   // ------------------------------------------------------------ state
   const audio = createAudio(), actors = [], projs = [], pickups = [], smoke = [], keys = {}, shields = []; let shId = 1; // shields: deployable turret shields (item 21, see fps-shield.js)
+  { const f = res.free; res.free = () => { f(); audio.close(); }; }
   audio.world(L, th.style); /* room acoustics: grid + wall style (src/fps-audio.js) */
   const issued = skirmish || opts.allWeapons ? [...ARSENAL, ...GRENADES] : unlockedAt(def.index || 0);
   const gInit = () => Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0])), grenades = gInit();
@@ -376,11 +378,12 @@ async function run(root, opts, resolve) {
   function respawn(a) {
     const s = pickSpawn(a.team), big = animLod && !a.remote && !a.isPlayer, sp = big ? spreadAt(s, 1 + Math.random() * 12) : { x: cx(s.x), z: cx(s.y) }; a.pos.set(sp.x, a.fly ? 2.1 : 0, sp.z); a.vel.set(0, 0, 0);
     if (a.remote && a.team === 0 && P.alive) { a.pos.set(P.pos.x + Math.cos(P.yaw) * 1.4, 0, P.pos.z - Math.sin(P.yaw) * 1.4); collide(a.pos, a.r, false); } /* a friendly respawns beside the host */ a.hp = a.maxHp; a.shield = a.maxShield; a.alive = true; a.deadT = 0; a.reloadT = a.charge = a.heat = 0; if (skirmish) a.kit = 0; // a skirmish death drops the carried shield; a campaign checkpoint keeps it
-    for (const w of a.weapons) { w.mag = w.def.mag; w.reserve = w.def.reserve || 0; }
+    for (const [i, w] of a.weapons.entries()) { const c0 = a.remote && !skirmish && a.cp?.ammo[i]; w.mag = c0 ? c0[0] : w.def.mag; w.reserve = c0 ? c0[1] : w.def.reserve || 0; }
+    a.air = airMax;
     a.slab=a.K.slab||0;a.slabT=a.stunT=0;a.chirpT=-1;a.ai.spinAt=0; a.ai.target = null; a.ai.path = null; a.ai.goalCell = -1;
     resetModel(a); a.onGround = true; if (a.isPlayer) P.pitch = 0;
     if (a.isPlayer && skirmish) Object.assign(grenades, gInit()); // skirmish: back with a full grenade belt (campaign: the checkpoint's count)
-    if (a.remote) { a.net.gren = gInit(); hostN?.teleport(a); }
+    if (a.remote) { a.net.gren = !skirmish && a.cp ? { ...a.cp.gren } : gInit(); hostN?.teleport(a); }
   }
   function resetModel(a) { a.deadT = 0; if (a.model) { const m = a.model; m.group.visible = true; m.group.rotation.set(0, a.yaw, 0); if (m.tag) m.tag.visible = true; if (m.blob) m.blob.visible = true; if (m.legL) for (const o of [m.legL, m.legR, m.shinL, m.shinR, m.upper, m.head]) o.rotation.set(0, 0, 0); } }
   // co-op: the friend's body. Same actor/weapon code as everyone else; remoteUpdate (below) feeds it the input they report. UEN weapons for both teams, real host-authoritative ammo (sent to the friend as `am`).
@@ -394,10 +397,11 @@ async function run(root, opts, resolve) {
     if (!team) uenFriends++; if (skirmish) { const b = actors.findLast(o => o.team === team && !o.isPlayer && !o.remote); a.tookBot = !!b; a.tookKind = b?.kind; if (b) dropRemote(b); } // skirmish: a friend takes a CPU slot of their side
     return a;
   }
-  function dropRemote(a) { if (a.kit) { addPickup('shield', a.pos.x, a.pos.z, true).hp = a.kit; a.kit = 0; log('shield dropped', a.name); } /* a friend who leaves carrying a shield drops it, like a death */ const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); a.alive = false; if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); }
+  function freeModel(a) { const g = a.model.group; g.visible = false; scene.remove(g); const t = a.model.tag; if (t) { t.material.map?.dispose(); t.material.dispose(); } g.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); } // frees only what this body owns (name tag, per-actor skeleton); geometry/materials are shared
+  function dropRemote(a) { if (a.kit) { addPickup('shield', a.pos.x, a.pos.z, true).hp = a.kit; a.kit = 0; log('shield dropped', a.name); } /* a friend who leaves carrying a shield drops it, like a death */ const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); a.alive = false; if (a.model) { freeModel(a); }
     if (a.remote) { if (!a.team) uenFriends--; if (skirmish && a.tookBot) { const s = L.spawns[a.team][nid % L.spawns[a.team].length]; mkActor(a.tookKind || (a.team ? foes[nid % foes.length] : 'officer'), a.team, cx(s.x), cx(s.y), SKIRMISH_NAMES[a.team][nid % SKIRMISH_NAMES[a.team].length], 'hunt'); } } } // ...and the CPU slot comes back when they leave
   function remoteUpdate(a, dt) {
-    const n = a.net, k = Math.min(1, 20 * dt); a.pos.x += (n.x - a.pos.x) * k; a.pos.y += (n.y - a.pos.y) * k; a.pos.z += (n.z - a.pos.z) * k; a.vel.set(n.vx, 0, n.vz); a.yaw = n.yaw; a.pitch = n.pitch; a.crouch = n.crouch; a.aim = n.aim;
+    const n = a.net, k = Math.min(1, 20 * dt); a.pos.x += (n.x - a.pos.x) * k; a.pos.y += (n.y - a.pos.y) * k; a.pos.z += (n.z - a.pos.z) * k; a.vel.set(n.vx, 0, n.vz); a.yaw = n.yaw; a.pitch = n.pitch; a.crouch = n.crouch; a.aim = n.aim; if (a.alive) collide(a.pos, a.r, false); // walls stop a friend whatever they report
     const eT = a.crouch ? 1.05 : 1.62; a.eye += (eT - a.eye) * Math.min(1, 12 * dt); a.headY = a.eye + .08; a.bodyHi = a.eye - .1; a.aimY = a.eye - .45;
     if (n.slot !== a.cur && n.slot >= 0 && n.slot < a.weapons.length && a.switchT <= 0) { a.cur = n.slot; a.reloadT = 0; a.charge = 0; a.switchT = .3; }
     if (n.rc > n.rc0) { n.rc0 = n.rc; reload(a); }
@@ -685,17 +689,17 @@ async function run(root, opts, resolve) {
       for (let i = 0; i < TAG_N && d2 < 1e9; i++) if (d2 < tagBest[i]) { const o = tagBest[i]; tagBest[i] = d2; d2 = o; } }
     const cut = tagBest[TAG_N - 1];
     for (const a of actors) { const t = a.model?.tag; if (!t || !a.alive) continue; const k = a.tagD > cut ? 0 : Math.min(1, Math.max(0, (26 - Math.sqrt(a.tagD)) / 12)); t.visible = k > 0; t.material.opacity = k; } }
-  const cand = [], LOS_CAP = 6;
+  const cand = [] /* pooled {s,o} */, ord = [], LOS_CAP = 6;
   function think(b) {
     const ai = b.ai; let best = null, bs = 1e9;
     const unaware = stage?.alarm && !alarm && b.team === 1 && !ai.alert, blind = stage?.alarm && !alarm && b.team === 0 && !b.isPlayer; // stealth: foes see in a cone, allies hold fire
-    if ((b.weapons.length || b.kind === 'mite') && !blind) { cand.length = 0;
+    if ((b.weapons.length || b.kind === 'mite') && !blind) { ord.length = 0;
       for (const o of actors) { if (!o.alive || o.team === b.team || o.done) continue; const d = dist(b, o); if (d > (ai.alert ? (b.K.sight||90) : unaware ? 16 : 24)) continue;
         if(unaware){const dot=(-(o.pos.x-b.pos.x)*Math.sin(b.yaw)-(o.pos.z-b.pos.z)*Math.cos(b.yaw))/(d||1);if(dot<.68)continue;}
-        cand.push({ s: d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0), o }); }
+        { const c = cand[ord.length] ||= { s: 0, o: null }; ord.push(c); c.o = o; c.s = d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0); } }
       // same pick as before (lowest score with line of sight), but rays are cast best-first; big battles stop after LOS_CAP misses
-      cand.sort((x, y) => x.s - y.s); const cap = animLod ? LOS_CAP : Infinity;
-      for (let i = 0; i < cand.length && i < cap; i++) if (los(b, cand[i].o) || ((b.id & 1) && losGrid(b, cand[i].o))) { bs = cand[i].s; best = cand[i].o; break; } } // odd-numbered bots keep shooting at a target behind a turret shield, even ones lose it and flank
+      ord.sort((x, y) => x.s - y.s); const cap = animLod ? LOS_CAP : Infinity;
+      for (let i = 0; i < ord.length && i < cap; i++) if (los(b, ord[i].o) || ((b.id & 1) && losGrid(b, ord[i].o))) { bs = ord[i].s; best = ord[i].o; break; } } // odd-numbered bots keep shooting at a target behind a turret shield, even ones lose it and flank
     if(best&&unaware){st.seenLast=time;st.seenSince=st.seenSince||time;best=null;}
     if (best && !ai.target) { ai.react = (b.team === 1 ? foeReact : .35) * (.6 + Math.random() * .8) * (isRobot(b) ? ROBOT.reactMult : 1); ai.settle = 1; }
     if (best && !ai.alert) { ai.alert = true; for (const o of actors) if (o.team === b.team && dist(o, b) < 14) o.ai.alert = true; }
@@ -804,6 +808,7 @@ async function run(root, opts, resolve) {
     if(!['kill','waves','hold','defend','use','destroy','reach','boss'].includes(stage.t)){console.warn('[fps] WARN unknown stage type',stage.t);stage={...stage,t:'kill'};}
     st = { wave: 0, timer: stage.timer || stage.time || 0, spawnT: 2.5, phase: 0, n: 0, pi: 0, each:0, arrived:!stage.area||stage.t==='hold', elapsed:0 };
     if (P.alive && !isClient) { cp = { x: P.pos.x, z: P.pos.z, yaw: P.yaw, ammo: P.weapons.map(w => [w.mag, w.reserve]), gren: { ...grenades } }; if (stageI) toast('Checkpoint'); } // every stage boundary is a checkpoint
+    if (!skirmish && !isClient) for (const a of actors) if (a.remote) a.cp = { ammo: a.weapons.map(w => [w.mag, w.reserve]), gren: { ...a.net.gren } }; // a friend respawns with what they had at stage start, like the host
     for(const e of L.ents)if(e.stage===stageI)spawnEntity(e);
     for(const p of L.props)if(p.stage===stageI&&['core','guard'].includes(p.kind))spawnProp(p);
     for(const p of L.props)if(p.stage===stageI&&p.kind==='held'){const a=mkActor(p.ak||'officer',0,cx(p.x),cx(p.y),p.name,'guard');a.held=true;a.maxHp=a.hp=300;a.maxShield=a.shield=100;}
@@ -812,7 +817,7 @@ async function run(root, opts, resolve) {
     const escortName=stage.escort || (stage.vip?'Dr. Thessaly':null);
     if(escortName){const p=L.props.find(p=>p.kind==='vip'&&p.name===escortName);st.vip=joinAlly(escortName,'vip',p||L.player);const v=st.vip;v.isVip=true;if(v.maxHp<400){v.maxHp=v.hp=400;v.maxShield=v.shield=150;}}
     if(stage.carry){P.cur=P.weapons.findIndex(w=>w.key==='sidearm');P.charge=P.reloadT=0;pendingW=-1;log('carry',stage.carry);}
-    if(stage.air){airMax=typeof stage.air==='number'?stage.air:90;if(!prevStage?.air)oxygen=airMax;else oxygen=Math.min(oxygen,airMax);}
+    if(stage.air){airMax=typeof stage.air==='number'?stage.air:90;if(!prevStage?.air)oxygen=airMax;else oxygen=Math.min(oxygen,airMax);for(const a of actors)if(a.remote)a.air=prevStage?.air?Math.min(a.air??airMax,airMax):airMax;}
     if(stage.alarm){alarm=false;for(const a of actors)if(a.team===1){a.ai.alert=false;a.ai.target=null;a.ai.path=null;}}
     if (stage.t === 'reach') { const pr = stage.at && L.props.find(p => p.name === stage.at || p.kind === stage.at), e = pr || L.exit;
       if(stage.at&&!pr)console.warn('[fps] WARN missing reach prop',stage.at,'using exit');
@@ -852,7 +857,8 @@ async function run(root, opts, resolve) {
     if(st.vip&&!st.vip.alive)return finish(false,st.vip.name+' was lost.');
     if(stage.air){const tile=cellOf(P.pos.x)+cellOf(P.pos.z)*W;if(L.pressure?.[tile])oxygen=Math.min(airMax,oxygen+dt*15);else oxygen-=dt;
       if(oxygen<20&&time-(st.lowAir||-9)>4){st.lowAir=time;sfx('airlow');log('low oxygen warning');}
-      if(oxygen<=0&&P.alive){oxygen=0;P.hp=P.shield=0;kill(P);log('suit oxygen exhausted');}}
+      if(oxygen<=0&&P.alive){oxygen=0;P.hp=P.shield=0;kill(P);log('suit oxygen exhausted');}
+      if(!isClient)for(const a of actors)if(a.remote&&a.alive){const t=cellOf(a.pos.x)+cellOf(a.pos.z)*W; a.air??=airMax;if(L.pressure?.[t]||L.props.some(p=>p.kind==='air'&&Math.hypot(cx(p.x)-a.pos.x,cx(p.y)-a.pos.z)<3.5))a.air=Math.min(airMax,a.air+dt*15);else a.air-=dt;if(a.air<=0){a.air=0;a.hp=a.shield=0;kill(a);log('suit oxygen exhausted',a.name);}}}
     let foes = 0; for (const a of actors) if (a.alive && a.team === 1 && !a.static && !a.remote) foes++;
     let extra = '';
     if(!st.arrived){const d=Math.hypot(P.pos.x-cx(stage.area[0]),P.pos.z-cx(stage.area[1]));if(d<7){st.arrived=true;opts.audit?.({e:'arrive',time});log('stage area reached',stageI);}else{objText=esc(stage.text)+` — <em>${Math.ceil(d)}m</em>`;return;}}
@@ -1070,6 +1076,8 @@ async function run(root, opts, resolve) {
     updateProjs(dt);
     if (tscale < 3 && (ventT -= dt) <= 0) { ventT = .09; for (const v of world.vents) if (Math.random() < .5 && Math.abs(v.x - P.pos.x) + Math.abs(v.z - P.pos.z) < 26) fx.smoke(v.x, .12, v.z, v.nx * .5 + (Math.random() - .5) * .2, .7 + Math.random() * .4, v.nz * .5 + (Math.random() - .5) * .2, 1.5 + Math.random(), .55, .11, 0xb4bcc4); }
     for (const p of pickups) { if (p.on) { p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .9 + Math.sin(time * 2 + p.x) * .08; } else if ((p.t -= dt) <= 0 && !p.temp) { p.on = true; p.mesh.visible = true; } }
+    for (let i = pickups.length; i--;) if (pickups[i].temp && !pickups[i].on) { scene.remove(pickups[i].mesh); pickups.splice(i, 1); } // collected drops are gone for good (the co-op snap lists only p.on)
+    if (!skirmish && !isClient) for (let i = actors.length; i--;) { const a = actors[i]; if (!a.alive && a.deadT > 7 && a.model && !a.isPlayer && !a.remote && !a.static && a !== st?.vip && a !== st?.boss) { freeModel(a); actors.splice(i, 1); } } // campaign corpses: hidden after 7 s, now gone (keeps loops and co-op snaps short)
     missionTick(dt);
     pumpRadio(dt); decayFx(dt);
     if (auto && time > (opts.maxTime || 1800)) { log('autoplay timeout', objText, 'near', nearCon && nearCon.label, 'path', P.ai.path && P.ai.path.length, 'target', P.ai.target && P.ai.target.name); finish(false, 'autoplay timeout'); }
@@ -1193,6 +1201,7 @@ async function run(root, opts, resolve) {
   // ------------------------------------------------------------ flow / input
   const listeners = [], timers = []; let finished = false, raf2 = 0;
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); };
+  { const f = res.free; res.free = () => { f(); finished = true; cancelAnimationFrame(raf); clearTimeout(raf); cancelAnimationFrame(raf2); timers.forEach(clearTimeout); for (const [t, ev, fn, o] of listeners) t.removeEventListener(ev, fn, o); if (locked()) document.exitPointerLock(); }; }
   const locked = () => document.pointerLockElement === canvas;
   function lock() { if (auto || opts.noLock) return; // noLock: headless co-op test (no gesture, so the lock error would pause the joiner)
     try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* unsupported */ } }
