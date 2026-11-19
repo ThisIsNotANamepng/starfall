@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>nan probe</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000}#game{position:fixed;inset:0}</style><div id="game"></div>
+<script type="module">
+// Regression probe for the black-flicker bug: a NaN-emitting plane in view; does the post chain keep the frame visible?  ?q=medium|high  &nosan = switch the Sanitize passes off
+import * as THREE from 'three';
+window.addEventListener('error',e=>console.log('PAGEERROR',e.message,e.filename,e.lineno));
+const q=new URLSearchParams(location.search);
+const {start}=await import('../src/fps.js');
+start(document.getElementById('game'),{mode:'skirmish',map:'deck',allies:0,enemies:1,difficulty:1,scoreLimit:999,autoplay:true,god:true,timeScale:2,quality:q.get('q')||'medium',noAuto:true,idle:true,
+ onReady:d=>setTimeout(()=>{
+  const r=d.renderer, gl=r.getContext(), c=r.domElement, P=d.post;
+  const san=P.composer.passes.filter(p=>p.material?.fragmentShader?.includes('isinf(s)'));
+  if(q.has('nosan')) san.forEach(p=>p.enabled=false);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),new THREE.ShaderMaterial({uniforms:{z:{value:0}},vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float z;void main(){gl_FragColor=vec4(z/z);}'}));
+  m.position.copy(d.camera.position).add(new THREE.Vector3(0,0,-2).applyQuaternion(d.camera.quaternion)); m.quaternion.copy(d.camera.quaternion); d.scene.add(m);
+  for(let i=0;i<6;i++) P.render(1/60, 1+i/60);
+  const W=c.width,H=c.height,px=new Uint8Array(W*H*4); gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px); let lit=0; for(let i=0;i<px.length;i+=4){if(px[i]+px[i+1]+px[i+2]>30)lit++;}
+  console.log('NANPROBE q='+(q.get('q')||'medium'), 'sanitize passes', san.length, q.has('nosan')?'(off)':'(on)', 'lit', (lit/(W*H)*100).toFixed(1)+'%', 'glErr', gl.getError());
+ },+(q.get('at')||8000))});
+</script>

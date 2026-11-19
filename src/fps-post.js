@@ -69,12 +69,12 @@ class TaaPass extends Pass {
         float tc=clamp(abs(1./uFocus-1./lin(texture2D(tDepth,vUv+o).r))*uFocus*uAmt,0.,1.);float w=min(tc,coc)+.02;s+=texture2D(tCur,vUv+o).rgb*w;ws+=w;}
        gl_FragColor=vec4(s/ws,1.);}`, { ...U, uPx: { value: new THREE.Vector2() }, uNear: { value: .08 }, uFar: { value: 400 }, uFocus: { value: 8 }, uAmt: { value: .6 } });
     this.mT = mat(`uniform sampler2D tCur,tHist,tDepth;uniform mat4 uInvVP,uPrevVP;uniform vec2 uPx;uniform float uAlpha,uValid;varying vec2 vUv;
-      vec3 cmp(vec3 c){return c/(1.+max(max(c.r,c.g),c.b));}vec3 icmp(vec3 c){return c/(1.-max(max(c.r,c.g),c.b));}
+      vec3 sn(vec3 c){float t=c.r+c.g+c.b;return (isnan(t)||isinf(t)||!(t<1e30))?vec3(0.):min(c,vec3(64.));}vec3 cmp(vec3 c){return c/(1.+max(max(c.r,c.g),c.b));}vec3 icmp(vec3 c){return c/(1.-max(max(c.r,c.g),c.b));}
       void main(){vec3 m1=vec3(0.),m2=vec3(0.),cc=vec3(0.);float dm=1.;
-       for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j))*uPx;vec3 s=cmp(texture2D(tCur,vUv+o).rgb);m1+=s;m2+=s*s;if(i==0&&j==0)cc=s;dm=min(dm,texture2D(tDepth,vUv+o).r);}
+       for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j))*uPx;vec3 s=cmp(sn(texture2D(tCur,vUv+o).rgb));m1+=s;m2+=s*s;if(i==0&&j==0)cc=s;dm=min(dm,texture2D(tDepth,vUv+o).r);}
        vec3 mu=m1/9.,sg=sqrt(max(m2/9.-mu*mu,0.));
        vec4 w=uInvVP*vec4(vUv*2.-1.,dm*2.-1.,1.);w/=w.w;vec4 pc=uPrevVP*w;vec2 puv=pc.xy/pc.w*.5+.5;
-       vec3 h=clamp(cmp(texture2D(tHist,puv).rgb),mu-1.2*sg,mu+1.2*sg);
+       vec3 h=clamp(cmp(sn(texture2D(tHist,puv).rgb)),mu-1.2*sg,mu+1.2*sg);
        float ok=uValid*step(0.,puv.x)*step(puv.x,1.)*step(0.,puv.y)*step(puv.y,1.);
        vec2 mv=(puv-vUv)/uPx;float a=mix(1.,max(uAlpha,clamp(length(mv)*.03,0.,.4)),ok);
        gl_FragColor=vec4(icmp(mix(h,cc,a)),1.);}`, { tCur: { value: null }, tHist: { value: null }, tDepth: { value: null }, uInvVP: { value: this.inv }, uPrevVP: { value: this.prevVP }, uPx: { value: new THREE.Vector2() }, uAlpha: { value: .1 }, uValid: { value: 0 } });
@@ -150,8 +150,8 @@ export function makePost(renderer, scene, camera, vmScene, vmCam, opt = {}) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .5, 1.6);
   const adapt = new AdaptPass(), expo = new ShaderPass(Expose), out = new OutputPass(), fin = new ShaderPass(Finish);
   let smaa = null; try { smaa = new SMAAPass(); } catch (e) { console.warn('[fps] WARN SMAA unavailable:', e.message); }
-  const san = new ShaderPass(Sanitize), san2 = new ShaderPass(Sanitize); // after the scene (before TAA/AO) and after the gun (before bloom)
-  const passes = [jit, main, san, taa, gtao, vm, san2, bloom, adapt, expo, out, ...(smaa ? [smaa] : []), fin];
+  const san = new ShaderPass(Sanitize); // after the gun, before bloom (the TAA resolve cleans its own inputs with sn(), so its history never keeps a bad pixel)
+  const passes = [jit, main, taa, gtao, vm, san, bloom, adapt, expo, out, ...(smaa ? [smaa] : []), fin];
   for (const p of passes) composer.addPass(p);
   let aoScale = .5, aa = 'smaa', base = 1, tm = opt.tm || 'agx'; jit.enabled = taa.enabled = false; if (smaa) smaa.enabled = false;
   const api = {
