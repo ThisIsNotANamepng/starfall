@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "for f in src/*.js story/*.js; do node --check \"$f\" || exit 1; done && node test/unit.mjs && node test/vmrig.mjs && node test/gi.mjs && node test/relay.mjs",
+    "test": "for f in src/*.js story/*.js; do node --check \"$f\" || exit 1; done && node test/unit.mjs && node test/vmrig.mjs && node test/gi.mjs && node test/relay.mjs && node test/fleet.mjs",
     "site": "node tools/site.mjs",
     "serve": "node tools/site.mjs && node tools/serve.mjs"
   },

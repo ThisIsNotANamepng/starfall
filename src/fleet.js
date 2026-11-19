@@ -33,10 +33,10 @@ const BARK = {
 
 export async function start(root, opts = {}) {
   showLoading(root, 'Fleet Command')(1); await paint(); // textures and meshes are built synchronously (seconds on slow machines): paint the panel first
-  return new Promise((resolve, reject) => { try { runBattle(root, opts, resolve); } catch (e) { root.replaceChildren(); reject(e); } });
+  return new Promise((resolve, reject) => { const undo = []; try { runBattle(root, opts, resolve, undo); } catch (e) { for (const u of undo.reverse()) try { u(); } catch (e2) {} root.replaceChildren(); reject(e); } }); // undo = teardown of what was built before the throw
 }
 
-function runBattle(root, opts, done) {
+function runBattle(root, opts, done, undo = []) {
   const diff = clamp(opts.difficulty | 0, 0, 2);
   const autoplay = !!opts.autoplay, timeScale = clamp(+opts.timeScale || 1, 0.1, autoplay ? 2000 : 8);
   const dbg = (...a) => { if (autoplay || opts.debug) console.log('[fleet]', ...a); };
@@ -96,10 +96,12 @@ function runBattle(root, opts, done) {
 
   const listeners = [];
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); };
+  undo.push(() => { for (const [t, ev, fn, o] of listeners) t.removeEventListener(ev, fn, o); });
   bindUiSlider($('.ui-scale input'));
 
   // ---------- renderer / scene ----------
   const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+  undo.push(() => { renderer.dispose(); renderer.forceContextLoss(); });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // shadows are switched per quality via the sun light
   // graphics quality: localStorage.sfcQuality = low|medium|high (default high); auto steps down if fps stays < 50
@@ -111,7 +113,7 @@ function runBattle(root, opts, done) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 2, 16000);
   const mats = makeMats(hiRes, Math.min(4, renderer.capabilities.getMaxAnisotropy()));
-  const sfx = new Sfx();
+  const sfx = new Sfx(); undo.push(() => sfx.close());
 
   // ---------- battlefield ----------
   // point-symmetric battlefield (rotate 180 deg about the centre) so neither deployment zone gets better cover
@@ -123,7 +125,7 @@ function runBattle(root, opts, done) {
     asteroids.push(a, { x: -a.x, z: -a.z, r: a.r });
   }
   const planet = opts.planet ?? (Math.random() * 3) | 0, world = buildWorld(renderer, scene, mats, asteroids, nebulae, hiRes, planet);
-  const fx = new FX(scene, mats, hiRes);
+  const fx = new FX(scene, mats, hiRes); undo.push(() => { post?.dispose(); world.dispose(); hostN?.close(); netc?.close(); });
 
   // ---------- state ----------
   const ships = [], fighters = [], projs = [], graves = [];
@@ -227,7 +229,7 @@ function runBattle(root, opts, done) {
   function bury(s) { // bookkeeping of a death (a co-op client gets the explosion as an event)
     s.alive = false; scene.remove(s.gfx.group); graves.push(s.gfx.group);
     sel = sel.filter(o => o !== s); if (inspect === s) inspect = null;
-    if (s.team) { stats.kills++; bark('kill', s, 'good'); } else { stats.losses++; bark('loss', s, 'bad'); }
+    if (s.team !== ME) { stats.kills++; bark('kill', s, 'good'); } else { stats.losses++; bark('loss', s, 'bad'); }
     dbg(`t=${time.toFixed(1)} destroyed ${s.name} (${s.cname}) team=${s.team}`);
     hudT = 0;
   }
@@ -328,7 +330,7 @@ function runBattle(root, opts, done) {
       stats.torps += 4;
     } else if (ab.id === 'overcharge') { s.shield = Math.min(s.maxShield, s.shield + s.maxShield * 0.45); s.shA = 1.3; s.shT = 0; }
     else if (ab.id === 'alpha') { for (const w of s.weapons) if (w.d.type !== 'pd') w.cd = rnd(0.3); }
-    else if (ab.id === 'scramble') { for (let i = 0; i < 4; i++) launchFighter(s); }
+    else if (ab.id === 'scramble') { for (let i = 0; i < 4 && s.nf < s.c.hangar + 4; i++) launchFighter(s); } /* +4 extras over the hangar, never stacking */
     else if (ab.id === 'mines') { // curtain of six proximity mines astern
       const c = Math.cos(s.a), n = Math.sin(s.a);
       for (let i = 0; i < 6; i++) { const back = s.c.radius + 14 + (i % 2) * 16, lat = (i - 2.5) * 20; spawnProj('mine', s.team, s.x - c * back - n * lat, s.z - n * back + c * lat, 0, 0, 90, 60, s, null, false, { pdKill: 1, arm: 2 }); }
@@ -358,7 +360,7 @@ function runBattle(root, opts, done) {
   function capture(s, t) { // the prize changes sides, hull and all
     if (t.grapple) { t.grapple.t.disabled = false; t.grapple = null; }
     const was = t.team; t.team = s.team; t.owner = s.owner; t.ai = s.ai; t.lvl = s.lvl;
-    t.disabled = false; t.orders = []; t.focus = t.auto = null; t.seen = [true, true]; t.blackT = 0; t.board = 0; t.abCd = 10; t.retreat = 0; t.gfx.group.visible = true;
+    t.nf = 0; t.disabled = false; t.orders = []; t.focus = t.auto = null; t.seen = [true, true]; t.blackT = 0; t.board = 0; t.abCd = 10; t.retreat = 0; t.gfx.group.visible = true;
     for (const w of t.weapons) w.tgt = null;
     stats.captures++; if (was) stats.kills++; else stats.losses++;
     log(`${t.name} has been ${was ? 'taken by UEN marines' : 'seized by Dominion boarders'}.`, was ? 'good' : 'bad');
@@ -419,7 +421,8 @@ function runBattle(root, opts, done) {
     if (!vis.length) {
       // no contacts: advance (allies only screen halfway so they don't abandon the player)
       let tx = ec.x, tz = ec.z;
-      if (s.team === 0 && !autoplay) { const pc = centroid(ships.filter(o => o.alive && o.owner === 'player')); tx = (tx + pc.x) / 2; tz = (tz + pc.z) / 2; }
+      const mine = ships.filter(o => o.alive && o.owner === 'player');
+      if (s.team === 0 && !autoplay && mine.length) { const pc = centroid(mine); tx = (tx + pc.x) / 2; tz = (tz + pc.z) / 2; }
       s.orders = [{ k: 'amove', x: tx, z: tz }]; return;
     }
     let best = null, bs = -1e9;
@@ -597,7 +600,8 @@ function runBattle(root, opts, done) {
   function stepFighters(dt) {
     for (let i = fighters.length - 1; i >= 0; i--) {
       const f = fighters[i];
-      if (f.hp <= 0) { fx.explode(f.x, f.z, 3, false); if (f.home.alive) f.home.nf--; fighters[i] = fighters[fighters.length - 1]; fighters.pop(); continue; }
+      const orphan = !f.home.alive || f.home.team !== f.team; // carrier lost or captured
+      if (f.hp <= 0 || orphan) { if (f.hp > 0) f.hp = 0; fx.explode(f.x, f.z, 3, false); if (!orphan) f.home.nf--; fighters[i] = fighters[fighters.length - 1]; fighters.pop(); continue; }
       if ((f.rt -= dt) <= 0) {
         f.rt = 1;
         const hf = f.home.alive && f.home.focus; let best = hf && hf.alive && hf.team !== f.team && hf.seen[f.team] ? hf : null, bd = 1e9;
