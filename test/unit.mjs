@@ -195,3 +195,18 @@ console.log('net codec ok');
   assert.equal(grenadeTopUp({}, [], 'frag', G), null, 'nothing issued');
   console.log('squad orders ok');
 }
+// Audio: room acoustics, impulse responses, occlusion, distance (src/fps-audio.js, pure parts)
+{
+  const { roomParams, makeIR, t60, occlusion, occFilter, airFreq, SURF } = await import('../src/fps-audio.js'), { Level } = await import('../src/fps-levels.js');
+  const A = new Level(80, 40, 'concord'); A.r(2, 2, 4, 4).r(20, 2, 40, 30).r(66, 2, 8, 8, true).walls(); A.labels = [{ name: 'Closet', x: 4, y: 4, w: 4, h: 4 }, { name: 'Hall', x: 40, y: 17, w: 40, h: 30 }];
+  const small = roomParams(A, 4, 4, 'clean'), hall = roomParams(A, 40, 17, 'clean'), yard = roomParams(A, 70, 6, 'clean'), iron = roomParams(A, 40, 17, 'iron');
+  assert.ok(small.rt60 < hall.rt60 && hall.rt60 >= 1.2 && small.rt60 <= 1, 'bigger room, longer reverb: ' + small.rt60 + ' < ' + hall.rt60);
+  assert.ok(iron.rt60 >= hall.rt60, 'hard iron walls ring at least as long as clean panels'); assert.ok(yard.out && yard.rt60 <= .5 && yard.wet < small.wet, 'outdoors: short slap');
+  for (const p of [small, hall, yard]) { const ir = makeIR(48000, p), m = t60(ir[0], 48000); assert.ok(Math.abs(m - p.rt60) < .2 * p.rt60 + .03, `IR decay ${m.toFixed(2)} s vs rt60 ${p.rt60.toFixed(2)}`); assert.ok(ir[0].length / 48000 > p.rt60, 'IR is longer than its rt60'); }
+  assert.notDeepEqual(makeIR(48000, small)[0], makeIR(48000, small)[1], 'stereo channels are decorrelated'); assert.deepEqual(makeIR(48000, small)[0], makeIR(48000, small)[0], 'IRs are deterministic');
+  assert.equal(occlusion(A, 50, 20, 110, 50), 0, 'open floor: no occlusion'); const wall = occlusion(A, 9, 9, 81, 35); assert.ok(wall > .8, 'through solid cells: ' + wall);
+  assert.ok(occFilter(wall).freq < 800 && occFilter(wall).gain < .5 && occFilter(0).freq > 10000 && occFilter(0).gain === 1, 'occlusion low-pass + gain drop engage');
+  assert.ok(airFreq(5) > airFreq(40) && airFreq(40) > airFreq(150) && airFreq(1000) >= 700, 'air absorption falls with distance');
+  for (const t of Object.values(THEMES)) assert.ok(SURF[t.style], 'footstep surface for style ' + t.style);
+  console.log('audio rooms ok');
+}

@@ -307,6 +307,7 @@ async function run(root, opts, resolve) {
 
   // ------------------------------------------------------------ state
   const audio = createAudio(), actors = [], projs = [], pickups = [], smoke = [], keys = {}, shields = []; let shId = 1; // shields: deployable turret shields (item 21, see fps-shield.js)
+  audio.world(L, th.style); /* room acoustics: grid + wall style (src/fps-audio.js) */
   const issued = skirmish || opts.allWeapons ? [...ARSENAL, ...GRENADES] : unlockedAt(def.index || 0);
   const gInit = () => Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0])), grenades = gInit();
   let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, nearAir = null, alarm = false;
@@ -322,8 +323,7 @@ async function run(root, opts, resolve) {
     if (pos && hostN) hostN.ev('s', name, pos.x, pos.y, pos.z, vol);
     if (tscale > 1) return;
     if (!pos) return audio.play(name, vol);
-    const dx = pos.x - camera.position.x, dz = pos.z - camera.position.z, d = Math.hypot(dx, dz), v = vol / (1 + d * d / 90); if (v < .02) return;
-    audio.play(name, v, d > .5 ? (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / d : 0);
+    audio.play(name, vol, null, pos); /* distance, occlusion, reverb and culling are decided in fps-audio.js */
   }
   function say(list) { if (list) for (const l of list) if (l) { radioQ.push([l[0], l[1], time]); hostN?.ev('say', l); } }
   const feedKill = (st_, sn, head, tt, tn) => feed(`<span class="c${st_}">${esc(sn)}</span> ${head ? '◎' : '▸'} <span class="c${tt}">${esc(tn)}</span>`);
@@ -1149,6 +1149,7 @@ async function run(root, opts, resolve) {
     const sh = shake * .035, w = P.weapons[P.cur], bobK = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5) * (P.onGround ? 1 : 0);
     camera.position.set(P.pos.x + (Math.random() - .5) * sh, P.pos.y + P.eye + Math.sin(bob * 2) * .035 * bobK + (Math.random() - .5) * sh, P.pos.z + (Math.random() - .5) * sh);
     camera.rotation.set(P.pitch + recoil * .012 + (Math.random() - .5) * sh * .4, P.yaw, P.alive ? Math.sin(bob) * .004 * bobK : Math.min(.9, P.deadT * 1.5));
+    audio.listen(camera.position.x, camera.position.z, P.yaw);
     const zoom = aiming && P.alive ? w.def.zoomFov : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); fx.setScale(renderer.domElement.height, camera.fov, renderer.domElement.width); }
     world.sky.mesh.position.copy(camera.position); sky.tick(dt, camera); squadMarks(); fadeTags(); dummyMark();
     fxLight.intensity *= Math.exp(-22 * dt); vmFlash.intensity *= Math.exp(-30 * dt);

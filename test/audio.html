@@ -1,0 +1,55 @@
+<!doctype html><title>audio</title><script>document.write('<img src="http://127.0.0.1:' + (new URLSearchParams(location.search).get('slow') || 8126) + '/?ms=25000">')</script><!-- holds the load event so the module below finishes before the screenshot -->
+<script type="module">
+// Run: python3 test/slow.py 8126 &  then  PORT=<p> test/chrome.sh audio "audio.html?slow=8126" real 960,540 90   -> AUDIO PASS <n> / AUDIO FAIL <reason>
+// OfflineAudioContext renders of src/fps-audio.js: reverb tail per room size, occlusion low-pass, speed-of-sound delay, voice cap, room crossfade, asset fallback. Logs RMS per sound.
+import { createAudio } from '../src/fps-audio.js';
+import { Level } from '../src/fps-levels.js';
+const SR = 48000, BAD = 'http://127.0.0.1:1/nope/'; let n = 0; const ok = (c, m) => { if (!c) throw new Error(m); n++; };
+const A = new Level(90, 40, 'concord'); A.r(2, 2, 4, 4).r(20, 2, 40, 30).r(64, 2, 10, 10).walls(); A.labels = [{ name: 'Closet', x: 4, y: 4, w: 4, h: 4 }, { name: 'Hall', x: 40, y: 17, w: 40, h: 30 }, { name: 'Side', x: 69, y: 7, w: 10, h: 10 }];
+const rms = (x, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++) s += x[i] * x[i]; return Math.sqrt(s / Math.max(1, b - a)); };
+const hf = x => { let d = 0, e = 1e-12; for (let i = 1; i < x.length; i++) { d += (x[i] - x[i - 1]) ** 2; e += x[i] ** 2; } return d / e; }; // high-frequency share of the energy
+const tail = x => { const w = 960, pk = Math.max(...Array.from({ length: Math.floor(x.length / w) }, (_, i) => rms(x, i * w, (i + 1) * w))); let last = 0; for (let i = 0; i < x.length / w - 1; i++) if (rms(x, i * w, (i + 1) * w) > pk * .01) last = i * w / SR; return last; };
+const onset = x => { const pk = Math.max(...x.map(Math.abs)); for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > pk * .02) return i / SR; return -1; };
+async function render(setup, secs = 3, o = {}) {
+  const ctx = new OfflineAudioContext(2, SR * secs, SR), a = createAudio({ ctx, base: BAD, ...o }); a.world(A, 'clean'); await setup(a); const b = await ctx.startRendering(), l = b.getChannelData(0), r = b.getChannelData(1); return { a, x: l.map((v, i) => v + r[i]) }; /* L+R: panning must not decide the level */
+}
+let warns = 0; const w0 = console.warn; console.warn = (...a) => { warns++; w0(...a); };
+try {
+  // 1. reverb decay follows room size (synth only, player's own rifle shot: no source position)
+  const shot = (x, z) => render(a => { a.listen(x, z, 0); a.play('rifle', 1); }, 4);
+  const closet = await shot(9, 9), hall = await shot(50, 21);
+  const tc = tail(closet.x), th = tail(hall.x);
+  console.log('tail -40 dB: closet', tc.toFixed(2), 's rt60', closet.a.stats().rt60.toFixed(2), '| hall', th.toFixed(2), 's rt60', hall.a.stats().rt60.toFixed(2));
+  ok(closet.a.stats().rt60 < hall.a.stats().rt60 && th > tc + .25, 'hall rings longer than the closet');
+  // 2. occlusion: same distance (14 m), one source behind two solid cells, one in the open hall
+  const listener = a => a.listen(50, 21, 0), src = (a, x) => { a.listen(130, 13, 0); a.play('scatter', 1, null, { x, z: 13 }); };
+  const open = await render(a => src(a, 144)), shut = await render(a => src(a, 116));
+  const ro = rms(open.x), rs = rms(shut.x), ho = hf(open.x), hs = hf(shut.x);
+  console.log('occlusion: open rms', ro.toFixed(5), 'hf', ho.toFixed(3), '| through wall rms', rs.toFixed(5), 'hf', hs.toFixed(3));
+  ok(rs < ro * .8 && hs < ho * .6, 'occluded sound is quieter and duller');
+  // 3. distance: air absorption dulls, speed of sound delays explosions
+  const near = await render(a => { listener(a); a.play('scatter', 1, null, { x: 64, z: 21 }); }), far = await render(a => { listener(a); a.play('scatter', 1, null, { x: 118, z: 21 }); });
+  ok(hf(far.x) < hf(near.x) * .5 && rms(far.x) < rms(near.x), 'far gunfire is duller and quieter: hf ' + hf(far.x).toFixed(4) + ' vs ' + hf(near.x).toFixed(4) + ', rms ' + rms(far.x).toFixed(5) + ' vs ' + rms(near.x).toFixed(5));
+  const ex0 = await render(a => { listener(a); a.play('explode', 1, null, { x: 54, z: 21 }); }), ex1 = await render(a => { listener(a); a.play('explode', 1, null, { x: 118, z: 21 }); });
+  console.log('explosion onset: 4 m', onset(ex0.x).toFixed(3), 's, 70 m', onset(ex1.x).toFixed(3), 's');
+  ok(onset(ex1.x) > .17 && onset(ex0.x) < .05, 'speed-of-sound delay for the far explosion');
+  // 4. crossfade between two convolvers when entering another room, old one released later
+  const cf = await render(a => { a.listen(9, 9, 0); a.listen(50, 21, 0); const s = a.stats(); ok(s.convolvers === 2, 'two convolvers during the crossfade: ' + s.convolvers); }, 1);
+  ok(cf.a.stats().room.startsWith('iclean'), 'room key ' + cf.a.stats().room);
+  await new Promise(r => setTimeout(r, 2000)); ok(cf.a.stats().convolvers === 1, 'old convolver released after the fade');
+  // 5. voice cap
+  const vc = await render(a => { listener(a); for (let i = 0; i < 300; i++) a.play(i % 2 ? 'rifle' : 'lmg', 1, null, { x: 60 + i % 50, z: 20 + (i % 7) }); a.play('rifle', 1); ok(a.stats().voices <= 24, 'voice cap: ' + a.stats().voices); console.log('voices after 300 plays:', a.stats().voices); }, 1);
+  // 6. every sound renders; RMS log (synth) ...
+  const names = ['sidearm', 'rifle', 'scatter', 'lance', 'launcher', 'marksman', 'lmg', 'explode', 'impact', 'step', 'casing', 'hurt', 'armor', 'door', 'reload', 'breacher', 'slabbreak'], synth = {};
+  for (const nm of names) { const r = await render(a => { listener(a); a.play(nm, 1, null, { x: 62, z: 21 }); }, 2); synth[nm] = rms(r.x); ok(synth[nm] > 1e-5, nm + ' is silent'); }
+  // ... and with the recorded layers decoded (assets/audio served by the static server)
+  const rec = {}; let loaded = 0;
+  for (const nm of names) { const r = await render(async a => { loaded = (await a.load()) ? 1 : 0; listener(a); a.play(nm, 1, null, { x: 62, z: 21 }); }, 2, { base: new URL('../assets/audio/', location.href).href }); rec[nm] = rms(r.x); ok(rec[nm] > 1e-5, nm + ' (recorded) is silent'); if (nm === 'rifle') console.log('samples decoded:', r.a.stats().samples, 'groups'); }
+  ok(loaded === 1, 'assets/audio decode'); console.log('RMS synth :', names.map(k => k + ' ' + synth[k].toFixed(4)).join(', ')); console.log('RMS layered:', names.map(k => k + ' ' + rec[k].toFixed(4)).join(', '));
+  ok(rec.step > 1e-4 && rec.casing > 1e-5, 'step/casing from recordings');
+  // 7. assets unreachable: one WARN, load() = false, the synth still plays
+  warns = 0; const fb = await render(async a => { ok(!(await a.load()), 'load() resolves false'); await a.load(); listener(a); a.play('rifle', 1, null, { x: 62, z: 21 }); }, 2);
+  ok(warns === 1 && rms(fb.x) > 1e-4 && fb.a.stats().samples === 0, 'fallback: warns ' + warns + ', rms ' + rms(fb.x).toFixed(4)); console.log('fallback rms', rms(fb.x).toFixed(4));
+  console.log('AUDIO PASS', n);
+} catch (e) { console.log('AUDIO FAIL', e.message, e.stack && e.stack.split('\n')[1]); }
+</script>
