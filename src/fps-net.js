@@ -27,6 +27,8 @@ const ACT_CAP = 48, PROJ_CAP = 40, PROJ_R = 45, HIDE_T = 20, SNAP_MAX = 15000;
 // the joiner's main.js turns scoreLimit -1 back into Infinity (JSON has no Infinity)
 export const missionMsg = (o, def) => ({ t: 'mission', name: def.name, o: { mode: o.mode, level: o.level, variant: o.variant, map: o.map, allies: o.allies, enemies: o.enemies, difficulty: o.difficulty, scoreLimit: o.scoreLimit === Infinity ? -1 : o.scoreLimit } });
 
+export const safeObj = h => String(h).replace(/<(?!\/?em>)/g, '&lt;'); // the objective line may carry <em>, nothing else
+
 export function hostNet(c) {
   const { peers, actors, fx } = c; let acc = 0, uiT = 0, n = 0; const evs = [], rem = new Map(), prevClose = new Map(); // rem: peer -> that friend's actor, once they `join`
   const V = v => v && v.isVector3 ? { x: R2(v.x), y: R2(v.y), z: R2(v.z) } : Array.isArray(v) ? v.map(V) : v;
@@ -86,7 +88,6 @@ export function clientNet(c) {
   const { peer, actors, P, fx, scene, world } = c; let myId = 0, off = null, lastN = 0, lastRs = 0, joined = false, joinT = 0, inT = 0, seq = 0, ct = null, closed = false, ended = false;
   const mirrors = new Map(), pkm = new Map(), pool = [], cnt = { pc: 0, rc: 0, gc: 0, uc: 0, fc: 0 }, prevClose = peer.onclose;
   const unV = v => v && typeof v === 'object' && !Array.isArray(v) && 'x' in v ? new THREE.Vector3(v.x, v.y, v.z) : Array.isArray(v) ? v.map(unV) : v;
-  const safeObj = h => String(h).replace(/<(?!\/?em>)/g, '&lt;'); // the objective line may carry <em>, nothing else
   const gone = a => { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); } };
 
   function onWelcome(m) { myId = m.id; joined = true; onTp(m); }

@@ -689,17 +689,17 @@ async function run(root, opts, resolve, res = {}) {
       for (let i = 0; i < TAG_N && d2 < 1e9; i++) if (d2 < tagBest[i]) { const o = tagBest[i]; tagBest[i] = d2; d2 = o; } }
     const cut = tagBest[TAG_N - 1];
     for (const a of actors) { const t = a.model?.tag; if (!t || !a.alive) continue; const k = a.tagD > cut ? 0 : Math.min(1, Math.max(0, (26 - Math.sqrt(a.tagD)) / 12)); t.visible = k > 0; t.material.opacity = k; } }
-  const cand = [], LOS_CAP = 6;
+  const cand = [] /* pooled {s,o} */, ord = [], LOS_CAP = 6;
   function think(b) {
     const ai = b.ai; let best = null, bs = 1e9;
     const unaware = stage?.alarm && !alarm && b.team === 1 && !ai.alert, blind = stage?.alarm && !alarm && b.team === 0 && !b.isPlayer; // stealth: foes see in a cone, allies hold fire
-    if ((b.weapons.length || b.kind === 'mite') && !blind) { cand.length = 0;
+    if ((b.weapons.length || b.kind === 'mite') && !blind) { ord.length = 0;
       for (const o of actors) { if (!o.alive || o.team === b.team || o.done) continue; const d = dist(b, o); if (d > (ai.alert ? (b.K.sight||90) : unaware ? 16 : 24)) continue;
         if(unaware){const dot=(-(o.pos.x-b.pos.x)*Math.sin(b.yaw)-(o.pos.z-b.pos.z)*Math.cos(b.yaw))/(d||1);if(dot<.68)continue;}
-        cand.push({ s: d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0), o }); }
+        { const c = cand[ord.length] ||= { s: 0, o: null }; ord.push(c); c.o = o; c.s = d + (o.static ? stage?.t==='defend' ? -25 : 14 : 0) + (o.isVip ? 25 : 0) - (o === ai.target ? 4 : 0); } }
       // same pick as before (lowest score with line of sight), but rays are cast best-first; big battles stop after LOS_CAP misses
-      cand.sort((x, y) => x.s - y.s); const cap = animLod ? LOS_CAP : Infinity;
-      for (let i = 0; i < cand.length && i < cap; i++) if (los(b, cand[i].o) || ((b.id & 1) && losGrid(b, cand[i].o))) { bs = cand[i].s; best = cand[i].o; break; } } // odd-numbered bots keep shooting at a target behind a turret shield, even ones lose it and flank
+      ord.sort((x, y) => x.s - y.s); const cap = animLod ? LOS_CAP : Infinity;
+      for (let i = 0; i < ord.length && i < cap; i++) if (los(b, ord[i].o) || ((b.id & 1) && losGrid(b, ord[i].o))) { bs = ord[i].s; best = ord[i].o; break; } } // odd-numbered bots keep shooting at a target behind a turret shield, even ones lose it and flank
     if(best&&unaware){st.seenLast=time;st.seenSince=st.seenSince||time;best=null;}
     if (best && !ai.target) { ai.react = (b.team === 1 ? foeReact : .35) * (.6 + Math.random() * .8) * (isRobot(b) ? ROBOT.reactMult : 1); ai.settle = 1; }
     if (best && !ai.alert) { ai.alert = true; for (const o of actors) if (o.team === b.team && dist(o, b) < 14) o.ai.alert = true; }
