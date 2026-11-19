@@ -50,8 +50,13 @@ function dress(L, r, style, rng) {
 }
 
 // Carve a room graph: corridors first (so room flags win), rooms, cover, doors on indoor links, walls, windows, glass.
+// Arena-only extras (all optional): `sym` 'x'|'p' adds a mirrored copy of floors/blocks/paths/pieces/slag/doors (mirror in x, or point reflection) so both teams are fair;
+// `floors` unlabelled floor rects [x,y,w,h,out]; `paths` winding corridors [width, out, x0,y0, x1,y1, ...] (diagonals step); `doors` [[x,y]]; `pieces` [[kind,x,y,w,h]] solid scenery (tile LM);
+// `slag` [[x,y,w,h]] impassable see-through strips (tile WINDOW: slag trench / railing); `thinLights` [room] halves that room's ceiling fixtures; `rail` turns the map's outer wall ring into WINDOW; `scenery` = look id for fps-scenery.js.
 export function geometry(L, spec, index = 0, windows = false) {
-  const rng = mulberry(index * 7919 + 13);
+  const rng = mulberry(index * 7919 + 13), sym = spec.sym, W = L.w, H = L.h;
+  const mr = ([x, y, w, h, ...e]) => sym === 'x' ? [W - x - w, y, w, h, ...e] : [W - x - w, H - y - h, w, h, ...e], both = a => (a || []).flatMap(r => sym ? [r, mr(r)] : [r]);
+  const mp = ([x, y]) => sym === 'x' ? [W - 1 - x, y] : [W - 1 - x, H - 1 - y];
   L.areas = spec.rooms;
   const links = [];
   for (const key of spec.links) {
@@ -64,9 +69,23 @@ export function geometry(L, spec, index = 0, windows = false) {
     }
     links.push({ A, B, cl, key, out });
   }
+  for (const [x, y, w, h, o] of both(spec.floors)) L.r(x, y, w, h, o);
+  for (const [w, o, ...pt] of spec.paths || []) for (const flip of sym ? [0, 1] : [0]) {
+    const q = []; for (let i = 0; i < pt.length; i += 2) q.push(flip ? mp([pt[i], pt[i + 1]]) : [pt[i], pt[i + 1]]);
+    for (let k = 0; k + 1 < q.length; k++) { const [x, y] = q[k], [xx, yy] = q[k + 1], n = Math.max(Math.abs(xx - x), Math.abs(yy - y)) || 1;
+      for (let t = 0; t <= n; t++) L.r(Math.round(x + (xx - x) * t / n) - (w >> 1), Math.round(y + (yy - y) * t / n) - (w >> 1), w, w, o); }
+  }
   for (const r of spec.rooms) L.r(r.x, r.y, r.w, r.h, r.outside);
+  for (const n of spec.thinLights || []) { /* big indoor halls: keep every other ceiling fixture (checkerboard) to hold the triangle budget */
+    const r = area(spec, n), ny = Math.max(1, Math.round(r.h / 5)); let k = 0;
+    L.lights = L.lights.filter(l => !(l.x >= r.x && l.x < r.x + r.w && l.y >= r.y && l.y < r.y + r.h) || ((Math.floor(k / ny) + k++ % ny) % 2 === 0)); }
   for (const r of spec.rooms) dress(L, r, styleOf(spec, r), rng);
-  for (const b of spec.blocks || []) L.blk(...b);
+  for (const b of both(spec.blocks)) L.blk(...b);
+  L.pieces = [];
+  for (const [kind, ...r] of (spec.pieces || []).map(p => [p[0], p.slice(1)]).flatMap(([k, r]) => (sym ? [r, mr(r)] : [r]).map(q => [k, ...q]))) { const [x, y, w, h] = r;
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (L.get(i, j) === FLOOR) L.set(i, j, 7); /* LM: solid scenery tile (fps-levels.js) */
+    L.pieces.push({ kind, x, y, w, h }); }
+  for (const [x, y] of (spec.doors || []).flatMap(p => sym ? [p, mp(p)] : [p])) L.d(x, y);
   // doors across indoor corridors where they leave a room: sight-blocking chokepoints
   const inRoom = ([x, y]) => spec.rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   if (!spec.noDoors) for (const lk of links) {
@@ -81,6 +100,9 @@ export function geometry(L, spec, index = 0, windows = false) {
   L.walls();
   // wall cells beside open-air floor are open-air too (cliffs, not bulkheads)
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.t[x + y * L.w] === WALL) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L.get(x + i, y + j) === FLOOR && L.out[x + i + (y + j) * L.w]) { L.out[x + y * L.w] = 1; break; }
+  if (spec.rail) for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.get(x, y) === WALL && L.out[x + y * L.w] && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([i, j]) => L.get(x + i, y + j) === 0)) L.set(x, y, WINDOW);
+  for (const [x, y, w, h] of both(spec.slag)) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (L.get(i, j) === FLOOR) L.set(i, j, WINDOW);
+  L.scenery = spec.scenery || null;
   if (windows) for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     if (L.get(x, y) !== WALL || (x + y) % 8 >= 4) continue;
     for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L.open(x + i, y + j) && !L.out[x + i + (y + j) * L.w] && L.get(x - i, y - j) === 0) { L.set(x, y, WINDOW); break; }

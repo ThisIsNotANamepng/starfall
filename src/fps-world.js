@@ -13,6 +13,7 @@ import { disposeTrees } from './dispose.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildProps, buildDecals, buildStructure } from './fps-props.js';
 import { bakeGI } from './fps-gi.js';
+import { buildScenery } from './fps-scenery.js';
 import { CELL, WALL_H, CRATE_H, FLOOR, WALL, WINDOW, CRATE, DOOR, CONSOLE, LM } from './fps-levels.js';
 
 // style: clean | iron | lattice | sand. amb = baked fill, hemi = sky fill, key = shadow-casting key light, env = reflection strength
@@ -85,7 +86,7 @@ function noiseCv(sz = 256) {
 }
 let NOISE = null;
 // One PBR texture set. fn(P) paints albedo + height + roughness/metalness (+ emissive) together through the P helpers.
-function pbrTex(w, h, base, ro0, me0, fn, o = {}) {
+export function pbrTex(w, h, base, ro0, me0, fn, o = {}) {
   NOISE ||= noiseCv();
   const c = cv(w, h), g = c.getContext('2d'), hc = cv(w, h), hg = hc.getContext('2d', { willReadFrequently: true }), rc = cv(w, h), rg = rc.getContext('2d'); let ec = null, eg = null;
   const rm = (r, m) => `rgb(0,${clamp8(r)},${clamp8(m)})`, clamp8 = v => Math.max(0, Math.min(255, v * 255 | 0));
@@ -306,6 +307,11 @@ function wallTexNew(th, variant) {
 }
 function floorTexNew(th, edge, seed = 0) {
   const acc = hexCss(th.accent), R = Math.random, FM = floorMask(edge, seed);
+  if (th.style === 'earth' && edge === 2) return pbrTex(512, 512, '#a79f8c', .92, 0, P => { // open-air city paving (arena scenery 'city'): limestone setts in a running bond, moss in the joints, wear lanes
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) { const x = ((i + (j % 2) * .5) % 4) / 4; P.panel(x, j / 8, .25, .125, (R() - .5) * .12, 150 + R() * 20, .9, 0); }
+    for (let i = 0; i < 20; i++) P.r(R(), R(), .02 + R() * .05, .006, `rgba(74,92,52,${.12 + R() * .12})`, 100, .95, 0);
+    P.streaks(5, 'rgba(50,44,36,.22)'); P.scuffs(60); P.chips(6);
+  }, { grime: .38, rough: .6, bump: 3 });
   if (th.style === 'earth') return pbrTex(512, 512, th.floor, .96, 0, P => { // navy wool carpet: woven grain, subtle diamond pattern, wear lanes
     const g = P.g; for (let i = 0; i < 2600; i++) { const x = R(), y = R(), l = R() < .5; P.r(x, y, l ? .01 + R() * .02 : .002, l ? .002 : .01 + R() * .02, `rgba(${R() < .5 ? '8,14,30' : '70,88,130'},${.06 + R() * .1})`, 110 + R() * 60, .98, 0); }
     g.strokeStyle = 'rgba(201,162,39,.16)'; g.lineWidth = 2; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = (i + .5) * 128, y = (j + .5) * 128; g.beginPath(); g.moveTo(x, y - 28); g.lineTo(x + 28, y); g.lineTo(x, y + 28); g.lineTo(x - 28, y); g.closePath(); g.stroke(); }
@@ -693,7 +699,7 @@ export function buildWorld(L, opt = {}) {
   const cellLight = (x, y) => { const k = (x + y * W) * 3; return col.setRGB(lc[k], lc[k + 1], lc[k + 2]); };
 
   const wallM = [0, 1, 0, 0].map(v => stdMat(wallTex(th, v))), sand = th.style === 'sand', flat = sand || th.style === 'ash';
-  const floorM = [0, 1, th.style === 'ice' || th.outFloor ? 2 : null, 0, 0].map((v, i) => v === null ? null : stdMat(floorTex(th, v, i === 3 ? 1 : i === 4 ? 2 : 0))); /* slots 0,3,4 = three differently worn copies of the plain floor, 1 = wall edge, 2 = outdoor */
+  const outF = th.style === 'ice' || th.outFloor || L.scenery === 'city', floorM = [0, 1, outF ? 2 : null, 0, 0].map((v, i) => v === null ? null : stdMat(floorTex(th, v, i === 3 ? 1 : i === 4 ? 2 : 0))); /* slots 0,3,4 = three differently worn copies of the plain floor, 1 = wall edge, 2 = outdoor */
   const ceilM = [0, 1].map(v => stdMat(ceilTex(th, v)));
   const crateM = stdMat(pbrTex(512, 512, th.crate, .55, .35, P => { P.panel(0, 0, 1, 1, -.3, 150, .5, .8); P.panel(.07, .07, .86, .86, .05, 172, .55, .3); P.panel(.13, .36, .74, .28, -.25, 150, .5, .5);
     P.r(.17, .42, .26, .16, acc, 160, .45, .1); P.r(.17, .42, .26, .16, 'rgba(0,0,0,.2)'); P.text((th.navy ? ['UES', 'ORD', 'MED', 'PWR', 'H2O'] : th.style === 'earth' ? ['UEN', 'ADM', 'REC', 'ARC', 'MED'] : th.style === 'skyhook' ? ['QTO', 'CBL', 'FRT', 'PWR', 'H2O'] : th.style === 'luna' ? ['CYD', 'HE3', 'FRT', 'PWR', 'H2O'] : [['iron', 'hull', 'ash'].includes(th.style) ? 'VHK' : 'UEC', 'ORE', 'MED', 'PWR', 'H2O'])[Math.random() * 5 | 0] + '-' + (100 + Math.random() * 899 | 0), .47, .41, 40, 'rgba(240,240,240,.75)'); P.r(.47, .54, .3, .012, 'rgba(240,240,240,.6)'); P.r(.47, .57, .2, .012, 'rgba(240,240,240,.6)');
@@ -720,8 +726,9 @@ export function buildWorld(L, opt = {}) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = L.t[x + y * W];
     if (t === WALL) cells.wall[hash(x, y) % 4 === 0 ? 1 : [0, 2, 3][(hash(x, y) >>> 3) % 3]].push([x, y]); else if (t === WINDOW) cells.win.push([x, y]);
     else if (t) { let edge = false; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidish(x + i, y + j)) { edge = true; faces.push({ x, y, i, j, px: cx(x) + i * CELL / 2, pz: cx(y) + j * CELL / 2, ry: Math.atan2(-i, -j), out: L.out[x + y * W], win: L.get(x + i, y + j) === WINDOW }); }
-      cells.floor[(th.style === 'ice' || th.outFloor) && L.out[x + y * W] ? 2 : edge && !flat ? 1 : [0, 3, 4][(hash(x, y) >>> 5) % 3]].push([x, y]); if (!L.out[x + y * W] && !th.noCeil) cells.ceil[hash(y, x) % 3 === 0 ? 1 : 0].push([x, y]); if (t === CRATE) cells.crate.push([x, y]); } }
+      cells.floor[outF && L.out[x + y * W] ? 2 : edge && !flat ? 1 : [0, 3, 4][(hash(x, y) >>> 5) % 3]].push([x, y]); if (!L.out[x + y * W] && !th.noCeil) cells.ceil[hash(y, x) % 3 === 0 ? 1 : 0].push([x, y]); if (t === CRATE) cells.crate.push([x, y]); } }
   function cx(x) { return (x + .5) * CELL; }
+  if (L.scenery || L.pieces?.length) { try { const sc = buildScenery(L, th, { cells, faces, cx, hash, cellLight, wallLight }); g.add(sc.group); } catch (e) { console.warn('[fps] WARN scenery:', e.message); } } // arena looks + solid pieces (fps-scenery.js); takes over its own walls/crates/windows
   const inst = (geo, mat, n, cast, recv = true) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = 0; m.frustumCulled = false; m.castShadow = !!cast; m.receiveShadow = recv; g.add(m); return m; };
   const put = (m, x, y, z, c, sx = 1, sy = 1, sz = 1, ry = 0) => { d.position.set(x, y, z); d.scale.set(sx, sy, sz); d.rotation.set(0, ry, 0); d.updateMatrix(); m.setMatrixAt(m.count, d.matrix); if (c) m.setColorAt(m.count, c); m.count++; };
   const all = [];
