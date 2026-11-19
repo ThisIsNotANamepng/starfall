@@ -1,6 +1,6 @@
 // Campaign geometry uses cell coordinates. Stage scripts and all narrative text stay in story/.
 import { CAMPAIGN as STORY } from '../story/campaign.js';
-import { geometry, area, centre, corners, mulberry } from './fps-layouts-gen.js';
+import { geometry, area, centre, corners, mulberry, mirrorOf } from './fps-layouts-gen.js';
 
 const FLOOR_T = 1, CRATE_T = 4, LM_T = 7;
 const room = (name, x, y, w, h, outside = false) => ({ name, x, y, w, h, outside });
@@ -494,14 +494,19 @@ const ARENAS = {
     rooms: [R('west', 3, 18, 12, 18), R('east', 51, 18, 12, 18), R('reactor', 24, 16, 18, 22), R('north', 26, 5, 14, 6), R('south', 26, 43, 14, 6)], links: [], styles: { west: 'crates', reactor: 'pillars', north: 'none', south: 'none' },
     paths: [[5, false, 10, 19, 13, 13, 17, 9, 25, 8], [5, false, 10, 34, 13, 40, 17, 44, 25, 45], [4, false, 14, 27, 23, 27], [4, false, 32, 15, 32, 11], [4, false, 32, 38, 32, 42]], pieces: [['core', 31, 25, 4, 4]] },
 };
+export const arenaSym = id => ARENAS[id]?.sym;
 export function buildCampaignArena(L, id) {
   const spec = ARENAS[id];
-  geometry(L, spec, id.length * 17, !!spec.windows);
+  geometry(L, spec, spec.sym ? [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) % 100003 : id.length * 17, !!spec.windows); /* new arenas (all `sym`) seed from the id; forge/frost/sanctum keep the old seed so their layouts stay */
   L.labels = spec.rooms.map(r => ({ name: spec.names[r.name], x: centre(r)[0], y: centre(r)[1], w: r.w, h: r.h }));
   for (const [team, name] of ['west', 'east'].entries()) for (const [x, y] of corners(area(spec, name))) L.sp(team, x, y);
   // pickups: centre and two inset points per room, nudged to the nearest open cell
   let k = 0;
   const open = (x, y) => { for (let d = 0; d < 5; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (L.walk(x + i, y + j) && !L.pickups.some(p => p.x === x + i && p.y === y + j)) return [x + i, y + j]; };
   for (const r of spec.rooms) for (const [n, t] of [centre(r), [r.x + 3, r.y + r.h - 4], [r.x + r.w - 4, r.y + 3]].entries()) if (Math.min(r.w, r.h) > 8 || !n) { const p = open(...t); if (p) L.pk(k++ % 2 ? 'ammo' : 'health', ...p); }
+  if (spec.sym) { /* pickups: keep the first-half ones and mirror them (same type) so both teams get the same set */
+    const m = mirrorOf(spec.sym, L.w, L.h), half = L.pickups.filter(q => { const [a, b] = m([q.x, q.y]); return a + b * L.w > q.x + q.y * L.w; });
+    L.pickups = half.flatMap(q => { const [x, y] = m([q.x, q.y]); return [q, { type: q.type, x, y }]; });
+  }
   L.player = L.spawns[0][0];
 }

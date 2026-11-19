@@ -2,6 +2,7 @@
 // Tile ids mirror fps-levels.js (not imported: that module imports the layouts).
 const FLOOR = 1, WALL = 2, WINDOW = 3, CRATE = 4, DOOR = 5;
 import { mulberry } from './util.js'; export { mulberry };
+export const mirrorOf = (sym, W, H) => ([x, y]) => sym === 'x' ? [W - 1 - x, y] : [W - 1 - x, H - 1 - y]; // cell mirror of a `sym` arena
 export const area = (spec, name) => { const r = spec.rooms.find(r => r.name === name); if (!r) throw new Error('Unknown campaign area ' + name); return r; };
 export const centre = r => [r.x + Math.floor(r.w / 2), r.y + Math.floor(r.h / 2)];
 export const corners = r => [[r.x + 1, r.y + 1], [r.x + r.w - 2, r.y + 1], [r.x + 1, r.y + r.h - 2], [r.x + r.w - 2, r.y + r.h - 2]];
@@ -56,7 +57,7 @@ function dress(L, r, style, rng) {
 export function geometry(L, spec, index = 0, windows = false) {
   const rng = mulberry(index * 7919 + 13), sym = spec.sym, W = L.w, H = L.h;
   const mr = ([x, y, w, h, ...e]) => sym === 'x' ? [W - x - w, y, w, h, ...e] : [W - x - w, H - y - h, w, h, ...e], both = a => (a || []).flatMap(r => sym ? [r, mr(r)] : [r]);
-  const mp = ([x, y]) => sym === 'x' ? [W - 1 - x, y] : [W - 1 - x, H - 1 - y];
+  const mp = mirrorOf(sym, W, H);
   L.areas = spec.rooms;
   const links = [];
   for (const key of spec.links) {
@@ -70,19 +71,19 @@ export function geometry(L, spec, index = 0, windows = false) {
     links.push({ A, B, cl, key, out });
   }
   for (const [x, y, w, h, o] of both(spec.floors)) L.r(x, y, w, h, o);
-  for (const [w, o, ...pt] of spec.paths || []) for (const flip of sym ? [0, 1] : [0]) {
-    const q = []; for (let i = 0; i < pt.length; i += 2) q.push(flip ? mp([pt[i], pt[i + 1]]) : [pt[i], pt[i + 1]]);
-    for (let k = 0; k + 1 < q.length; k++) { const [x, y] = q[k], [xx, yy] = q[k + 1], n = Math.max(Math.abs(xx - x), Math.abs(yy - y)) || 1;
-      for (let t = 0; t <= n; t++) L.r(Math.round(x + (xx - x) * t / n) - (w >> 1), Math.round(y + (yy - y) * t / n) - (w >> 1), w, w, o); }
-  }
+  for (const [w, o, ...pt] of spec.paths || []) for (let k = 0; k + 3 < pt.length; k += 2) { const [x, y, xx, yy] = pt.slice(k, k + 4), n = Math.max(Math.abs(xx - x), Math.abs(yy - y)) || 1;
+    for (let t = 0; t <= n; t++) for (const r of both([[Math.round(x + (xx - x) * t / n) - (w >> 1), Math.round(y + (yy - y) * t / n) - (w >> 1), w, w, o]])) L.r(...r); } /* mirrored per rect (not per centre line): even widths stay exact */
   for (const r of spec.rooms) L.r(r.x, r.y, r.w, r.h, r.outside);
   for (const n of spec.thinLights || []) { /* big indoor halls: keep every other ceiling fixture (checkerboard) to hold the triangle budget */
     const r = area(spec, n), ny = Math.max(1, Math.round(r.h / 5)); let k = 0;
     L.lights = L.lights.filter(l => !(l.x >= r.x && l.x < r.x + r.w && l.y >= r.y && l.y < r.y + r.h) || ((Math.floor(k / ny) + k++ % ny) % 2 === 0)); }
   for (const r of spec.rooms) dress(L, r, styleOf(spec, r), rng);
+  if (sym) for (let i = 0; i < W * H; i++) { /* cover is random per room: the first half (raster order) wins and is copied onto the other */
+    const [a, b] = mp([i % W, (i / W) | 0]), j = a + b * W, o = L.t[i], q = L.t[j];
+    if (j > i && (o === FLOOR || o === CRATE || o === WALL) && (q === FLOOR || q === CRATE || q === WALL)) L.t[j] = o; }
   for (const b of both(spec.blocks)) L.blk(...b);
   L.pieces = [];
-  for (const [kind, ...r] of (spec.pieces || []).map(p => [p[0], p.slice(1)]).flatMap(([k, r]) => (sym ? [r, mr(r)] : [r]).map(q => [k, ...q]))) { const [x, y, w, h] = r;
+  for (const [kind, ...r] of (spec.pieces || []).map(p => [p[0], p.slice(1)]).flatMap(([k, r]) => (sym && mr(r).join() !== r.join() ? [r, mr(r)] : [r]).map(q => [k, ...q]))) { const [x, y, w, h] = r;
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (L.get(i, j) === FLOOR) L.set(i, j, 7); /* LM: solid scenery tile (fps-levels.js) */
     L.pieces.push({ kind, x, y, w, h }); }
   for (const [x, y] of (spec.doors || []).flatMap(p => sym ? [p, mp(p)] : [p])) L.d(x, y);
