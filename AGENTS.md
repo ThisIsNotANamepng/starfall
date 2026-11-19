@@ -70,7 +70,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
        - co-op sync (host-owned prop in the snapshot; friends can place one too);
        - bots: Vharek shoot it or flank it; maybe allies use them later.
        Check with fps-feature combat assertions plus a skirmish autoplay.]
-3. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes; fleet "Admiral" difficulty may be too hard (1/10 player wins in mirrored CPU battles).
+3. Later: photorealistic people (scanned/sculpted humans, mocap); human playtest fixes. (Fleet Admiral difficulty: user played it 2026-11-18, "it's good"; closed.)
 
 ## Recent
 - 2026-11-18 (session 2, coordinator Opus): the previous session died with 6 uncommitted worktrees; all recovered, verified and merged: `skyfix` (set-pieces wait until a window/sky is in view, max 25 s; M1 + M10 won, COOP PASS), `shield` (item 21), `longer-m3/m4/m6/m7`. When step-3 branches change stage indices, update `SHIELD_STAGES` in `src/fps-shield.js` (npm test asserts hold/defend). Batch 2 (M8-M11) merged too; T-map labels no longer overlap/clip, HUD gear line wraps. Batch 3 (M12-M15) merged; ceiling fixtures no longer hang under open sky; coop.html count checks fixed (false FAILs from a wave spawning after the last snapshot / a friend dying mid-check). Batch 4 (M16-M19) merged; HUD weapon slots fit 12 in one row. M20 merged; chrome.sh now uses one profile per run name. M22 + M24 merged in session 3; full campaign regression green; bug round merged (gallery kit, hull ceilings + luna/hull fixture glare, big-battle name tags, Vharek sky hulls).
