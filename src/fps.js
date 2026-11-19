@@ -114,11 +114,12 @@ async function run(root, opts, resolve) {
   const QUAL = { low: { px: 1600 * 900, post: 0, ao: 0, bloom: 0, shadow: 0, lights: 0 }, medium: { px: 1600 * 900, post: 1, ao: 0, bloom: 1, shadow: 1024, lights: 2, aa: 'smaa', adapt: 1 }, high: { px: 2560 * 1440, post: 1, ao: 1, bloom: 1, shadow: 2048, lights: 3, pom: 1, aa: 'taa', adapt: 1, dof: 1 } };
   let qName = opts.quality; if (!QUAL[qName]) { try { qName = localStorage.getItem('sfcQuality'); } catch (e) { /* storage blocked */ } } if (!QUAL[qName]) qName = 'high';
   // loading screen: glTF humans and the photo-scan set for this theme load in parallel before anything is built (no texture pop-in)
-  const setLoad = showLoading(root, def.name || (skirmish ? 'Skirmish' : 'Mission')); let nLoad = 0; const stepLoad = v => { setLoad(++nLoad / 3); return v; };
+  const setLoad = showLoading(root, def.name || (skirmish ? 'Skirmish' : 'Mission')); let nLoad = 0; const stepLoad = v => { setLoad(++nLoad / 4); return v; };
   const noMats = /[?&]mats=/.test(location.search); // test hook ?mats=… is handled inside buildWorld
   const hdriP = qName !== 'low' && !/[?&]hdri=0/.test(location.search) ? import('./fps-hdri.js').then(m => m.loadHdri(L.theme)).catch(() => null) : null; // planet themes only; resolves null for the others
   const [humans, mats] = await Promise.all([
     import('./fps-humans.js').then(m => m.loadHumans()).catch(e => { console.warn('[fps] humans unavailable:', e.message); return null; }).then(stepLoad), // any failure → procedural figures
+    /[?&]scanprops=0/.test(location.search) ? stepLoad() : import('./fps-props.js').then(m => m.loadScanProps()).catch(() => null).then(stepLoad), // scanned props before buildWorld, so they get the GI patch (no late swap)
     noMats ? stepLoad() : import('./fps-materials.js').then(m => m.loadThemeMaterials(L.theme, { maxAniso: 8, disp: qName === 'high' })).catch(e => { console.warn('[fps] WARN materials:', e.message); return null; }).then(stepLoad)]); // null = procedural surfaces
   opts.humans = humans; const hdri = await hdriP; setLoad(1); await paint(+(/[?&]hold=(\d+)/.exec(location.search) || [])[1]); // ?hold=<ms> keeps the panel up (screenshot hook)
 
@@ -454,7 +455,7 @@ async function run(root, opts, resolve) {
   // ejected casings: the player's gun spits them from its port, bots within 14 m of the camera too (kinds: 0 heat cell, 1 shotshell, 2 brass)
   const EJ = { sidearm: 0, rifle: 0, carbine: 0, lmg: 0, scatter: 1, marksman: 2 }, FLCOL = { ball: 0xffc070, pulse: 0xa8d8ff, arc: 0xc0a8ff, heavy: 0xff9040 }, ecP = new THREE.Vector3(), ecV = new THREE.Vector3();
   function ejectCase(a, w, vm) { const k = EJ[w.key]; if (k === undefined) return;
-    if (vm && vm.eject) { ecP.set(vm.eject[0], vm.eject[1], vm.eject[2]); vm.group.localToWorld(ecP); ecP.applyMatrix4(camera.matrixWorld); ecV.set(1.6 + Math.random() * 1.2, 1.2 + Math.random() * 1.1, .3 + Math.random() * .8).applyQuaternion(camera.quaternion); ecV.x += P.vel.x * .5; ecV.z += P.vel.z * .5; fx.casing(ecP, ecV, k); }
+    if (vm && vm.eject) { ecP.set(vm.eject[0], vm.eject[1], vm.eject[2]); vm.group.localToWorld(ecP); ecP.applyMatrix4(camera.matrixWorld); ecV.set(1.6 + Math.random() * 1.2, 1.2 + Math.random() * 1.1, .3 + Math.random() * .8).applyQuaternion(camera.quaternion); ecV.x += P.vel.x * .5; ecV.z += P.vel.z * .5; fx.casing(ecP, ecV, k); audio.casing(null, .35); } // own brass hitting the floor (play() delays it)
     else if (!vm && dist(P, a) < 14) { const c = Math.cos(a.yaw), sn = Math.sin(a.yaw), sp = 1.4 + Math.random(); ecP.set(a.pos.x - sn * .4 + c * .25, a.pos.y + a.eye * .8, a.pos.z - c * .4 - sn * .25); ecV.set(c * sp, 1.3 + Math.random(), -sn * sp); fx.casing(ecP, ecV, k); } }
   function smokeHit(o, d, max) {
     let out = max;
@@ -529,7 +530,7 @@ async function run(root, opts, resolve) {
       if(p.bounce && hit && p.life>0){p.pos.addScaledVector(d,-.04); const dot=p.vel.x*nx+p.vel.y*ny+p.vel.z*nz;p.vel.x-=1.6*dot*nx;p.vel.y-=1.6*dot*ny;p.vel.z-=1.6*dot*nz;p.vel.multiplyScalar(.7);continue;}
       if ((!p.bounce && hit) || p.life <= 0) { p.on = false; p.mesh.visible = false; if (p.gm) p.gm.visible = false;
         if (hitS) hurtShield(hitS, def.dmg * dmgScale(p.owner, P), p.pos);
-        if (def.proj.radius) boom(p.pos, def, p.owner); else { if (hitA) { fx.hit(p.pos, d.x, d.y, d.z, hitA.K.machine ? 'metal' : 'flesh'); damage(hitA, def.dmg * dmgScale(p.owner, hitA), p.owner, false, def); } else if (!hitS) fx.impact(p.pos, nx, ny, nz, surfKind, 0xff6a40, .8); else fx.burst(p.pos, 5, 0xff6a40, 3, .25); } } }
+        if (def.proj.radius) boom(p.pos, def, p.owner); else { if (hitA) { fx.hit(p.pos, d.x, d.y, d.z, hitA.K.machine ? 'metal' : 'flesh'); damage(hitA, def.dmg * dmgScale(p.owner, hitA), p.owner, false, def); } else if (!hitS && hit) fx.impact(p.pos, nx, ny, nz, surfKind, 0xff6a40, .8); /* a timed-out shot hit nothing: no sparks/decal in mid-air */ else fx.burst(p.pos, 5, 0xff6a40, 3, .25); } } }
   }
   function slabFront(t, src, w = {}) { if (!src || !t.slab || t.slabT>0 || w.pierce) return false; const d=dist(t,src)||1; return (-(src.pos.x-t.pos.x)*Math.sin(t.yaw)-(src.pos.z-t.pos.z)*Math.cos(t.yaw))/d>Math.SQRT1_2; }
   function damage(t, amt, src, head, weapon = {}, armor = false) {

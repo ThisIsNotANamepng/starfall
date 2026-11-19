@@ -106,12 +106,12 @@ class AdaptPass extends Pass {
     this.st = [rtOf(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), rtOf(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })];
     this.m1 = mat(`uniform sampler2D tDiffuse;uniform vec2 uPx;varying vec2 vUv;
       void main(){float s=0.;vec2 t=vec2(1./64.,1./36.);for(int j=0;j<3;j++)for(int i=0;i<3;i++){vec2 o=(vec2(float(i),float(j))/3.-.333)*t;
-       vec3 c=texture2D(tDiffuse,vUv+o).rgb;s+=log2(max(dot(c,vec3(.2126,.7152,.0722)),1e-3));}gl_FragColor=vec4(s/9.,0.,0.,1.);}`, { tDiffuse: { value: null }, uPx: { value: new THREE.Vector2() } });
+       vec3 c=texture2D(tDiffuse,vUv+o).rgb;float l=dot(c,vec3(.2126,.7152,.0722));s+=(isnan(l)||isinf(l))?0.:log2(clamp(l,1e-3,1e4));}gl_FragColor=vec4(s/9.,0.,0.,1.);}`, { tDiffuse: { value: null }, uPx: { value: new THREE.Vector2() } });
     this.m2 = mat(`uniform sampler2D tDiffuse;varying vec2 vUv;
       void main(){ivec2 p=ivec2(gl_FragCoord.xy)*ivec2(8,6);float s=0.;for(int j=0;j<6;j++)for(int i=0;i<8;i++)s+=texelFetch(tDiffuse,p+ivec2(i,j),0).r;gl_FragColor=vec4(s/48.,0.,0.,1.);}`, { tDiffuse: { value: null } });
     this.m3 = mat(`uniform sampler2D tDiffuse,tPrev;uniform float uK,uStr,uReset;varying vec2 vUv;
       void main(){float s=0.;for(int j=0;j<6;j++)for(int i=0;i<8;i++)s+=texelFetch(tDiffuse,ivec2(i,j),0).r;s/=48.;
-       vec4 p=texelFetch(tPrev,ivec2(0),0);float init=(p.a<.5||uReset>.5)?1.:0.;float ref=init>.5?s:p.b;
+       vec4 p=texelFetch(tPrev,ivec2(0),0);float init=(p.a<.5||uReset>.5||isnan(p.r)||isnan(p.b))?1.:0.;float ref=init>.5?s:p.b;
        float tg=clamp(exp2((ref-s)*uStr),.5,2.);float f=init>.5?1.:mix(p.r,tg,uK);gl_FragColor=vec4(f,s,ref,1.);}`, { tDiffuse: { value: null }, tPrev: { value: null }, uK: { value: .05 }, uStr: { value: .5 }, uReset: { value: 1 } });
     this.q = new FullScreenQuad(null);
   }
@@ -128,7 +128,7 @@ class AdaptPass extends Pass {
 
 // scene-referred exposure: theme exposure (uBase) x eye adaptation factor (uAd = 0 turns the eye off); the tone mapper itself then runs at exposure 1
 const Expose = { uniforms: { tDiffuse: { value: null }, tAd: { value: null }, uBase: { value: 1 }, uAd: { value: 1 }, uK: { value: 1 } }, vertexShader: VS,
-  fragmentShader: 'uniform sampler2D tDiffuse,tAd;uniform float uBase,uAd,uK;varying vec2 vUv;void main(){float f=mix(1.,texelFetch(tAd,ivec2(0),0).r,uAd);vec3 c=texture2D(tDiffuse,vUv).rgb;float l=max(dot(c,vec3(.2126,.7152,.0722)),1e-4);c*=pow(l/.18,uK-1.);gl_FragColor=vec4(c*uBase*f,1.);}' };
+  fragmentShader: 'uniform sampler2D tDiffuse,tAd;uniform float uBase,uAd,uK;varying vec2 vUv;void main(){float a=texelFetch(tAd,ivec2(0),0).r;float f=mix(1.,(a>0.&&!isnan(a))?a:1.,uAd);vec3 c=texture2D(tDiffuse,vUv).rgb;float l=max(dot(c,vec3(.2126,.7152,.0722)),1e-4);c*=pow(l/.18,uK-1.);gl_FragColor=vec4(c*uBase*f,1.);}' };
 
 // opt: { tm: 'agx'|'neutral'|'aces' (the renderer's tone mapper is set by the caller from post.tm) }
 export function makePost(renderer, scene, camera, vmScene, vmCam, opt = {}) {

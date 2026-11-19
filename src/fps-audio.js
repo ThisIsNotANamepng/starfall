@@ -181,7 +181,7 @@ export function createAudio(opts = {}) {
   }
   function load() {
     if (!ctx) return Promise.resolve(false);
-    return loadP || (loadP = loadSamples().then(() => true, e => { if (!warned) { warned = true; console.warn('[fps] WARN audio samples:', e.message); } return false; }));
+    return loadP || (loadP = loadSamples().then(() => true, e => { if (ctx && !warned) { warned = true; /* ctx null = closed mid-load (quit): not a failure */ console.warn('[fps] WARN audio samples:', e.message); } return false; }));
   }
   const samp = (dst, group, g, rate, delay = 0, i) => { /* plays a recorded segment into `dst`; false when the group is not loaded */
     const bs = bufs[group]; if (!bs || !ctx) return false; const b = bs[i ?? Math.floor(Math.random() * bs.length)], s = ctx.createBufferSource(), gg = ctx.createGain(), t = ctx.currentTime + T0 + delay;

@@ -284,7 +284,7 @@ export function loadScanProps(base = new URL('../assets/props/', import.meta.url
       lib[id] = [...by].map(([mat, gs]) => ({ geo: gs.length > 1 ? mergeGeometries(gs) || gs[0] : gs[0], mat }));
     } catch (e) { fails.push(id + ': ' + (e && e.message || e)); } }));
     if (fails.length) console.warn('[fps] WARN scan props: ' + fails.join('; '));
-    return SCAN_LIB = Object.keys(lib).length ? lib : null;
+    return SCAN_LIB = fails.length ? null : lib; /* all or nothing: a variant with a missing model would place nothing (no stand-in either) */
   })();
 }
 if (typeof document !== 'undefined' && !/[?&]scanprops=0/.test(location.search)) loadScanProps();
