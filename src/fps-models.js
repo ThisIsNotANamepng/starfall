@@ -36,7 +36,7 @@ import { bakeAlien, bakeLog, tint, cat } from './fps-sculpt.js';
 
 export const TEAM_COL = [0xe0b43a, 0xff5030]; // UEN gold, Vharek red
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), ONE = V(1, 1, 1);
-const SCULPT = !/[?&]sculpt=0/.test(typeof location === 'undefined' ? '' : location.search), LOD_D = 16; /* m: sculpted bodies drop to the coarse bake beyond this */
+const SCULPT = !/[?&]sculpt=0/.test(typeof location === 'undefined' ? '' : location.search), LOD_D = 12; /* m: sculpted bodies (flesh + baked armour, ~30k tris near) drop to the coarse bake beyond this */
 let DET = 1; /* primitive detail (1 near, .45 for the far LOD build) */
 const Sp = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, Math.max(5, w * DET | 0), Math.max(4, h * DET | 0)), Cap = (r, l, rs = 10) => new THREE.CapsuleGeometry(r, l, Math.max(2, 4 * DET | 0), Math.max(5, rs * DET | 0));
 const RB1 = (w, h, d, r) => RB(w, h, d, r, 1); /* single-segment rounded box: 108 instead of 300 triangles */
@@ -80,6 +80,9 @@ const GUN = [0x1c1e23, .36, .9], GLV = [0x15171b, .72, .1];
 // rifle carried at the shoulder (right grip at gx, left hand on the foregrip); acc = accent colour of the top rail
 // Vharek rivet driver ("hull-mender", arsenal.md 1.3): industrial iron receiver, rivet-drum hopper, ribbed heat shroud, pneumatic tank, sinew cables, clamp-and-spike muzzle.
 // Right grip at gx, left hand on the shroud; muzzle ~z -1.1 (flash sits at -1.14). acc = accent colour (red).
+// UEN carbine for frames + the procedural-human fallback (rifleParts below is the Vharek rivet driver)
+const uenRifleParts = (gx, acc) => [[RB(.065, .12, .44, .016), T(gx, .37, -.5), ...GUN], [B(.03, .025, .3), T(gx, .44, -.5), ...GLV], [Cy(.022, .022, .34, 10), T(gx, .385, -.88, Z), ...GUN], [Cy(.032, .032, .08, 10), T(gx, .385, -1.05, Z), 0x2c2f35, .3, 1],
+  [RB(.05, .1, .22, .02), T(gx, .37, -.17), ...GLV], [RB(.045, .14, .07, .012), T(gx, .26, -.45, .15), ...GUN], [RB(.04, .1, .05, .012), T(gx, .28, -.33, .3), ...GLV], [RB(.05, .05, .2, .015), T(gx, .325, -.72), ...GLV], [B(.07, .016, .2), T(gx, .39, -.52), ...acc]];
 const rifleParts = (gx, acc, lo = 0) => {
   const I = [0x24262b, .45, .85], RUST = [0x3a2a25, .6, .6], tor = (r, t, z) => [new THREE.TorusGeometry(r, t, 5, 12), T(gx, .38, z), ...GUN];
   return [[RB1(.078, .115, .36, .02), T(gx, .375, -.5), ...I], [RB1(.058, .07, .3, .02), T(gx, .325, -.5), ...RUST], [Cy(.06, .06, .14, 14), T(gx, .465, -.5, 0, 0, Z), ...I], ...(lo ? [] : [[new THREE.TorusGeometry(.058, .007, 5, 12), T(gx + .05, .465, -.5, 0, Z, 0), ...acc], [new THREE.TorusGeometry(.058, .007, 5, 12), T(gx - .05, .465, -.5, 0, Z, 0), ...acc]]),
@@ -146,7 +149,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
       if (vip) for (const x of [1, -1]) U.push([...seg(x * sx, .56, 0, x * (sx + .02), .3, .02, .06), ...Nv], [...seg(x * (sx + .02), .3, .02, x * (sx + .03), .07, -.03, .052), ...Nv], [Sp(.05, 10, 8), T(x * (sx + .03), .045, -.04), ...Hd]);
       else U.push([...seg(sx, .56, 0, sx, .33, -.06, .062), ...Nv], [...seg(sx, .33, -.06, gx + .02, .3, -.33, .056), ...Nv], [Sp(.05, 10, 8), T(gx + .02, .3, -.34), ...Hd], [Sp(.062, 10, 8), T(sx, .33, -.06), ...Nv],
         [...seg(-sx, .56, 0, -sx + .02, .34, -.2, .062), ...Nv], [...seg(-sx + .02, .34, -.2, gx - .03, .3, -.7, .056), ...Nv], [Sp(.05, 10, 8), T(gx - .03, .31, -.71), ...Hd], [Sp(.062, 10, 8), T(-sx + .02, .34, -.2), ...Nv],
-        ringAt(sx, .33, -.06, gx + .02, .3, -.33, .75, .06, .009, Gd), ringAt(-sx + .02, .34, -.2, gx - .03, .3, -.7, .78, .06, .009, Gd), ...rifleParts(gx, Gd));
+        ringAt(sx, .33, -.06, gx + .02, .3, -.33, .75, .06, .009, Gd), ringAt(-sx + .02, .34, -.2, gx - .03, .3, -.7, .78, .06, .009, Gd), ...uenRifleParts(gx, Gd));
       if (off) { // dress jacket: gold buttons, epaulettes, cuff stripes, ribbons
         for (const [y, z] of [[.18, -.132], [.28, -.14], [.38, -.15], [.48, -.158]]) for (const x of [-.035, .035]) U.push([Sp(.0125, 6, 5), T(x, y, z), ...Gd]);
         for (const x of [1, -1]) U.push([RB(.1, .02, .075, .008), T(x * (sx + .01), .645, 0, 0, 0, -x * .2), ...Gd], [RB(.09, .012, .06, .004), T(x * (sx + .01), .66, 0, 0, 0, -x * .2), ...Nv], ringAt(x * sx, .56, 0, x * sx, .33, -.06, .6, .064, .008, Gd), ringAt(x * sx, .56, 0, x * sx, .33, -.06, .72, .064, .008, Gd));
@@ -194,7 +197,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
         [RB(.36, .42, .16, .04), T(0, .44, .24), ...P], [B(.3, .03, .01), T(0, .58, .32), ...Gd], ...[-1, 1].map(x => [Cy(.04, .05, .14, 10), T(x * .1, .66, .26), ...Dm]), [Cy(.004, .004, .4, 5), T(.14, .8, .26), ...Dm],
         [...seg(sx, .56, 0, sx, .33, -.06, .055), ...St], [Sp(.065, 10, 8), T(sx, .33, -.06), ...Dm], [...seg(sx, .33, -.06, gx + .02, .3, -.33, .068), ...Nv], [RB(.1, .1, .13, .03), T(gx + .02, .3, -.35), ...Dm],
         [...seg(-sx, .56, 0, -sx + .02, .34, -.2, .055), ...St], [Sp(.065, 10, 8), T(-sx + .02, .34, -.2), ...Dm], [...seg(-sx + .02, .34, -.2, gx - .03, .3, -.7, .068), ...Nv], [RB(.1, .1, .13, .03), T(gx - .03, .31, -.72), ...Dm],
-        ringAt(sx, .33, -.06, gx + .02, .3, -.33, .7, .07, .01, Gd), ringAt(-sx + .02, .34, -.2, gx - .03, .3, -.7, .72, .07, .01, Gd), ...rifleParts(gx, Gd)];
+        ringAt(sx, .33, -.06, gx + .02, .3, -.33, .7, .07, .01, Gd), ringAt(-sx + .02, .34, -.2, gx - .03, .3, -.7, .72, .07, .01, Gd), ...uenRifleParts(gx, Gd)];
       return merge(U);
     });
     const head = memo('frame-h', () => merge([[Cy(.055, .065, .14, 10), T(0, -.01, .0), ...Dm], [RB(.2, .18, .22, .05), T(0, .13, .01), ...P], [RB(.19, .075, .03, .01), T(0, .135, -.108), ...Ds], [RB(.12, .05, .08, .02), T(0, .04, -.085), ...Dm], [B(.02, .012, .2), T(0, .224, .01), ...Gd],

@@ -46,7 +46,8 @@ function poreTexture() { // 256 px tiling skin micro-detail: rg = tangent-space 
   for (let i = 0; i < N * N; i++) h[i] += (rnd() - .5) * .35;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = h[y * N + (x + 1) % N] - h[y * N + (x + N - 1) % N], dy = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x], o = (y * N + x) * 4;
     im.data[o] = Math.max(0, Math.min(255, 128 + dx * 60)); im.data[o + 1] = Math.max(0, Math.min(255, 128 + dy * 60)); im.data[o + 2] = 255; im.data[o + 3] = Math.max(0, Math.min(255, 150 + h[y * N + x] * 70)); }
-  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  const t = new THREE.DataTexture(new Uint8Array(im.data.buffer), N, N); /* not a canvas: a 2D canvas premultiplies alpha and would quantise the slopes where pores are deepest */
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 function flashTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 1, 32, 32, 32);
