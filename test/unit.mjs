@@ -232,8 +232,24 @@ console.log('net codec ok');
   const send = m => { cp.send({ t: 'in', rs: q.rs, ...m }); return wait(); };
   await send({ n: 1, x: 0, z: 0, y: 5 }); assert.equal(q.y, 1.6, 'y clamped to 1.6'); // first message: dt floor .05 s, no motion
   a.pos.x = 0; await sleep(100); await send({ n: '2', x: 6, z: 0, y: 0 }); assert.equal(q.n, 2, 'numeric string n is stored as a number'); await send({ n: 'x', x: 0, z: 0 }); assert.equal(q.n, 2, 'junk n rejected');
-  await send({ n: 3, x: 6, z: 0, y: 0 }); assert.ok(q.x > 0 && q.x < 4, 'a 6 m step in ~0.1 s is clamped to speed x time + slack: ' + q.x);
+  await send({ n: 3, x: 6, z: 0, y: 0 }); assert.ok(q.x > 0 && q.x < 6, 'a 6 m step in ~0.1 s is clamped by the distance budget: ' + q.x);
   await send({ n: 4, x: 500, z: 0 }); await send({ n: 5, x: 500, z: 0 }); await send({ n: 6, x: -500, z: 0 }); assert.equal(tps.length, 1, 'far jumps teleport at most once a second: ' + tps.length);
   await sleep(1050); await send({ n: 7, x: 500, z: 0 }); assert.equal(tps.length, 2, 'teleports again after a second');
+  h.close(); hp.close(); cp.close();
+}
+
+{ // co-op host speed cap: a distance budget (10 m/s refill, small burst), not a per-packet allowance
+  const [hp, cp] = pair(0, 0), made = [], wait = () => new Promise(r => setTimeout(r, 4)), sleep = ms => new Promise(r => setTimeout(r, ms));
+  const actors = [], c = { peers: [hp], actors, fx: {}, opts: {}, def: { name: 'T' }, el: { coop: {} }, mkRemote: (team, name) => { const a = { id: 9, name, team, alive: true, pos: { x: 0, y: 0, z: 0 }, net: { n: 0, rs: 0, pc: 0, rc: 0, gc: 0, uc: 0, fc: 0 } }; actors.push(a); made.push(a); return a; }, dropRemote() {} };
+  const h = hostNet(c); cp.send({ t: 'join', team: 0, name: 'Eve' }); await wait(); await wait(); const q = made[0].net;
+  let n = 0, x = 0; const send = (dx, extra = {}) => { x += dx; cp.send({ t: 'in', rs: q.rs, n: ++n, x, z: 0, ...extra }); return wait().then(() => { made[0].pos.x = q.x; }); }; // the game glides the body to q; here it just follows
+  await send(0); await sleep(500); // burst allowance is full
+  const t0 = performance.now(); for (let i = 0; i < 100; i++) await send(2); const el = (performance.now() - t0) / 1000;
+  assert.ok(q.x <= 10 * el + 6, `100 rapid +2 m packets over ${el.toFixed(2)} s moved ${q.x} m (cap ${10 * el + 6})`);
+  // normal sprint: 30 Hz, 7.6 m/s, accepted unchanged
+  q.x = made[0].pos.x = x = 0; await sleep(500); let worst = 0; for (let i = 0; i < 40; i++) { const t = performance.now(); await send(7.6 / 30); await sleep(Math.max(0, 33 - (performance.now() - t))); worst = Math.max(worst, x - q.x); }
+  assert.ok(worst < .05, 'sprint packets at 30 Hz are not clamped, lag ' + worst);
+  // 300 ms lag spike then a burst of 10 packets (~2.3 m of catch-up) is accepted
+  await sleep(300); for (let i = 0; i < 10; i++) await send(.23); assert.ok(x - q.x < .05, 'burst after a 300 ms gap is accepted, lag ' + (x - q.x));
   h.close(); hp.close(); cp.close();
 }
