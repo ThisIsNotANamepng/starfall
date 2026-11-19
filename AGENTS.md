@@ -9,7 +9,13 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 4. `journal/HISTORY.md`: what was built when, the user's past decisions and why, process lessons. Don't load it by default.
 
 ## Current state (2026-11-18)
-- Everything requested so far is merged on `main`; nothing is in flight. Last full campaign regression (2026-11-18): all 24 missions + the `take` finale won by autoplay, rootChildren 0, no page errors; `npm test` green.
+- **In flight (2026-11-18): realism pass, phases 1, 2 and 4** (people = phase 3, later). Four Sonnet streams, each in its own worktree branch, merged by the lead after its own checks:
+  - A: lighting/camera (AgX, eye adaptation, TAA, baked GI probes in a new `src/fps-gi.js`, HDRI reflections, aim DOF), port 8131;
+  - B: surfaces/spaces (anti-tiling, bevels/edge wear, grime decals, pipes/structure clutter, CC0 scanned props), port 8132;
+  - C: viewmodels/FX (realistic guns, recoil/sway/reload, casings, flipbook smoke/fire/impacts), port 8133;
+  - D: audio (procedural room reverb, occlusion/distance, CC0 recordings), port 8134.
+  Each writes `<A-D>-*-before/after` shots in its worktree's `test/shots/`. Assets: CC0 only, modest sizes; the game must run without them.
+- Before the realism pass everything was merged on `main`. Last full campaign regression (2026-11-18): all 24 missions + the `take` finale won by autoplay, rootChildren 0, no page errors; `npm test` green.
 - Branches: `main`, plus a leftover worktree `.claude/worktrees/agent-a8fcddee87b4d6a9a` (branch `longer-m3`, merged; holds only an uncommitted scratch `test/fps-mt.html`). Ask the user before deleting it.
 - The user has a GitHub repo and **pushes themselves**; never push.
 
