@@ -210,3 +210,13 @@ console.log('net codec ok');
   for (const t of Object.values(THEMES)) assert.ok(SURF[t.style], 'footstep surface for style ' + t.style);
   console.log('audio rooms ok');
 }
+// Sculpted alien bodies: surface-nets winding, determinism, head height (src/fps-sculpt.js)
+{
+  const { sculpt, E, C, bakeAlien } = await import('../src/fps-sculpt.js');
+  const s = sculpt([E([0, 0, 0], [.3, .2, .2]), C([0, 0, 0], [.3, .2, 0], .1, .05, .03)], [-.5, -.4, -.4, .6, .4, .4], .03);
+  let inward = 0; for (let i = 0; i < s.idx.length; i += 3) { const [a, b, c] = [0, 1, 2].map(j => s.idx[i + j]), P = v => [0, 1, 2].map(q => s.pos[v * 3 + q]), A = P(a), B = P(b), D = P(c), u = B.map((v, q) => v - A[q]), w = D.map((v, q) => v - A[q]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (n[0] * s.nor[a * 3] + n[1] * s.nor[a * 3 + 1] + n[2] * s.nor[a * 3 + 2] < 0) inward++; }
+  assert.ok(s.idx.length > 500 && inward === 0, 'sculpt triangles wind outward: ' + inward);
+  const a = bakeAlien(1, 1), b = bakeAlien(1, 1); assert.equal(a, b, 'bake is cached');
+  const h = a.head.attributes.position; let top = -9; for (let i = 0; i < h.count; i++) top = Math.max(top, h.getY(i)); assert.ok(top > .22 && top < .3, 'skull top ~.24 above the neck pivot: ' + top);
+  console.log('sculpt ok');
+}
