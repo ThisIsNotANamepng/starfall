@@ -77,6 +77,7 @@ function relay(log) {
         return;
       }
       if (!host) return err(ws, 'Nobody is hosting yet. Ask the host to open CO-OP → HOST GAME, then try again.');
+      addr = String(addr).replace(/^::ffff:/, ''); if (addr.includes(':')) addr = addr.split(':').slice(0, 4).join(':'); // IPv6: one home line owns a whole /64, so count wrong PINs per /64
       if ((fails.get(addr) || 0) >= PIN_TRIES) return err(ws, 'Too many wrong PINs. Ask the host to stop hosting and start again.');
       if (given !== pin) { fails.set(addr, (fails.get(addr) || 0) + 1); log(`wrong PIN from ${addr}`); return err(ws, "Wrong PIN. The host's CO-OP screen shows the 4-digit PIN."); }
       if (friends.size >= MAX_FRIENDS) return err(ws, `The game is full (${MAX_FRIENDS + 1} players).`);

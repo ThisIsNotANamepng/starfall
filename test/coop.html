@@ -48,8 +48,8 @@ const leave = async f => { window.dispatchEvent(new KeyboardEvent('keydown', { c
 const probs = [];
 let leaver = null;
 if (N >= 2 && !q.has('noleave') && end !== 'joinerleft') { // one friend drops out mid-mission
-  await sleep(run * 500); leaver = F[N - 1]; const before = H.actors.length, snapsBefore = F.map(f => f.snaps);
-  const r = await leave(leaver); await sleep(800); out(`friend ${leaver.i} left: result`, JSON.stringify(r), 'root children', leaver.root.childNodes.length, 'host remotes now', H.actors.filter(a => a.remote).length, 'host actors', before, '->', H.actors.length, 'HUD', hroot.querySelector('.coop').textContent);
+  await sleep(run * 500); leaver = F[N - 1]; const before = H.actors.length, snapsBefore = F.map(f => f.snaps), body = H.actors.find(a => a.remote && a.peer === A[leaver.i]); if (body) body.kit = 123; // it leaves carrying a damaged shield
+  const r = await leave(leaver); await sleep(800); if (!body || !H.pickups?.some(p => p.type === 'shield' && p.hp === 123)) probs.push('carried shield not dropped on leave'); else out('leaver dropped its shield (123 hp)'); out(`friend ${leaver.i} left: result`, JSON.stringify(r), 'root children', leaver.root.childNodes.length, 'host remotes now', H.actors.filter(a => a.remote).length, 'host actors', before, '->', H.actors.length, 'HUD', hroot.querySelector('.coop').textContent);
   if (H.actors.some(a => a.remote && a.peer === A[leaver.i])) probs.push('leaver still on host'); if (H.actors.filter(a => a.remote).length !== N - 1) probs.push('host remote count after leave');
   if (leaver.root.childNodes.length) probs.push('leaver root not empty'); if (leaver.p && !r) probs.push('leaver result');
   await sleep(1500); for (const f of F) if (!f.left && f.snaps <= snapsBefore[f.i] + 5) probs.push(`friend ${f.i} stopped receiving snapshots after the leave`);
