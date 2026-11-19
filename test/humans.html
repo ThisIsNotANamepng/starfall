@@ -23,5 +23,5 @@ const tick = [];
   for (let t = 0; t < T; t += 1 / 30) { s.time = t; if (!s.alive) s.deadT = t; for (const m of hs) { m.update(1 / 30, s); m.flash.visible = s.firing; } }
   console.log('flash', hs[0].flash.visible, 'upper', !!hs[0].upper, 'head', !!hs[0].head);
 }
-renderer.render(scene, cam); console.log('INFO tris', renderer.info.render.triangles, 'calls', renderer.info.render.calls, '(grid+floor included)'); setInterval(() => renderer.render(scene, cam), 100); console.log('RENDERED');
+renderer.render(scene, cam); console.log('INFO tris', renderer.info.render.triangles, 'calls', renderer.info.render.calls, '(grid+floor included)'); setInterval(() => renderer.render(scene, cam), 500); console.log('RENDERED');
 </script>
