@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 
 const R2 = v => Math.round(v * 100) / 100, num = (v, d = 0) => Number.isFinite(v) ? v : d, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const MAX_SPEED = 10 /* sprint 7.6 x weapon mult + slack */, SNAP_HZ = 18, IN_HZ = 30, LERP_DELAY = .1;
+const MAX_SPEED = 10 /* sprint 7.6 x weapon mult + slack */, BURST = 5 /* m: a ~0.5 s lag spike caught up at once */, SNAP_HZ = 18, IN_HZ = 30, LERP_DELAY = .1;
 // Interest filtering (100v100 skirmish): with more than ACT_CAP actors each friend's `snap` holds only the ACT_CAP / 2 nearest actors of EACH side (so a friend
 // standing in a crowd of 100 allies still sees the enemy; always included on top: their own body,
 // the host, other friends, props and the boss; members of the last set get an 8 m bonus so the edge doesn't flicker) and projectiles within PROJ_R, flagged f:1.
@@ -41,11 +41,11 @@ export function hostNet(c) {
   const joinT = new Map(), onJoin = (m, p) => { const t = performance.now(); if (rem.has(p) || t - (joinT.get(p) ?? -1e9) < 2000) return; joinT.set(p, t); const a = c.mkRemote(m?.team === 1 ? 1 : 0, String(m?.name || '').replace(/[^\w .'-]/g, '').slice(0, 16) || p.name); a.peer = p; rem.set(p, a); p.send({ t: 'welcome', id: a.id, team: a.team, ...pose(a) }); };
   const onIn = (m, p) => {
     const a = rem.get(p), q = a?.net, mn = +m.n; if (!a || !a.alive || m.rs !== q.rs || !(mn > q.n)) return; // stale (unordered channel) or from before a teleport
-    const now = performance.now() / 1000, dt = clamp(now - (q.t ?? now), .05, 2); let x = num(m.x, a.pos.x), z = num(m.z, a.pos.z);
-    const d = Math.hypot(x - a.pos.x, z - a.pos.z), lim = MAX_SPEED * dt + 1.5; // body position = last accepted target: no teleporting by speed
+    const now = performance.now() / 1000; q.bud = Math.min(BURST, (q.bud ?? BURST) + MAX_SPEED * (now - (q.bt ?? now))); q.bt = now; // distance budget: refills at MAX_SPEED per real second, so packet rate buys nothing
+    let x = num(m.x, a.pos.x), z = num(m.z, a.pos.z); const qx = num(q.x, a.pos.x), qz = num(q.z, a.pos.z), d = Math.hypot(x - qx, z - qz); // measured from the last accepted target
     if (d > 8) { if (now - (q.tpT ?? -9) < 1) return; q.tpT = now; return teleport(a); } // implausible jump: pull them back (at most once a second)
-    if (d > lim) { x = a.pos.x + (x - a.pos.x) * lim / d; z = a.pos.z + (z - a.pos.z) * lim / d; }
-    q.t = now; q.n = mn; q.x = x; q.z = z; q.y = clamp(num(m.y), 0, 1.6); q.vx = clamp(num(m.vx), -12, 12); q.vz = clamp(num(m.vz), -12, 12); q.yaw = num(m.yaw); q.pitch = clamp(num(m.pitch), -1.5, 1.5);
+    if (d > q.bud) { x = qx + (x - qx) * q.bud / d; z = qz + (z - qz) * q.bud / d; q.bud = 0; } else q.bud -= d;
+    q.n = mn; q.x = x; q.z = z; q.y = clamp(num(m.y), 0, 1.6); q.vx = clamp(num(m.vx), -12, 12); q.vz = clamp(num(m.vz), -12, 12); q.yaw = num(m.yaw); q.pitch = clamp(num(m.pitch), -1.5, 1.5);
     q.crouch = !!m.crouch; q.aim = !!m.aim; q.fire = !!m.fire; q.slot = num(m.slot, -1) | 0; q.gi = num(m.gi) | 0;
     if (m.pc > q.pc) q.pressT = .15; q.pc = num(m.pc, q.pc); q.rc = Math.max(q.rc, num(m.rc)); q.gc = Math.max(q.gc, num(m.gc)); q.uc = Math.max(q.uc, num(m.uc)); q.fc = Math.max(q.fc, num(m.fc));
   };
@@ -73,7 +73,7 @@ export function hostNet(c) {
     tick(dt) {
       if ((uiT -= dt) <= 0) { uiT = .5; const r = [...rem.keys()].map(p => p.rtt).filter(v => v != null), lo = Math.min(...r), hi = Math.max(...r);
         c.el.coop.textContent = rem.size ? `CO-OP · ${rem.size + 1} PLAYERS · PING ${r.length ? (lo === hi ? lo : lo + '–' + hi) : '—'} MS` : 'CO-OP · WAITING FOR A FRIEND TO JOIN'; }
-      if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(), big = actors.length > ACT_CAP; if (!big) fit(m); for (const [p, a] of rem) { const sm = big ? fit(forFriend(m, a)) : m; p.send(sm, true); const s = JSON.stringify({ t: 'am', w: a.weapons.map(w => [w.mag, w.reserve]), g: a.net.gren, k: a.kit ? 1 : 0 }); if (s !== a.amS || m.n % SNAP_HZ === 0) { a.amS = s; p.send(JSON.parse(s), true); } } } // built once, sent to every friend
+      if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(), big = actors.length > ACT_CAP; if (!big) fit(m); for (const [p, a] of rem) { const sm = big ? fit(forFriend(m, a)) : m; p.send(sm, true); const s = JSON.stringify({ t: 'am', w: a.weapons.map(w => [w.mag, w.reserve]), g: a.net.gren, k: a.kit ? 1 : 0, x: c.stage?.air && a.air != null ? Math.ceil(a.air) : -1 }); if (s !== a.amS || m.n % SNAP_HZ === 0) { a.amS = s; p.send(JSON.parse(s), true); } } } // built once, sent to every friend
     },
     end(won, why, st) { for (const p of peers) p.send({ t: 'end', won: !!won, why: why || '', st: st && { ...st, me: rem.get(p)?.id } }); },
     close() { for (const p of peers) { p.send({ t: 'bye' }); for (const [k, f] of hs) p.off(k, f); p.onclose = prevClose.get(p); drop(p); } },
@@ -85,10 +85,10 @@ const N = v => +v || 0;
 export const cleanStats = st => ({ me: N(st.me), tm: N(st.tm) | 0, t: [0, 1].map(i => Array.from({ length: 7 }, (_, j) => N(st.t?.[i]?.[j]))),
   rows: (Array.isArray(st.rows) ? st.rows : []).slice(0, 16).map(x => [N(x?.[0]), String(x?.[1] ?? ''), x?.[2] ? 1 : 0, ...Array.from({ length: 7 }, (_, j) => N(x?.[j + 3]))]) });
 export function clientNet(c) {
-  const { peer, actors, P, fx, scene, world } = c; let myId = 0, off = null, lastN = 0, lastRs = 0, joined = false, joinT = 0, inT = 0, seq = 0, ct = null, closed = false, ended = false;
+  const { peer, actors, P, fx, scene, world } = c; let myId = 0, off = null, lastN = 0, lastRs = 0, joined = false, lowT = -9, joinT = 0, inT = 0, seq = 0, ct = null, closed = false, ended = false;
   const mirrors = new Map(), pkm = new Map(), pool = [], cnt = { pc: 0, rc: 0, gc: 0, uc: 0, fc: 0 }, prevClose = peer.onclose;
   const unV = v => v && typeof v === 'object' && !Array.isArray(v) && 'x' in v ? new THREE.Vector3(v.x, v.y, v.z) : Array.isArray(v) ? v.map(unV) : v;
-  const gone = a => { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) { a.model.group.visible = false; scene.remove(a.model.group); } };
+  const gone = a => { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) c.freeModel(a); }; // frees the per-actor tag/skeleton too
 
   function onWelcome(m) { myId = m.id; joined = true; onTp(m); }
   function onTp(m) {
@@ -97,7 +97,7 @@ export function clientNet(c) {
   }
   function onAm(m) { // the host owns our ammo: its numbers replace the local prediction
     if (Array.isArray(m.w)) m.w.forEach((v, i) => { const w = P.weapons[i]; if (w && Array.isArray(v)) { w.mag = clamp(num(v[0]), 0, w.def.mag); w.reserve = clamp(num(v[1]), 0, 9999); } });
-    P.kit = m.k ? 1 : 0;
+    P.kit = m.k ? 1 : 0; c.netAir = num(m.x, -1); const t = performance.now() / 1000; if (c.netAir >= 0 && c.netAir < 20 && P.alive && t - lowT > 4) { lowT = t; c.sfx('airlow'); } // the host runs our oxygen; same warning as the host's
     if (m.g && typeof m.g === 'object') for (const k in c.grenades) c.grenades[k] = clamp(num(m.g[k]), 0, 99);
   }
   function onSnap(m) {
@@ -122,7 +122,7 @@ export function clientNet(c) {
     }
     for (const [id, a] of mirrors) if (!seen.has(id)) {
       if (m.f && (a.hidT ??= m.ts) > m.ts - HIDE_T) { if (a.hidT === m.ts) { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) a.model.group.visible = false; } } // out of range: hidden, kept
-      else { if (a.hidT === undefined) gone(a); else if (a.model) scene.remove(a.model.group); mirrors.delete(id); } }
+      else { if (a.hidT === undefined) gone(a); else if (a.model) c.freeModel(a); mirrors.delete(id); } }
     c.objText = safeObj(m.o || ''); c.alarm = !!m.al; c.netTargets = Array.isArray(m.ot) ? m.ot.slice(0, 8).map(t => ({ x: num(t?.[0]), z: num(t?.[1]) })) : []; c.score[0] = m.sc[0] | 0; c.score[1] = m.sc[1] | 0; ct = m.ct;
     c.el.boss.style.display = m.bs ? 'block' : 'none'; if (m.bs) { c.el.bossN.textContent = String(m.bs[0]); c.el.bossI.style.width = clamp(m.bs[1], 0, 1) * 100 + '%'; }
     c.el.timer.style.display = m.tm >= 0 ? 'block' : 'none'; if (m.tm >= 0) c.el.timer.textContent = m.tm.toFixed(1);
