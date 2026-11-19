@@ -21,7 +21,7 @@ import { WEAPONS, ARSENAL, GRENADES, KINDS, UNLOCK, unlockedAt, damageParts, isR
 export const CAMPAIGN = CAMPAIGN_DEFS.map(m => ({ name: m.name, brief: m.brief, act: m.act, place: m.place }));
 export const MAPS = MAP_DEFS.map(m => ({ id: m.id, name: m.name }));
 export function start(root, opts = {}) {
-  return new Promise((resolve, reject) => run(root, { ...opts }, resolve).catch(e => { root.replaceChildren(); reject(e); }));
+  return new Promise((resolve, reject) => { const res = {}; run(root, { ...opts }, resolve, res).catch(e => { try { res.free?.(); } catch (e2) { /* best effort */ } root.replaceChildren(); reject(e); }); }); // res.free = what run() has built so far (renderer, audio, listeners), freed when run() throws
 }
 
 // skirmish Vharek mix: troopers, drones/mites, brutes, wardens, plus the newer kinds at low frequency
@@ -95,7 +95,7 @@ const CSS = `
 .sfc .ov .clog{max-height:30vh;overflow:auto;font-size:13px;line-height:1.45;color:#c8c8c8;border-top:1px solid rgba(255,255,255,.16);margin-top:6px}.sfc .ov .clog div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}.sfc .ov .clog b{color:#8a8a8a;font-size:10px;letter-spacing:.2em;font-weight:500;margin-right:6px}
 .sfc .ov .qrow{display:flex;gap:8px}.sfc .ov .qrow button{text-align:center}.sfc .ov .qrow button.on{border-color:#ff5a1f;color:#ff5a1f}`;
 
-async function run(root, opts, resolve) {
+async function run(root, opts, resolve, res = {}) {
   const skirmish = opts.mode === 'skirmish';
   const skFoes = SK_FOES.filter(k => !Array.isArray(opts.foes) || opts.foes.includes(k)), foes = skFoes.length ? skFoes : SK_FOES; // opts.foes = chosen enemy kinds; the trooper weighting of SK_FOES is kept
   const base = opts.testDef || (opts.range ? RANGE_DEF : skirmish ? (MAP_DEFS.find(m => m.id === opts.map) || MAP_DEFS[0]) : CAMPAIGN_DEFS[clamp(opts.level | 0, 0, CAMPAIGN_DEFS.length - 1)]);
@@ -141,6 +141,7 @@ async function run(root, opts, resolve) {
   // LOW = forward render only (no shadows/post). MEDIUM adds shadows + bloom + lens finish. HIGH adds GTAO, bigger shadow map, up to ~1440p.
   let q = { ...QUAL[qName], res: 1 }, post = null, expoV = 1, dofW = 0; const infoOn = /[?&]info\b/.test(location.search); const tmName = (/[?&]tm=(agx|neutral|aces)/.exec(location.search) || [])[1] || 'agx'; // tmName: tone mapper behind the post chain (test hook ?tm=) // q is the live setting; the frame-time watchdog only ever lowers this copy
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }); if (infoOn) renderer.info.autoReset = false; // ?info: per-frame draw calls/triangles in the t= log line
+  res.free = () => { renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* gone */ } };
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.autoClear = false; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), vmScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, 1, .08, 400), vmCam = new THREE.PerspectiveCamera(52, 1, .01, 6);
@@ -313,6 +314,7 @@ async function run(root, opts, resolve) {
 
   // ------------------------------------------------------------ state
   const audio = createAudio(), actors = [], projs = [], pickups = [], smoke = [], keys = {}, shields = []; let shId = 1; // shields: deployable turret shields (item 21, see fps-shield.js)
+  { const f = res.free; res.free = () => { f(); audio.close(); }; }
   audio.world(L, th.style); /* room acoustics: grid + wall style (src/fps-audio.js) */
   const issued = skirmish || opts.allWeapons ? [...ARSENAL, ...GRENADES] : unlockedAt(def.index || 0);
   const gInit = () => Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0])), grenades = gInit();
@@ -1199,6 +1201,7 @@ async function run(root, opts, resolve) {
   // ------------------------------------------------------------ flow / input
   const listeners = [], timers = []; let finished = false, raf2 = 0;
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); };
+  { const f = res.free; res.free = () => { f(); finished = true; cancelAnimationFrame(raf); clearTimeout(raf); cancelAnimationFrame(raf2); timers.forEach(clearTimeout); for (const [t, ev, fn, o] of listeners) t.removeEventListener(ev, fn, o); if (locked()) document.exitPointerLock(); }; }
   const locked = () => document.pointerLockElement === canvas;
   function lock() { if (auto || opts.noLock) return; // noLock: headless co-op test (no gesture, so the lock error would pause the joiner)
     try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* unsupported */ } }
