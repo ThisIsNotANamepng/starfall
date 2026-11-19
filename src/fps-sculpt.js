@@ -125,5 +125,5 @@ export function alienParts(k, lod, skin, opts = {}) {
 
 export const bakeLog = [], baked = {};
 // one bake per (body scale, lod), white; kinds tint a copy. Shapes shared by every actor of every kind with that scale.
-export function bakeAlien(k, lod) { const key = k + ':' + lod; if (!baked[key]) { const t = performance.now(), o = alienParts(k, lod, 0xffffff); let tris = 0; for (const g of [o.torso, ...o.arms, o.head, o.thigh, o.shin]) tris += g.attributes.position.count / 3; bakeLog.push({ k, lod, ms: Math.round(performance.now() - t), tris }); baked[key] = o; } return baked[key]; }
+export function bakeAlien(k, lod) { const key = k + ':' + lod; if (!baked[key]) { const t = performance.now(), o = alienParts(k, lod, 0xffffff); let tris = 0; for (const g of [o.torso, ...o.arms, o.head, o.thigh, o.shin]) tris += g.attributes.position.count / 3; bakeLog.push({ k, lod, ms: Math.round(performance.now() - t), tris }); console.log('[fps] sculpt bake', JSON.stringify(bakeLog[bakeLog.length - 1])); baked[key] = o; } return baked[key]; }
 export function tint(g, hex) { const c = new THREE.Color(hex), col = g.attributes.color.array.slice(); for (let i = 0; i < col.length; i += 3) { col[i] *= c.r; col[i + 1] *= c.g; col[i + 2] *= c.b; } const o = g.clone(); o.setAttribute('color', new THREE.BufferAttribute(col, 3)); return o; }
