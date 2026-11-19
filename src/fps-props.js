@@ -333,7 +333,7 @@ export function buildStructure(L, th, { cx, cellLight, hash, kitM }) {
           a = e + 1; } } };
     scan(true, 1); scan(false, 2);
   }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (L.get(x, y) !== FLOOR || L.out[x + y * W] && th.style === 'ice') continue; const h = hash(x * 11 + 5, y * 19 + 3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (L.get(x, y) !== FLOOR || L.out[x + y * W] && (th.style === 'ice' || th.style === 'sand')) continue; /* no deck grates on open ground */ const h = hash(x * 11 + 5, y * 19 + 3);
     if (h % 31 === 0) runs.grate.push({ x: cx(x) + ((h >>> 8) % 5 - 2) * .1, z: cx(y), ry: (h >>> 4) % 2 * Math.PI / 2, c: cellLight(x, y) }); else if (h % 47 === 1) runs.hatch.push({ x: cx(x), z: cx(y) + ((h >>> 8) % 5 - 2) * .1, ry: ((h >>> 4) % 4) * Math.PI / 2, c: cellLight(x, y) }); }
   const d = new THREE.Object3D(); let tris = 0, inst = 0;
   for (const [k, list] of Object.entries(runs)) { if (!list.length) continue; const m = new THREE.InstancedMesh(GEO[k], kitM, list.length); m.frustumCulled = false; m.receiveShadow = true;
