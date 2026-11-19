@@ -115,7 +115,7 @@ export function floorPiece(f, r, P) {
   return { p, g };
 }
 // SOLID floor landmark (tile LM): full-height piece filling a square of half-size s metres (1 cell = s .92, 3x3 cells = s 2.92) so what is seen is what collides; H stays under WALL_H (4)
-export function solidPiece(f, s, P) {
+function solidPiece(f, s, P) {
   const q = 2 * s, H = 2.2 + .4 * s, p = [b(q, .45, q, 0, .225, 0, P.dark, .6, .8)], g = [];
   const sides = (y, w, h, key, d = s) => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.push([Math.sin(a) * 2 * d, y, Math.cos(a) * 2 * d, w, h, .03, key, a]); } }; // a glow panel on each of the 4 faces; d is in units of q (box half-width = q*k/2 = s*k), hence 2*d
   if (f === 'hull') { p.push(b(q * .94, H * .5, q * .94, 0, .45 + H * .25, 0, P.body2, .5, .7), b(q * .62, H * .3, q * .62, 0, .45 + H * .5 + H * .15, 0, P.body, .5, .7), b(q * .97, .14, q * .97, 0, .75, 0, P.yellow, .6, .2), cy(.05 * s + .04, H * .55, s * .55, .45 + H * .5 + H * .27, s * .55, P.metal, .3, 1)); sides(.45 + H * .35, q * .5, .26, 'w', s * .475); sides(.45 + H * .5 + H * .15, q * .3, .18, 'a', s * .31 + .02); }
@@ -237,7 +237,7 @@ const DECAL_PAINT = {
 };
 const DECAL_CELLS = ['leak', 'leak2', 'scuff', 'soot', 'oil', 'prints', 'rust', 'smear', 'thresh', 'edge', 'puddle', 'crack', 'leak', 'soot', 'scuff', 'rust']; // 12-15 = second variant of leak/soot/scuff/rust
 const DC = {}; DECAL_CELLS.forEach((k, i) => { DC[k] ??= i; });
-export function decalAtlas() {
+function decalAtlas() {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1024);
   DECAL_CELLS.forEach((k, i) => { g.save(); g.translate((i % 4) * 256, (i >> 2) * 256); g.beginPath(); g.rect(8, 8, 240, 240); g.clip(); DECAL_PAINT[k](g, mulb(i * 7919 + 13)); g.restore(); });
   return c;

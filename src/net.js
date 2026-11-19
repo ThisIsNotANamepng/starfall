@@ -52,7 +52,7 @@ function v6bytes(a) { // full or ::-compressed IPv6 -> 16 bytes, null if not one
 }
 const v6text = b => { const s = Array.from({ length: 8 }, (_, i) => ((b[2 * i] << 8) | b[2 * i + 1]).toString(16)).join(':'), runs = s.match(/(^|:)0(:0)+(:|$)/g); return runs ? s.replace(runs.reduce((x, y) => y.length > x.length ? y : x), '::') : s };
 
-export function packSdp(sdp) { // SDP -> bytes (throws a player-facing Error if the browser produced something we cannot carry)
+function packSdp(sdp) { // SDP -> bytes (throws a player-facing Error if the browser produced something we cannot carry)
   const get = re => (sdp.match(re) || [])[1], w = [0];
   const ufrag = get(/a=ice-ufrag:(\S+)/), pwd = get(/a=ice-pwd:(\S+)/), fp = get(/a=fingerprint:sha-256 ([0-9A-Fa-f:]{95})/), setup = SETUP.indexOf(get(/a=setup:(\w+)/) || 'actpass');
   if (!ufrag || !pwd || !fp || setup < 0) throw new Error('This browser made a connection offer Starfall cannot shorten. Try Chrome, Edge or Firefox.');
@@ -78,7 +78,7 @@ export function packSdp(sdp) { // SDP -> bytes (throws a player-facing Error if 
   const out = Uint8Array.from(w); out[0] = sum(out.subarray(1)); return out;
 }
 
-export function unpackSdp(b) { // bytes -> SDP text (throws DAMAGED)
+function unpackSdp(b) { // bytes -> SDP text (throws DAMAGED)
   let i = 1; const u8 = () => { if (i >= b.length) throw new Error(DAMAGED); return b[i++] }, take = n => Array.from({ length: n }, u8);
   if (!b.length || b[0] !== sum(b.subarray(1))) throw new Error(DAMAGED);
   const setup = SETUP[u8()]; if (!setup) throw new Error(DAMAGED);

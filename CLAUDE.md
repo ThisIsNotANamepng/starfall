@@ -74,7 +74,6 @@ Browser game, original sci-fi universe, 2190s CE: the **United Earth Navy (UEN)*
 | `story/` | Design and content source. The game imports `campaign.js` (`ACTS` + 24-mission script; stage field docs in its header), `codex.js`, `codex-hardware.js`, `arsenal-data.js` (`selfCheck()`), `interludes.js` (`CAST`, `INTERLUDES`, `CHOICE`, `ENDINGS`). Docs: `EARTH.md` (names/places/colours), `STORY.md` (story bible, who-is-alive table), `arsenal.md` (weapons/units/ships design). `npm test` checks every speaker has a CAST entry and the `take` variant mirrors the base stages. |
 | `assets/` | The only non-code files: CC0 assets (one glTF human, 25 material sets) and `assets/previews/<map id>.jpg` (the game's own arena renders for the Skirmish menu: `fps.html?shot&map=<id>&nohud`, which hides HUD, minimap and gun), each listed in `assets/LICENSE.md`. A new arena needs a preview render. |
 | `test/` | Harness pages, launchers, screenshots. Not shipped. |
-| `classic/index.html` | Unrelated older standalone 2D raycaster. |
 
 **UI size**: `--ui` is a CSS `zoom` on `#menu>*`, the DOM HUD panels, FPS/fleet cards and the loading panel; canvases are never zoomed (map canvases are sized with `calc(Npx * var(--ui))`). Gotchas: vw/px widths inside a zoomed element are multiplied (`calc(34vw / var(--ui))`); `cqw` inside the zoomed star map needs `* var(--ui)`. The slider's `input` updates the label only; `change` applies and saves.
 

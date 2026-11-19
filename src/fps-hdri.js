@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
-export const THEME_HDRI = { kessar: 'kessar', ice: 'ice', earth: 'earth', skyhook: 'earth', ashfall: 'ashfall' };
+const THEME_HDRI = { kessar: 'kessar', ice: 'ice', earth: 'earth', skyhook: 'earth', ashfall: 'ashfall' };
 const MEAN = .55; // target mean luminance after normalising (scene units; th.env then scales it like the procedural env)
 
 export async function loadHdri(theme) {

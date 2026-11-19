@@ -13,7 +13,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 // Exposure multiplier + contrast about mid-grey (applied to luminance, hue kept) that make each tone mapper reproduce the old ACES look at the theme's `expo`
 // (least-squares fit on the luminance percentiles of the level-0 baseline shot, 2026-11-18). AgX alone lifts shadows and is flat, hence the contrast.
-export const TM_EXPO = { agx: .945, neutral: 1.41, aces: 1 }, TM_CON = { agx: 1.3, neutral: 1, aces: 1 };
+const TM_EXPO = { agx: .945, neutral: 1.41, aces: 1 }, TM_CON = { agx: 1.3, neutral: 1, aces: 1 };
 export const TM_TYPE = { agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping, aces: THREE.ACESFilmicToneMapping };
 
 // FXAA (medium fallback only) + slight chromatic aberration + vignette + film grain, applied on the display-referred image

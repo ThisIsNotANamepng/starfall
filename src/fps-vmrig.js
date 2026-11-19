@@ -5,7 +5,7 @@
 //                 vm.slide position and calls vm.reload(p) (left hand + magazine).
 import { VM_FAMILY } from './fps-vm.js';
 
-export const VM_HIP = [.23, -.23, -.6];
+const VM_HIP = [.23, -.23, -.6];
 const SPR = { pos: [.05, -.1, .03], rot: [-.32, .62, .2] };
 export function makeVmRig() {
   const sp = () => ({ p: 0, v: 0 }), S = { x: sp(), y: sp(), z: sp(), rx: sp(), ry: sp(), rz: sp() }, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };

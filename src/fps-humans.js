@@ -21,7 +21,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BASE = new URL('../assets/', import.meta.url).href, URL_GLB = BASE + 'uen-soldier.glb', URL_LIGHT = BASE + 'uen-skin-light.webp';
-const NAVY = 0x14233f, GOLD = 0xc9a227;
+const GOLD = 0xc9a227;
 const hash = s => { let h = 7; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 // per kind: shirt / trousers / vest / boots / gloves colours, vest style, head, bulk (x/z), armed
 const VARIANTS = {
