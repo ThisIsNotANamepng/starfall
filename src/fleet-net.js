@@ -16,10 +16,10 @@
 const R1 = v => Math.round(v * 10) / 10, R2 = v => Math.round(v * 100) / 100, num = (v, d = 0) => Number.isFinite(v) ? v : d, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const SNAP_HZ = 12, DELAY = .12, STANCE = ['aggressive', 'hold', 'evasive'], KINDS = ['pulse', 'rail', 'torp', 'missile', 'pod', 'mine'];
 const FXK = ['beam', 'burst', 'flash', 'explode', 'ring', 'flak'], UI = new Set(['alert', 'click', 'order', 'win', 'lose']), ORD = new Set(['move', 'amove', 'attack', 'stop', 'ab', 'st']);
-const CPU = ['ally', 'enemy'];
+const CPU = ['ally', 'enemy'], DEAD_N = 36; // a dead ship's `[id]` row goes out for 3 s (fast channel may drop some), then the row is left out
 
 export function hostNet(c) {
-  const { peers, ships } = c, rem = new Map(), prevClose = new Map(), evs = []; let acc = 0, n = 0, depth = 0;
+  const { peers, ships } = c, rem = new Map(), prevClose = new Map(), evs = []; let acc = 0, n = 0, depth = 0, deadUntil = 0;
   const out = { rejected: 0, bytes: 0, rem };
   const push = e => { if (rem.size && evs.length < 80) evs.push(e); };
   for (const k of FXK) { const f = c.fx[k].bind(c.fx); c.fx[k] = (...a) => { if (!depth) push([k, ...a.map(v => typeof v === 'number' ? R2(v) : Array.isArray(v) ? v.map(R2) : v)]); depth++; try { return f(...a); } finally { depth--; } }; } // nested calls (explode -> flash) replay on their own
@@ -33,7 +33,7 @@ export function hostNet(c) {
   const drop = p => { const f = rem.get(p); if (!f) return; rem.delete(p); deal(f.team); c.log(`${f.name} left the battle.`, 'bad'); if (!rem.size) evs.length = 0; };
   const onHello = (m, p) => p.send({ t: 'mission', name: 'Fleet battle', fleet: 1, o: c.mission });
   const onJoin = (m, p) => {
-    if (rem.has(p)) return; const f = { own: 'f' + p.id, team: m?.team === 1 ? 1 : 0, name: p.name }; rem.set(p, f); deal(f.team);
+    if (rem.has(p)) return; const f = { own: 'f' + p.id, team: m?.team === 1 ? 1 : 0, name: p.name }; rem.set(p, f); deal(f.team); deadUntil = n + DEAD_N; /* a late joiner needs the dead rows too */
     p.send({ t: 'welcome', own: f.own, team: f.team }); c.log(`${f.name} joined (${f.team ? 'Vharek' : 'UEN'}) · ${ships.filter(s => s.alive && s.owner === f.own).length} ships`, 'good');
   };
   const onOrd = (m, p) => {
@@ -48,12 +48,12 @@ export function hostNet(c) {
   };
   const hs = [['hello', onHello], ['join', onJoin], ['ord', onOrd], ['leave', (m, p) => drop(p)]];
   for (const p of peers) { for (const [k, f] of hs) p.on(k, f); prevClose.set(p, p.onclose); p.onclose = () => { drop(p); prevClose.get(p)?.(); }; onHello(null, p); } // a friend waiting in the lobby launches at once
-  const ordRow = s => s.ai ? 0 : s.orders.slice(0, 6).map(o => o.t ? [o.k, o.t.id] : [o.k, R1(o.x), R1(o.z)]);
+  const ordRow = s => s.owner[0] !== 'f' ? 0 :  /* the client only draws order paths of its own (friend-owned) ships */ s.orders.slice(0, 6).map(o => o.t ? [o.k, o.t.id] : [o.k, R1(o.x), R1(o.z)]);
   function snapshot() {
     const m = { t: 'snap', n: ++n, ts: performance.now() / 1000, tm: R1(c.time), ps: c.paused ? 1 : 0,
-      s: ships.map(s => !s.alive ? [s.id] : [s.id, s.team, s.owner, R1(s.x), R1(s.z), R2(s.a), R2(s.bank), R2(s.thr), R1(s.vx), R1(s.vz), Math.ceil(s.hull), Math.ceil(s.shield),
+      s: ships.map(s => !s.alive ? ((s.dn ??= n) + DEAD_N > n || n < deadUntil ? [s.id] : null) : [s.id, s.team, s.owner, R1(s.x), R1(s.z), R2(s.a), R2(s.bank), R2(s.thr), R1(s.vx), R1(s.vz), Math.ceil(s.hull), Math.ceil(s.shield),
         (s.seen[0] ? 2 : 0) | (s.seen[1] ? 4 : 0) | (s.disabled ? 8 : 0) | (s.charged ? 16 : 0) | (s.jammed ? 32 : 0) | (s.board > 0 ? 64 : 0) | (s.blackT > 0 ? 128 : 0) | (s.inNeb ? 256 : 0),
-        R1(Math.max(0, s.abCd)), R1(Math.max(0, s.abT)), STANCE.indexOf(s.stance), R2(s.shA), ordRow(s)]),
+        R1(Math.max(0, s.abCd)), R1(Math.max(0, s.abT)), STANCE.indexOf(s.stance), R2(s.shA), ordRow(s)]).filter(Boolean),
       p: c.projs.map(p => [KINDS.indexOf(p.kind), p.team, Math.round(p.x), Math.round(p.z), Math.round(p.vx), Math.round(p.vz), (p.small ? 1 : 0) | (p.pierce ? 2 : 0) | (p.arm > 0 ? 4 : 0)]),
       f: c.fighters.map(f => [f.team, Math.round(f.x), Math.round(f.z), R2(f.a)]), ev: evs.splice(0) };
     let len = JSON.stringify(m).length;
