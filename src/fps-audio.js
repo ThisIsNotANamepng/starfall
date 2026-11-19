@@ -147,7 +147,7 @@ export function createAudio(opts = {}) {
     lose(d) { [392, 330, 262, 196].forEach((f, i) => tone(d, 'sawtooth', f, f * .97, .6, .18, i * .2)); },
   };
   S.casing = d => { const f = 3800 + Math.random() * 1400; tone(d, 'sine', f, f * .8, .05, .12); tone(d, 'sine', f * 1.5, f * 1.3, .03, .06, .045); noise(d, .02, .1, 'highpass', 6000, 5000, .002); };
-  S.distant = (d, name) => { const big = name === 'scatter' || name === 'launcher' || name === 'strider_gun' || BOOM.has(name); tone(d, 'sine', 95, 38, big ? .7 : .45, .8); noise(d, big ? .9 : .5, .6, 'lowpass', 700, 90); noise(d, .05, .4, 'bandpass', 1200, 500); };
+  S.distant = (d, name) => { const big = name === 'scatter' || name === 'launcher' || name === 'strider_gun' || BOOM.has(name); tone(d, 'sine', 95, 38, big ? .7 : .45, .6); noise(d, big ? .9 : .5, .4, 'lowpass', 700, 90); noise(d, .05, .3, 'bandpass', 1200, 500); };
 
   // ---- room acoustics: two ConvolverNodes crossfaded when the listener enters a differently sized / surfaced room
   const W = { L: null, style: 'clean' }, lis = { x: 0, z: 0, yaw: 0, cx: -9e9, cy: -9e9 }, irCache = new Map(), occCache = new Map(), bufs = {}; let rvIn, rvOut, rv = null, rvOld = null, rvTimer = 0, room = null, vs = [], loadP = null, warned = false;

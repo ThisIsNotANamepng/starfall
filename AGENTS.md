@@ -15,6 +15,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 
 ## Open work
 1. **Human playtest fixes**: wait for the user's notes. Nothing below has been played or seen by a human:
+   - the 2026-11-19 audio pass (room reverb, occlusion, distance layers, CC0 recordings under `assets/audio/`; contract in CLAUDE.md "Audio"): checked only by OfflineAudioContext renders, never listened to: loudness balance, reverb amount, footstep/gun layer mix;
    - real-GPU fps on the target laptop (sky shaders, scan layer, glTF allies, 200-body skirmish, planet view), audio, mouse feel;
    - difficulty without `god` and the ~3x longer missions (user played only the M1/M2/M5 pilots);
    - co-op between real machines over the internet (relay + PIN); Fleet co-op with more than one friend;
