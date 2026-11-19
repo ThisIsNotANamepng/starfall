@@ -68,6 +68,7 @@ if (M === 'env') {
   const cx = +q.get('cx') || 44, d = +q.get('d') || 9.5; cam.fov = +q.get('fov') || 38; cam.updateProjectionMatrix(); cam.position.set(cx, +q.get('cy') || 1.9, z + d); cam.lookAt(cx, +q.get('ly') || 1.2, z); S.setKey(cx, z);
   for (const [lx, lz] of [[-4, 6], [4, 6]]) { const pl = new THREE.PointLight(0xffffff, 40, 20, 1.6); pl.position.set(cx + lx, 3, z + lz); S.scene.add(pl); }
   window.__ents = ents; await frames(() => { renderer.clear(); renderer.render(S.scene, cam); }, 8); console.log('INFO calls', renderer.info.render.calls, 'tris', renderer.info.render.triangles);
+  for (const e of ents) { let t = 0, n = 0; e.o.traverse(o => { if (o.isMesh && o.visible) { const g = o.geometry; t += (g.index ? g.index.count : g.attributes.position.count) / 3; n++; } }); console.log('KIND', e.k, 'tris', t | 0, 'meshes', n); }
 } else if (M === 'vm') {
   const L = new Level(24, 14, theme); L.r(1, 1, 22, 12); L.walls(); const S = await setup(theme, L), mod = makeModels(); mod.setClock?.(() => clock0);
   const vs = new THREE.Scene(); vs.environment = S.scene.environment; vs.environmentIntensity = Math.max(.45, S.t.env);
