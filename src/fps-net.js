@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 
 const R2 = v => Math.round(v * 100) / 100, num = (v, d = 0) => Number.isFinite(v) ? v : d, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const SNAP_HZ = 18, IN_HZ = 30, LERP_DELAY = .1;
+const MAX_SPEED = 10 /* sprint 7.6 x weapon mult + slack */, SNAP_HZ = 18, IN_HZ = 30, LERP_DELAY = .1;
 // Interest filtering (100v100 skirmish): with more than ACT_CAP actors each friend's `snap` holds only the ACT_CAP / 2 nearest actors of EACH side (so a friend
 // standing in a crowd of 100 allies still sees the enemy; always included on top: their own body,
 // the host, other friends, props and the boss; members of the last set get an 8 m bonus so the edge doesn't flicker) and projectiles within PROJ_R, flagged f:1.
@@ -38,10 +38,12 @@ export function hostNet(c) {
   const onHello = (m, p) => p.send(missionMsg(c.opts, c.def));
   const onJoin = (m, p) => { if (rem.has(p)) return; const a = c.mkRemote(m?.team === 1 ? 1 : 0, String(m?.name || '').replace(/[^\w .'-]/g, '').slice(0, 16) || p.name); a.peer = p; rem.set(p, a); p.send({ t: 'welcome', id: a.id, team: a.team, ...pose(a) }); };
   const onIn = (m, p) => {
-    const a = rem.get(p), q = a?.net; if (!a || !a.alive || m.rs !== q.rs || !(m.n > q.n)) return; // stale (unordered channel) or from before a teleport
-    const x = num(m.x, a.pos.x), z = num(m.z, a.pos.z);
-    if (Math.hypot(x - a.pos.x, z - a.pos.z) > 8) return teleport(a); // implausible jump: pull them back
-    q.n = m.n; q.x = x; q.z = z; q.y = clamp(num(m.y), 0, 6); q.vx = clamp(num(m.vx), -12, 12); q.vz = clamp(num(m.vz), -12, 12); q.yaw = num(m.yaw); q.pitch = clamp(num(m.pitch), -1.5, 1.5);
+    const a = rem.get(p), q = a?.net, mn = +m.n; if (!a || !a.alive || m.rs !== q.rs || !(mn > q.n)) return; // stale (unordered channel) or from before a teleport
+    const now = performance.now() / 1000, dt = clamp(now - (q.t ?? now), .05, 2); let x = num(m.x, a.pos.x), z = num(m.z, a.pos.z);
+    const d = Math.hypot(x - a.pos.x, z - a.pos.z), lim = MAX_SPEED * dt + 1.5; // body position = last accepted target: no teleporting by speed
+    if (d > 8) { if (now - (q.tpT ?? -9) < 1) return; q.tpT = now; return teleport(a); } // implausible jump: pull them back (at most once a second)
+    if (d > lim) { x = a.pos.x + (x - a.pos.x) * lim / d; z = a.pos.z + (z - a.pos.z) * lim / d; }
+    q.t = now; q.n = mn; q.x = x; q.z = z; q.y = clamp(num(m.y), 0, 1.6); q.vx = clamp(num(m.vx), -12, 12); q.vz = clamp(num(m.vz), -12, 12); q.yaw = num(m.yaw); q.pitch = clamp(num(m.pitch), -1.5, 1.5);
     q.crouch = !!m.crouch; q.aim = !!m.aim; q.fire = !!m.fire; q.slot = num(m.slot, -1) | 0; q.gi = num(m.gi) | 0;
     if (m.pc > q.pc) q.pressT = .15; q.pc = num(m.pc, q.pc); q.rc = Math.max(q.rc, num(m.rc)); q.gc = Math.max(q.gc, num(m.gc)); q.uc = Math.max(q.uc, num(m.uc)); q.fc = Math.max(q.fc, num(m.fc));
   };
