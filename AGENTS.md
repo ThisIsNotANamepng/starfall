@@ -9,11 +9,9 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
 4. `journal/HISTORY.md`: what was built when, the user's past decisions and why, process lessons. Don't load it by default.
 
 ## Current state (2026-11-18)
-- **In flight (2026-11-18, user away, told to keep going):** three Sonnet agents in `.claude/worktrees/agent-*` (branches `worktree-agent-*`), merged by the lead after its own checks, then a bug scan:
-  - V: ADS fixes from the playtest: rifle optic is opaque black (must be see-through), `arc` ADS brings the stock in front of the eye; check ADS of all 12 weapons (port 8143);
-  - H: realism phase 3, UEN humans (CC0 rigged realistic base, skin/eyes/uniform materials, animation set, LOD; `fps-humans.js`), port 8144;
-  - X: realism phase 3, Vharek + machines (procedural sculpted bodies, skin/carapace/hard-surface materials, motion, LOD; `fps-models.js`; fix the pastel/unlit Vharek look), port 8145.
-  Playtest 2026-11-18: medium quality smooth on the user's laptop, high a little laggy (accepted); audio and looks approved; gun turn-sway removed (`05d7630`). Don't run full 24-mission regressions or co-op checks unless asked.
+- **Phase 3 (characters) in progress, user away and told to keep going (2026-11-19):** merged on `main`: ADS fixes (rifle/carbine open reflex sight, arc sight above its drum), no turn sway, humans rounds 1-2 (`fps-humans.js`: Quaternius CC0 base + anim library, generated loose uniform, boots, carbine with arm IK, VIP suit, LOD), aliens rounds 1-2 (`fps-skin.js` materials, `fps-sculpt.js` SDF-sculpted Vharek flesh, primitive armour, LOD), bug-scan fixes for the realism pass (`6460d82`). Next: bug scan of the character code, then a round 3 on looks (Vharek armour still boxy "monitor" chest plates, black pelvis blob, orc-like heads, some kinds purple/blue off-palette; human trousers still tight, hands rough).
+  Playtest 2026-11-18: medium quality smooth on the user's laptop, high a little laggy (accepted); audio and looks approved. Don't run full 24-mission regressions or co-op checks unless asked.
+  Test machine: many orphaned `http.server`s from old agents hold ports (see CLAUDE.md "Stale servers"); load is high, give in-game shots budget >= 30000.
 - **Realism pass phases 1, 2, 4 done (2026-11-18), merged to `main` 2026-11-18** (people = phase 3, later). Merged from four stream branches (worktrees deleted):
   - A lighting/camera: AgX, eye adaptation, TAA, SMAA (medium), aim DoF, baked GI (`src/fps-gi.js`), HDRI reflections (`src/fps-hdri.js`, `assets/hdri/` 5 MB);
   - B surfaces: anti-tiling, bevels/edge wear, world grime layer, decals, overhead structure + floor grates, scanned props (`assets/props/` 11 MB, 1K);
@@ -22,7 +20,7 @@ STARFALL is a browser game (three.js, no build step): a 24-mission first-person 
   Verified: `npm test`; autoplay M1 (q=high and low), M5, M6 won with rootChildren 0; q=high shots of M1/M5 without errors. Not run: full 24-mission regression, co-op pages, fleet (untouched).
   Open look items: Vharek trooper looks pastel/unlit up close (not compared with `main`); chromatic aberration at edges is strong; scanned props never clearly seen in a shot.
 - Before the realism pass everything was merged on `main`. Last full campaign regression (2026-11-18): all 24 missions + the `take` finale won by autoplay, rootChildren 0, no page errors; `npm test` green.
-- Branches: `main` + the in-flight agent worktrees above.
+- Branches: `main` + finished agent worktrees under `.claude/worktrees/` (all merged; safe to delete).
 - The user has a GitHub repo and **pushes themselves**; never push.
 
 ## Open work
