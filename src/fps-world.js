@@ -95,10 +95,15 @@ function pbrTex(w, h, base, ro0, me0, fn, o = {}) {
     r(x, y, ww, hh, col, ht, ro, me) { if (col) { g.fillStyle = col; g.fillRect(x * w, y * h, ww * w, hh * h); } if (ht != null) { hg.fillStyle = `rgb(${ht},${ht},${ht})`; hg.fillRect(x * w, y * h, ww * w, hh * h); } if (ro != null) { rg.fillStyle = rm(ro, me ?? me0); rg.fillRect(x * w, y * h, ww * w, hh * h); } },
     em(x, y, ww, hh, col) { needE(); g.fillStyle = col; g.fillRect(x * w, y * h, ww * w, hh * h); eg.fillStyle = col; eg.fillRect(x * w, y * h, ww * w, hh * h); P.r(x, y, ww, hh, null, 110, .25, 0); },
     text(s, x, y, px, col, glow) { for (const q of glow ? [g, needE()] : [g]) { q.font = `600 ${px}px ui-monospace,Menlo,Consolas,monospace`; q.fillStyle = col; q.textBaseline = 'top'; q.fillText(s, x * w, y * h); } },
-    // raised plate with dark seam, top highlight and grime gathering along the bottom edge
-    panel(x, y, ww, hh, shade = 0, ht = 165, ro, me) { const m = 4 / w, n = 4 / h;
+    // raised plate: seam (3 px, softer than before), bevel highlight, crevice grime inside the seam, bare-metal wear along the edge, grime along the bottom.
+    // sides = bitmask of edges that get a seam (1 top, 2 bottom, 4 left, 8 right; default all): floors drop some so plates read as 1-6 m sheets, not one grid
+    panel(x, y, ww, hh, shade = 0, ht = 165, ro, me, sides = 15) { const m = 3 / w, n = 3 / h;
       P.r(x, y, ww, hh, shade > 0 ? `rgba(255,255,255,${shade})` : `rgba(0,0,0,${-shade})`, ht, ro, me);
-      for (const [a, b, cc, d] of [[x, y, ww, n], [x, y + hh - n, ww, n], [x, y, m, hh], [x + ww - m, y, m, hh]]) P.r(a, b, cc, d, 'rgba(0,0,0,.72)', 30, .9, 0);
+      for (const [a, b, cc, d, bit, gx, gy] of [[x, y, ww, n, 1, 0, 1], [x, y + hh - n, ww, n, 2, 0, -1], [x, y, m, hh, 4, 1, 0], [x + ww - m, y, m, hh, 8, -1, 0]]) if (sides & bit) {
+        P.r(a, b, cc, d, 'rgba(0,0,0,.6)', 40, .9, 0);
+        for (let k = 1; k <= 3; k++) { g.fillStyle = `rgba(8,6,4,${.16 - k * .04})`; g.fillRect((gx ? (gx > 0 ? x + m * k : x + ww - m * (k + 1)) : a) * w, (gy ? (gy > 0 ? y + n * k : y + hh - n * (k + 1)) : b) * h, gx ? m * w : cc * w, gy ? n * h : d * h); }
+        const cnt = Math.min(60, (((gx ? hh * h : ww * w) / 16) | 0) + 1); for (let i = 0; i < cnt; i++) { if (Math.random() > .55) continue; const t = Math.random(), sz = 1 + Math.random() * 2.2, px = (gx ? (gx > 0 ? x + m * 1.2 : x + ww - m * 1.2 - sz / w) : x + ww * t) * w, py = (gy ? (gy > 0 ? y + n * 1.2 : y + hh - n * 1.2 - sz / h) : y + hh * t) * h;
+          for (const [q, f] of [[g, 'rgba(168,170,172,.5)'], [rg, rm(.3, 1)], [hg, '#a8a8a8']]) { q.fillStyle = f; q.fillRect(px, py, sz, sz); } } }
       P.r(x + m, y + n, ww - 2 * m, n * .6, 'rgba(255,255,255,.16)');
       const gr = g.createLinearGradient(0, (y + hh * .72) * h, 0, (y + hh) * h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(12,8,4,.38)'); g.fillStyle = gr; g.fillRect((x + m) * w, (y + hh * .72) * h, (ww - 2 * m) * w, hh * .28 * h - 4); },
     bolt(x, y, r = 4) { for (const [q, f] of [[g, 'rgba(20,20,22,.8)'], [hg, '#e8e8e8'], [rg, rm(.3, 1)]]) { q.fillStyle = f; q.beginPath(); q.arc(x * w, y * h, r, 0, 7); q.fill(); } g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x * w - 1, y * h - 1, r * .45, 0, 7); g.fill(); },
@@ -183,9 +188,13 @@ function wallTex(th, variant) {
     P.scuffs(110, 0, .46, 1, .54); P.chips(36, 0, .78, 1, .22); P.chips(8, 0, .1, 1, .3); P.streaks(8, 'rgba(30,24,18,.25)');
   }, { grime: th.torch ? .6 : .32, bump: 3 });
 }
-function floorTex(th, grate) {
-  const nf = floorTexNew(th, grate); if (nf) return nf;
-  const acc = hexCss(th.accent);
+// floor plate joints: each cell variant gets a seam mask (1 top, 2 bottom, 4 left, 8 right); cells are rotated at random, so neighbouring joints sometimes meet and sometimes vanish = plates of 2-6 m
+const FMASKS = [5, 13, 6, 9], floorMask = (edge, seed) => edge === 1 ? 7 : FMASKS[seed % 4];
+const fSides = (FM, i, j, n) => { let s = 15; if (!j && !(FM & 1)) s &= 14; if (j === n - 1 && !(FM & 2)) s &= 13; if (!i && !(FM & 4)) s &= 11; if (i === n - 1 && !(FM & 8)) s &= 7; return s; };
+const fBolts = (P, FM, i, j, n, r, o1, o2) => { const s = fSides(FM, i, j, n); for (const [cx2, cy2] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if ((cy2 ? s & 2 : s & 1) && (cx2 ? s & 8 : s & 4)) P.bolt(i / n + (cx2 ? o2 : o1), j / n + (cy2 ? o2 : o1), r); };
+function floorTex(th, grate, seed = 0) {
+  const nf = floorTexNew(th, grate, seed); if (nf) return nf;
+  const acc = hexCss(th.accent), FM = floorMask(grate, seed);
   if (th.style === 'sand') return pbrTex(512, 512, th.floor, .97, 0, P => { for (let i = 0; i < 160; i++) { const s = .004 + Math.random() * .02; P.r(Math.random(), Math.random(), s, s * .7, `rgba(${Math.random() < .5 ? '70,46,24' : '250,220,180'},.22)`, 90 + Math.random() * 120); } for (let i = 0; i < 14; i++) P.r(0, Math.random(), 1, .004 + Math.random() * .01, 'rgba(255,230,190,.06)', 150); }, { grime: .5, rough: 1, bump: 5 });
   if (grate) return pbrTex(512, 512, th.floor, .5, .9, P => { // drain grating in a bolted frame
     P.panel(0, 0, 1, 1, -.25, 150, .5, .9); P.panel(.07, .07, .86, .86, -.45, 120, .55, .9);
@@ -193,10 +202,10 @@ function floorTex(th, grate) {
     for (const x of [.035, .5, .965]) for (const y of [.035, .965]) P.bolt(x, y, 5); P.scuffs(90); P.chips(14);
   }, { grime: .5, bump: 3.5 });
   return pbrTex(512, 512, th.floor, .46, .75, P => { // anti-slip tread plate
-    P.panel(0, 0, 1, 1, .03, 150, .46, .75);
+    P.panel(0, 0, 1, 1, .03, 150, .46, .75, FM);
     for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) { const x = .05 + i * .078 + (j % 2) * .039, y = .05 + j * .078; if (x > .93) continue; P.g.save(); P.g.translate(x * 512, y * 512); P.g.rotate((i + j) % 2 ? .785 : -.785); P.g.fillStyle = 'rgba(255,255,255,.09)'; P.g.fillRect(-11, -2.5, 22, 5); P.g.restore();
       const hg = P.hg; hg.save(); hg.translate(x * 512, y * 512); hg.rotate((i + j) % 2 ? .785 : -.785); hg.fillStyle = '#d8d8d8'; hg.fillRect(-11, -2.5, 22, 5); hg.restore(); }
-    P.r(.02, .02, .96, .006, acc + '50'); for (const x of [.03, .97]) for (const y of [.03, .97]) P.bolt(x, y, 4); P.scuffs(160); P.chips(10);
+    P.r(.02, .02, .96, .006, acc + '50'); fBolts(P, FM, 0, 0, 1, 4, .03, .97); P.scuffs(160); P.chips(10);
   }, { grime: .45, bump: 3 });
 }
 
@@ -294,8 +303,8 @@ function wallTexNew(th, variant) {
   }, { grime: th.torch ? .6 : .32, bump: 3 });
   return null;
 }
-function floorTexNew(th, edge) {
-  const acc = hexCss(th.accent), R = Math.random;
+function floorTexNew(th, edge, seed = 0) {
+  const acc = hexCss(th.accent), R = Math.random, FM = floorMask(edge, seed);
   if (th.style === 'earth') return pbrTex(512, 512, th.floor, .96, 0, P => { // navy wool carpet: woven grain, subtle diamond pattern, wear lanes
     const g = P.g; for (let i = 0; i < 2600; i++) { const x = R(), y = R(), l = R() < .5; P.r(x, y, l ? .01 + R() * .02 : .002, l ? .002 : .01 + R() * .02, `rgba(${R() < .5 ? '8,14,30' : '70,88,130'},${.06 + R() * .1})`, 110 + R() * 60, .98, 0); }
     g.strokeStyle = 'rgba(201,162,39,.16)'; g.lineWidth = 2; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = (i + .5) * 128, y = (j + .5) * 128; g.beginPath(); g.moveTo(x, y - 28); g.lineTo(x + 28, y); g.lineTo(x, y + 28); g.lineTo(x - 28, y); g.closePath(); g.stroke(); }
@@ -308,14 +317,14 @@ function floorTexNew(th, edge) {
     P.r(.495, 0, .01, 1, 'rgba(0,0,0,.6)', 40, .9, 0); P.r(0, .495, 1, .01, 'rgba(0,0,0,.6)', 40, .9, 0); P.streaks(6, 'rgba(30,26,22,.3)'); P.scuffs(60);
   }, { grime: .5, rough: 1, bump: 4 });
   if (th.style === 'skyhook') return pbrTex(512, 512, th.floor, .9, .05, P => { // power-floated slab: joints, tyre marks, oil, painted walkway lines
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .06, 150, .9, .05);
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .06, 150, .9, .05, fSides(FM, i, j, 2));
     for (let i = 0; i < 6; i++) P.r(0, .1 + R() * .8, 1, .012, 'rgba(10,10,10,.22)', 100, .6, 0);
     for (let i = 0; i < 5; i++) { const x = R(), y = R(), r = 18 + R() * 40, gr = P.g.createRadialGradient(x * 512, y * 512, 2, x * 512, y * 512, r); gr.addColorStop(0, 'rgba(14,12,10,.55)'); gr.addColorStop(1, 'rgba(14,12,10,0)'); P.g.fillStyle = gr; P.g.fillRect(x * 512 - r, y * 512 - r, r * 2, r * 2); }
     if (edge) for (const [x, y, w, h] of [[0, 0, 1, .04], [0, .96, 1, .04], [0, 0, .04, 1], [.96, 0, .04, 1]]) P.r(x, y, w, h, 'rgba(20,18,14,.4)');
     P.scuffs(110); P.chips(8); P.streaks(8, 'rgba(20,16,12,.3)'); for (let i = 0; i < 120; i++) P.r(R(), R(), .003 + R() * .01, .003, 'rgba(220,205,170,.25)', 150, .98, 0);
   }, { grime: .45, rough: .7, bump: 3.5 });
   if (th.style === 'luna') return pbrTex(512, 512, th.floor, .75, .5, P => { // dry-dock deck plate under a skin of regolith: boot tracks, drifts, painted lane
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .08, 150, .55, .8); for (const [bx, by] of [[.035, .035], [.465, .035], [.035, .465], [.465, .465]]) P.bolt(i / 2 + bx, j / 2 + by, 4.5); }
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .08, 150, .55, .8, fSides(FM, i, j, 2)); fBolts(P, FM, i, j, 2, 4.5, .035, .465); }
     P.r(.485, .1, .03, .8, 'rgba(255,154,26,.55)', 150, .7, .2);
     const g = P.g; g.globalAlpha = .6; g.globalCompositeOperation = 'screen'; g.drawImage(NOISE, 0, 0, 512, 512); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 18; i++) { const x = R(), y = R(), r = .04 + R() * .12; g.fillStyle = `rgba(120,116,110,${.18 + R() * .2})`; g.beginPath(); g.ellipse(x * 512, y * 512, r * 512, r * 300, R() * 3, 0, 7); g.fill(); }
@@ -329,7 +338,7 @@ function floorTexNew(th, edge) {
     for (let i = 0; i < 300; i++) P.r(R(), R(), .002 + R() * .004, .002 + R() * .004, 'rgba(255,255,255,.8)', 200, .3, 0);
   }, { grime: .1, rough: 1, bump: 5 });
   if (th.style === 'ice') return pbrTex(512, 512, th.floor, .55, .5, P => { // composite deck with rimed seams, snow drift and patches of clear ice
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .08, 150, .5, .5); for (const [bx, by] of [[.03, .03], [.47, .03], [.03, .47], [.47, .47]]) P.bolt(i / 2 + bx, j / 2 + by, 4); }
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .08, 150, .5, .5, fSides(FM, i, j, 2)); fBolts(P, FM, i, j, 2, 4, .03, .47); }
     const g = P.g; g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = .3; g.drawImage(NOISE, 0, 0, 512, 512); g.globalAlpha = .18; g.drawImage(NOISE, 0, 0, 256, 256); g.restore();
     for (const x of [0, .5]) { P.r(x - .012, 0, .024, 1, 'rgba(236,246,255,.5)', 175, .8, 0); P.r(0, x - .012, 1, .024, 'rgba(236,246,255,.5)', 175, .8, 0); }
     for (let i = 0; i < 7; i++) { const x = R(), y = R(), w = .04 + R() * .09, h = .03 + R() * .05; P.r(x, y, w, h, 'rgba(160,200,230,.22)', 120, .12, 0); } // thin clear ice
@@ -338,7 +347,7 @@ function floorTexNew(th, edge) {
     P.scuffs(80); P.r(0, .49, 1, .012, 'rgba(0,0,0,.35)', 60, .9, 0); P.r(.49, 0, .012, 1, 'rgba(0,0,0,.35)', 60, .9, 0);
   }, { grime: .3, rough: .7, bump: 4 });
   if (th.style === 'hull') return pbrTex(512, 512, th.floor, .5, .85, P => { // hull plating: big plates, bolts, painted lane lines, hazard edge
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .1, 150 + R() * 14, .42 + R() * .15, .85); for (const [bx, by] of [[.035, .035], [.465, .035], [.035, .465], [.465, .465]]) P.bolt(i / 2 + bx, j / 2 + by, 4.5); }
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { P.panel(i / 2, j / 2, .5, .5, (R() - .5) * .1, 150 + R() * 14, .42 + R() * .15, .85, fSides(FM, i, j, 2)); fBolts(P, FM, i, j, 2, 4.5, .035, .465); }
     P.r(.495, .1, .01, .8, 'rgba(230,190,40,.55)', 150, .6, .3);
     for (let i = 0; i < 6; i++) P.r(.1 + i * .035, .6, .02, .08, 'rgba(255,255,255,.12)', 190, .5, .8);
     if (edge) { const g = P.g; g.save(); g.beginPath(); g.rect(0, 0, 512, 512); g.rect(.1 * 512, .1 * 512, .8 * 512, .8 * 512); g.clip('evenodd'); g.fillStyle = 'rgba(14,14,16,.95)'; g.fillRect(0, 0, 512, 512); g.fillStyle = acc; for (let i = -2; i < 26; i++) { g.beginPath(); g.moveTo(i * 28, 0); g.lineTo(i * 28 + 14, 0); g.lineTo(i * 28 + 14 + 40, 512); g.lineTo(i * 28 + 40, 512); g.fill(); } g.restore(); }
@@ -361,7 +370,7 @@ function floorTexNew(th, edge) {
 }
 
 // ceiling per style: coffered plaster (earth), board-marked concrete soffit (skyhook), composite tiles with a safety stripe (luna), metal tiles with a navy inlay (UEN ships)
-function ceilTex(th) {
+function ceilTex(th, seed = 0) {
   const R = Math.random;
   if (th.style === 'earth') return pbrTex(512, 512, th.ceil, .92, 0, P => {
     P.panel(0, 0, 1, 1, .02, 150, .9, 0); P.panel(.08, .08, .84, .84, -.14, 100, .9, 0); P.panel(.14, .14, .72, .72, .05, 150, .9, 0); P.panel(.3, .3, .4, .4, -.08, 125, .9, 0);
@@ -373,7 +382,10 @@ function ceilTex(th) {
     P.r(.495, 0, .01, 1, 'rgba(0,0,0,.5)', 40, .9, 0); for (const y of [.06, .94]) for (const x of [.1, .5, .9]) P.bolt(x, y, 4);
     P.streaks(14, 'rgba(40,36,30,.35)'); P.streaks(5, 'rgba(120,70,30,.3)'); P.scuffs(40);
   }, { grime: .5, rough: .6, bump: 3.5 });
-  const base = P => { P.panel(0, 0, 1, 1, -.12, 150, .7, .3); P.panel(.06, .06, .88, .88, .04, 170, .65, .3); P.panel(.2, .2, .6, .6, -.2, 120, .7, .5); for (let i = 0; i < 7; i++) P.r(.24, .25 + i * .075, .52, .035, 'rgba(0,0,0,.6)', 50, .9, 0); for (const x of [.03, .97]) for (const y of [.03, .97]) P.bolt(x, y, 4); };
+  const base = P => { P.panel(0, 0, 1, 1, -.12, 150, .7, .3); P.panel(.06, .06, .88, .88, .04, 170, .65, .3);
+    if (seed) { P.panel(.06, .3, .88, .4, -.06, 150, .7, .4); for (const y of [.3, .7]) P.r(.06, y, .88, .01, 'rgba(0,0,0,.4)', 80, .9, 0); for (let i = 0; i < 4; i++) P.bolt(.2 + i * .2, .5, 3.5); } /* second ceiling tile: plain access panel, no louvre */
+    else { P.panel(.2, .2, .6, .6, -.2, 120, .7, .5); for (let i = 0; i < 7; i++) P.r(.24, .25 + i * .075, .52, .035, 'rgba(0,0,0,.6)', 50, .9, 0); }
+    for (const x of [.03, .97]) for (const y of [.03, .97]) P.bolt(x, y, 4); };
   return pbrTex(512, 512, th.ceil, .7, .3, P => { base(P);
     if (th.navy) { P.r(.1, .1, .8, .8, 'rgba(20,38,72,.42)'); P.r(.1, .1, .8, .006, '#c9a227', 150, .4, .9); P.r(.1, .894, .8, .006, '#c9a227', 150, .4, .9); }
     if (th.style === 'luna') P.r(.46, 0, .08, 1, 'rgba(255,154,26,.85)', 150, .5, .2);
@@ -536,15 +548,20 @@ const col3 = new THREE.Color();
 // photographic detail. Projection is world-space and axis-aligned (dominant axis of the face normal, `tile` metres per repeat) so walls, floors,
 // ceilings and crates never stretch. Per fragment: albedo *= scan/mean (detail around the theme colour), normal += scan normal (UDN), roughness
 // varies with the scan, scan AO + baked contact AO darken only the indirect light, optional parallax occlusion (high quality only).
-const SCAN_CFG = { k: 1.8, nk: 1.6, rk: 1.2, rm: .35, ao: 1, con: 1, pom: .03, macro: .22, chr: .6 }; // per-theme overrides in THEMES[x].scan
+const SCAN_CFG = { k: 1.8, nk: 1.6, rk: 1.2, rm: .35, ao: 1, con: 1, pom: .03, macro: .22, chr: .6, dirt: 1, tint: .14 }; // per-theme overrides in THEMES[x].scan (dirt = world-space grime strength, tint = per-cell brightness jitter)
 const SCAN_VS = `varying vec3 vSwp;varying vec3 vSwn;`;
 const SCAN_VS_MAIN = `vec4 swp=vec4(transformed,1.);vec3 swn=objectNormal;
 #ifdef USE_INSTANCING
 swp=instanceMatrix*swp;swn=mat3(instanceMatrix)*swn;
 #endif
 vSwp=(modelMatrix*swp).xyz;vSwn=normalize(mat3(modelMatrix)*swn);`;
+// SCAN_TEX = a scan set is bound; without it the same patch still adds world-space macro tint, per-cell jitter, grime streaks/stains and contact AO to the procedural texture.
+// SCAN_LITE (low tier) drops the second, rotated scan layer and the streak noise.
 const SCAN_FS_HEAD = `varying vec3 vSwp;varying vec3 vSwn;
-uniform sampler2D sMap,sNor,sRgh,uOcc;uniform vec3 sMean;uniform vec4 sK,sK2;uniform float sCon,sChr;uniform vec2 uOccXf;uniform float uPOM;
+uniform sampler2D uOcc;uniform vec3 sMean;uniform vec4 sK,sK2,sD;uniform float sCon,sChr;uniform vec2 uOccXf;uniform float uPOM;
+#ifdef SCAN_TEX
+uniform sampler2D sMap,sNor,sRgh;
+#endif
 #ifdef SCAN_AO
 uniform sampler2D sAo;
 #endif
@@ -557,7 +574,10 @@ const SCAN_FS_SETUP = `vec3 sAb=abs(vSwn),sU,sV,sNn;vec2 suv;
 if(sAb.y>=sAb.x&&sAb.y>=sAb.z){sU=vec3(1,0,0);sV=vec3(0,0,1);sNn=vec3(0,sign(vSwn.y),0);suv=vSwp.xz;}
 else if(sAb.x>=sAb.z){sU=vec3(0,0,1);sV=vec3(0,1,0);sNn=vec3(sign(vSwn.x),0,0);suv=vSwp.zy;}
 else{sU=vec3(1,0,0);sV=vec3(0,1,0);sNn=vec3(0,0,sign(vSwn.z));suv=vSwp.xy;}
-vec2 sWorld=suv;suv/=sK2.x;vec2 sdx=dFdx(suv),sdy=dFdy(suv);
+vec2 sWorld=suv;
+#ifdef SCAN_TEX
+suv/=sK2.x;vec2 sdx=dFdx(suv),sdy=dFdy(suv);
+#endif
 #ifdef SCAN_DISP
 if(uPOM>.5){vec3 sVv=cameraPosition-vSwp;float sd=length(sVv);if(sd<9.){sVv/=sd;
  vec2 dir=-vec2(dot(sVv,sU),dot(sVv,sV))/max(abs(dot(sVv,sNn)),.2)*sPom/sK2.x*(1.-sd/9.);
@@ -565,15 +585,47 @@ if(uPOM>.5){vec3 sVv=cameraPosition-vSwp;float sd=length(sVv);if(sd<9.){sVv/=sd;
  for(int i=0;i<N;i++){if(cd>=1.-h)break;pd=cd;ph=h;uv+=st;h=textureGrad(sDisp,uv,sdx,sdy).r;cd+=ly;}
  float a=(1.-h)-cd,b=(1.-ph)-pd;suv=uv-st*clamp(a/(a-b-1e-5),0.,1.);}}
 #endif
-float sMac=sN(sWorld/6.5)*.65+sN(sWorld/2.3+7.)*.35;`;
-const SCAN_FS_ALBEDO = `{vec3 sr=clamp(texture2D(sMap,suv).rgb/sMean,.25,2.6);sr=mix(vec3(dot(sr,vec3(.2126,.7152,.0722))),sr,sChr);diffuseColor.rgb*=max(vec3(.2),vec3(1.)+(sr-1.)*sK.x)*(1.+(sMac-.5)*sK2.w);}`;
-const SCAN_FS_ROUGH = `float sRg=texture2D(sRgh,suv).g;roughnessFactor=clamp(mix(roughnessFactor,sRg,sK.w)+(sRg-sK2.y)*sK.z+(sMac-.5)*.12,.06,1.);`;
-const SCAN_FS_NORMAL = `{vec3 sNm=texture2D(sNor,suv).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(sU*sNm.x+sV*sNm.y,0.)).xyz*sK.y);}`;
+#if defined(SCAN_TEX) && !defined(SCAN_LITE)
+vec2 suv2=mat2(.8,.6,-.6,.8)*suv*1.37+vec2(.31,.73);float sW=smoothstep(.3,.7,sN(sWorld*.31+4.));
+#endif
+float sMac=sN(sWorld/6.5)*.65+sN(sWorld/2.3+7.)*.35;
+vec3 sPc=floor((vSwp-sNn*.01)/vec3(2.,4.,2.));float sCh=sH(sPc.xz+sPc.y*7.31+vec2(3.7,1.3));
+float sOc=texture2D(uOcc,(vSwp.xz+sNn.xz*.5)*uOccXf).r;
+float sDirt=0.;
+#ifndef SCAN_LITE
+{float sFl=step(.5,sNn.y),sCe=step(sNn.y,-.5);
+ float dW=exp(-vSwp.y*1.25)*(.45+.55*sN(sWorld*vec2(2.3,1.1)+sCh*5.))+smoothstep(.6,.88,sN(vec2(sWorld.x*8.+sCh*9.,sWorld.y*.35)))*(.3+.7*smoothstep(0.,3.4,4.-vSwp.y))*.6;
+ float dF=smoothstep(.58,.82,sN(sWorld/1.8+sCh*5.))*.65+sOc*.55+smoothstep(.7,.9,sN(vec2(sWorld.x*.5,sWorld.y*3.)))*.25;
+ float dC=smoothstep(.62,.85,sN(sWorld/2.4+3.))*.45+sOc*.3;
+ sDirt=clamp(mix(mix(dW,dF,sFl),dC,sCe),0.,1.)*sD.x;}
+#endif`;
+const SCAN_FS_ALBEDO = `{
+#ifdef SCAN_TEX
+vec3 sr=texture2D(sMap,suv).rgb/sMean;
+#ifndef SCAN_LITE
+{vec3 r2=texture2D(sMap,suv2).rgb/sMean;sr=mix(sr,r2,sW);sr=1.+(sr-1.)/sqrt(sW*sW+(1.-sW)*(1.-sW));}
+#endif
+sr=clamp(sr,.25,2.6);sr=mix(vec3(dot(sr,vec3(.2126,.7152,.0722))),sr,sChr);diffuseColor.rgb*=max(vec3(.2),vec3(1.)+(sr-1.)*sK.x);
+#endif
+diffuseColor.rgb*=(1.+(sMac-.5)*sK2.w)*(1.+(sCh-.5)*sD.y)*mix(vec3(1.),vec3(.5,.46,.42),sDirt*.85);}`;
+const SCAN_FS_ROUGH = `
+#ifdef SCAN_TEX
+float sRg=texture2D(sRgh,suv).g;roughnessFactor=mix(roughnessFactor,sRg,sK.w)+(sRg-sK2.y)*sK.z;
+#endif
+roughnessFactor=clamp(roughnessFactor+(sMac-.5)*.12+sDirt*.22,.06,1.);`;
+const SCAN_FS_NORMAL = `
+#ifdef SCAN_TEX
+{vec3 sNm=texture2D(sNor,suv).xyz*2.-1.;
+#ifndef SCAN_LITE
+vec3 n2=texture2D(sNor,suv2).xyz*2.-1.;n2.xy=mat2(.8,-.6,.6,.8)*n2.xy;sNm.xy=mix(sNm.xy,n2.xy,sW)/sqrt(sW*sW+(1.-sW)*(1.-sW));
+#endif
+normal=normalize(normal+(viewMatrix*vec4(sU*sNm.x+sV*sNm.y,0.)).xyz*sK.y);}
+#endif`;
 const SCAN_FS_AO = `{float sAoV=1.;
 #ifdef SCAN_AO
 sAoV=mix(1.,texture2D(sAo,suv).r,sK2.z);
 #endif
-float oc=texture2D(uOcc,(vSwp.xz+sNn.xz*.5)*uOccXf).r,con=1.;
+float oc=sOc,con=1.;
 #if SCAN_KIND==0
 con=(1.-.5*oc)*(1.-.5*exp(-vSwp.y*2.4))*(1.-.4*exp(-(4.-vSwp.y)*2.6));
 #elif SCAN_KIND==1
@@ -598,11 +650,13 @@ function occTexture(L) {
   const u8 = new Uint8Array(w * h); for (let i = 0; i < u8.length; i++) u8[i] = Math.min(255, a[i] * 255 * 1.8 | 0);
   const t = new THREE.DataTexture(u8, w, h, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t;
 }
-// patch a standard material with the scan layer. kind: 0 wall, 1 floor/ceiling, 2 crate. sh = uniforms shared by every scanned material of the level.
-function scanify(mat, S, kind, sh, cfg, high) {
-  const m = mat.userData.scan = { S, hasDisp: !!S.displacementMap, uni: { sMap: { value: S.map }, sNor: { value: S.normalMap }, sRgh: { value: S.roughnessMap }, sAo: { value: S.aoMap }, sDisp: { value: S.displacementMap }, sPom: { value: cfg.pom },
-    sMean: { value: new THREE.Vector3(...texMean(S.map, true)) }, sK: { value: new THREE.Vector4(cfg.k, cfg.nk, cfg.rk, cfg.rm) }, sK2: { value: new THREE.Vector4(S.tile || 2, texMean(S.roughnessMap)[1], S.aoMap ? cfg.ao : 0, cfg.macro) }, sCon: { value: cfg.con }, sChr: { value: cfg.chr }, uOcc: sh.uOcc, uOccXf: sh.uOccXf, uPOM: sh.uPOM } };
-  mat.defines = { ...mat.defines, SCAN_KIND: kind }; if (S.aoMap) mat.defines.SCAN_AO = ''; if (S.displacementMap && high) mat.defines.SCAN_DISP = '';
+// patch a standard material with the world-space layer. kind: 0 wall, 1 floor/ceiling, 2 crate. S = loaded scan set or null (procedural texture only). sh = uniforms shared by every material of the level.
+function scanify(mat, S, kind, sh, cfg, high, lite) {
+  const uni = { sMean: { value: new THREE.Vector3(...(S ? texMean(S.map, true) : [1, 1, 1])) }, sK: { value: new THREE.Vector4(cfg.k, cfg.nk, cfg.rk, cfg.rm) }, sK2: { value: new THREE.Vector4(S?.tile || 2, S ? texMean(S.roughnessMap)[1] : 0, S?.aoMap ? cfg.ao : 0, cfg.macro) }, sD: { value: new THREE.Vector4(cfg.dirt, cfg.tint, 0, 0) },
+    sCon: { value: cfg.con }, sChr: { value: cfg.chr }, uOcc: sh.uOcc, uOccXf: sh.uOccXf, uPOM: sh.uPOM };
+  if (S) Object.assign(uni, { sMap: { value: S.map }, sNor: { value: S.normalMap }, sRgh: { value: S.roughnessMap }, sAo: { value: S.aoMap }, sDisp: { value: S.displacementMap }, sPom: { value: cfg.pom } });
+  const m = mat.userData.scan = { S, hasDisp: !!S?.displacementMap, uni };
+  mat.defines = { ...mat.defines, SCAN_KIND: kind }; if (lite) mat.defines.SCAN_LITE = ''; if (S) mat.defines.SCAN_TEX = ''; if (S?.aoMap) mat.defines.SCAN_AO = ''; if (S?.displacementMap && high) mat.defines.SCAN_DISP = '';
   mat.onBeforeCompile = sh2 => {
     Object.assign(sh2.uniforms, m.uni);
     sh2.vertexShader = SCAN_VS + '\n' + sh2.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SCAN_VS_MAIN);
@@ -610,7 +664,7 @@ function scanify(mat, S, kind, sh, cfg, high) {
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SCAN_FS_ALBEDO).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + SCAN_FS_ROUGH)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + SCAN_FS_NORMAL).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + SCAN_FS_AO);
   };
-  mat.addEventListener('dispose', () => { sh.uOcc.value && sh.uOcc.value.dispose(); for (const t of [S.map, S.normalMap, S.roughnessMap, S.aoMap, S.displacementMap, S.metalnessMap]) t && t.dispose(); });
+  mat.addEventListener('dispose', () => { sh.uOcc.value && sh.uOcc.value.dispose(); if (S) for (const t of [S.map, S.normalMap, S.roughnessMap, S.aoMap, S.displacementMap, S.metalnessMap]) t && t.dispose(); });
   return mat;
 }
 
@@ -634,9 +688,9 @@ export function buildWorld(L, opt = {}) {
     return n ? col.setRGB(r / n, gg / n, b / n) : col.setRGB(.3, .3, .3); };
   const cellLight = (x, y) => { const k = (x + y * W) * 3; return col.setRGB(lc[k], lc[k + 1], lc[k + 2]); };
 
-  const wallM = [0, 1].map(v => stdMat(wallTex(th, v))), sand = th.style === 'sand', flat = sand || th.style === 'ash';
-  const floorM = [0, 1].concat(th.style === 'ice' || th.outFloor ? [2] : []).map(v => stdMat(floorTex(th, v)));
-  const ceilM = stdMat(ceilTex(th));
+  const wallM = [0, 1, 0, 0].map(v => stdMat(wallTex(th, v))), sand = th.style === 'sand', flat = sand || th.style === 'ash';
+  const floorM = [0, 1, th.style === 'ice' || th.outFloor ? 2 : null, 0, 0].map((v, i) => v === null ? null : stdMat(floorTex(th, v, i === 3 ? 1 : i === 4 ? 2 : 0))); /* slots 0,3,4 = three differently worn copies of the plain floor, 1 = wall edge, 2 = outdoor */
+  const ceilM = [0, 1].map(v => stdMat(ceilTex(th, v)));
   const crateM = stdMat(pbrTex(512, 512, th.crate, .55, .35, P => { P.panel(0, 0, 1, 1, -.3, 150, .5, .8); P.panel(.07, .07, .86, .86, .05, 172, .55, .3); P.panel(.13, .36, .74, .28, -.25, 150, .5, .5);
     P.r(.17, .42, .26, .16, acc, 160, .45, .1); P.r(.17, .42, .26, .16, 'rgba(0,0,0,.2)'); P.text((th.navy ? ['UES', 'ORD', 'MED', 'PWR', 'H2O'] : th.style === 'earth' ? ['UEN', 'ADM', 'REC', 'ARC', 'MED'] : th.style === 'skyhook' ? ['QTO', 'CBL', 'FRT', 'PWR', 'H2O'] : th.style === 'luna' ? ['CYD', 'HE3', 'FRT', 'PWR', 'H2O'] : [['iron', 'hull', 'ash'].includes(th.style) ? 'VHK' : 'UEC', 'ORE', 'MED', 'PWR', 'H2O'])[Math.random() * 5 | 0] + '-' + (100 + Math.random() * 899 | 0), .47, .41, 40, 'rgba(240,240,240,.75)'); P.r(.47, .54, .3, .012, 'rgba(240,240,240,.6)'); P.r(.47, .57, .2, .012, 'rgba(240,240,240,.6)');
     const gg = P.g; gg.save(); gg.beginPath(); gg.rect(.1 * 512, .82 * 512, .8 * 512, .05 * 512); gg.clip(); gg.fillStyle = 'rgba(230,180,40,.85)'; for (let i = 0; i < 16; i++) { gg.beginPath(); gg.moveTo(40 + i * 32, .87 * 512); gg.lineTo(56 + i * 32, .87 * 512); gg.lineTo(76 + i * 32, .82 * 512); gg.lineTo(60 + i * 32, .82 * 512); gg.fill(); } gg.restore();
@@ -647,30 +701,32 @@ export function buildWorld(L, opt = {}) {
     for (const x of [.035, .965]) for (let i = 0; i < 9; i++) P.bolt(x, .05 + i * .11, 5); P.scuffs(160); P.chips(30, 0, .8, 1, .2); P.streaks(8, 'rgba(20,14,10,.3)'); }, { grime: .4 }));
   // photo-scan layer: opt.mats = loadThemeMaterials() result (fps.js may preload it); undefined = load it here and apply when it arrives; null = procedural only
   const scanMats = [], hiQ = opt.quality === 'high' || (typeof location !== 'undefined' && /[?&]pom=1/.test(location.search)), shU = { uOcc: { value: null }, uOccXf: { value: new THREE.Vector2(1 / (W * CELL), 1 / (H * CELL)) }, uPOM: { value: hiQ ? 1 : 0 } };
-  const applyScan = mats => { if (!mats || scanMats.length) return false; shU.uOcc.value = occTexture(L);
-    const go = (ms, slot, kind) => { const S = mats[slot]; if (!S) return; const cfg = { ...SCAN_CFG, ...th.scan?.all, ...th.scan?.[slot] }; for (const m of ms) { scanify(m, S, kind, shU, cfg, hiQ); m.needsUpdate = true; scanMats.push(m); } };
+  shU.uOcc.value = occTexture(L); const lite = opt.quality === 'low';
+  for (const [ms, slot, kind] of [[wallM, 'wall', 0], [floorM, 'floor', 1], [ceilM, 'ceil', 1], [[crateM], 'crate', 2], [[doorM], 'wall', 0]]) { const cfg = { ...SCAN_CFG, ...th.scan?.all, ...th.scan?.[slot] }; for (const m of ms) if (m) scanify(m, null, kind, shU, cfg, hiQ, lite); } /* every level material gets the world-space layer; the scan set is added on top when it arrives */
+  const applyScan = mats => { if (!mats || scanMats.length) return false;
+    const go = (ms, slot, kind) => { const S = mats[slot]; if (!S) return; const cfg = { ...SCAN_CFG, ...th.scan?.all, ...th.scan?.[slot] }; for (const m of ms) { scanify(m, S, kind, shU, cfg, hiQ, lite); m.needsUpdate = true; scanMats.push(m); } };
     if (!th.noTrim && !th.noCeil) { // extra relief where scanned walls would otherwise read flat: a ceiling duct with straps on every ~7th exposed face
       const df = faces.filter(f => !f.win && !f.out && !pipeFaces.includes(f) && hash(f.x * 13 + f.i * 3, f.y * 7 + f.j * 5) % 7 === 0), dg = merge([[RB(CELL - .04, .3, .26, .045), T(0, 3.42, .25), 0x6e757d, .4, .85], ...[-.62, .62].map(x => [RB(.07, .36, .32, .02), T(x, 3.42, .25), 0x3a3f46, .5, .8]), [B(CELL - .1, .04, .1), T(0, 3.2, .1), 0x2c3036, .6, .7]]), dm = inst(dg, kitM, df.length, false);
       for (const f of df) put(dm, f.px, 0, f.pz, cellLight(f.x, f.y), 1, 1, 1, f.ry); dm.instanceMatrix.needsUpdate = true; if (dm.instanceColor) dm.instanceColor.needsUpdate = true; }
-    go(wallM, 'wall', 0); go(floorM.slice(0, 2), 'floor', 1); go([ceilM], 'ceil', 1); go([crateM], 'crate', 2); return scanMats.length > 0; };
+    go(wallM, 'wall', 0); go(floorM.filter((m, i) => m && i !== 2), 'floor', 1); go(ceilM, 'ceil', 1); go([crateM], 'crate', 2); return scanMats.length > 0; };
   const setQuality = q => { const hi = q === 'high'; shU.uPOM.value = hi ? 1 : 0; for (const m of scanMats) if (hi && m.userData.scan.hasDisp && m.defines.SCAN_DISP === undefined) { m.defines.SCAN_DISP = ''; m.needsUpdate = true; } };
   const kitM = pbrMat({ envMapIntensity: 1 }), metalM = new THREE.MeshStandardMaterial({ color: 0x8a9098, roughness: .32, metalness: 1 });
 
-  const cells = { wall: [[], []], win: [], floor: [[], [], []], ceil: [], crate: [] }, faces = [];
+  const cells = { wall: [[], [], [], []], win: [], floor: [[], [], [], [], []], ceil: [[], []], crate: [] }, faces = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = L.t[x + y * W];
-    if (t === WALL) cells.wall[hash(x, y) % 4 === 0 ? 1 : 0].push([x, y]); else if (t === WINDOW) cells.win.push([x, y]);
+    if (t === WALL) cells.wall[hash(x, y) % 4 === 0 ? 1 : [0, 2, 3][(hash(x, y) >>> 3) % 3]].push([x, y]); else if (t === WINDOW) cells.win.push([x, y]);
     else if (t) { let edge = false; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidish(x + i, y + j)) { edge = true; faces.push({ x, y, i, j, px: cx(x) + i * CELL / 2, pz: cx(y) + j * CELL / 2, ry: Math.atan2(-i, -j), out: L.out[x + y * W], win: L.get(x + i, y + j) === WINDOW }); }
-      cells.floor[(th.style === 'ice' || th.outFloor) && L.out[x + y * W] ? 2 : edge && !flat ? 1 : 0].push([x, y]); if (!L.out[x + y * W] && !th.noCeil) cells.ceil.push([x, y]); if (t === CRATE) cells.crate.push([x, y]); } }
+      cells.floor[(th.style === 'ice' || th.outFloor) && L.out[x + y * W] ? 2 : edge && !flat ? 1 : [0, 3, 4][(hash(x, y) >>> 5) % 3]].push([x, y]); if (!L.out[x + y * W] && !th.noCeil) cells.ceil[hash(y, x) % 3 === 0 ? 1 : 0].push([x, y]); if (t === CRATE) cells.crate.push([x, y]); } }
   function cx(x) { return (x + .5) * CELL; }
   const inst = (geo, mat, n, cast, recv = true) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = 0; m.frustumCulled = false; m.castShadow = !!cast; m.receiveShadow = recv; g.add(m); return m; };
   const put = (m, x, y, z, c, sx = 1, sy = 1, sz = 1, ry = 0) => { d.position.set(x, y, z); d.scale.set(sx, sy, sz); d.rotation.set(0, ry, 0); d.updateMatrix(); m.setMatrixAt(m.count, d.matrix); if (c) m.setColorAt(m.count, c); m.count++; };
   const all = [];
   const wg = B(CELL, WALL_H, CELL);
-  for (const v of [0, 1]) { const walls = inst(wg, wallM[v], cells.wall[v].length, true); all.push(walls); for (const [x, y] of cells.wall[v]) put(walls, cx(x), WALL_H / 2, cx(y), wallLight(x, y)); }
+  for (const v of [0, 1, 2, 3]) { const walls = inst(wg, wallM[v], cells.wall[v].length, true); all.push(walls); for (const [x, y] of cells.wall[v]) put(walls, cx(x), WALL_H / 2, cx(y), wallLight(x, y)); }
   const fg = new THREE.PlaneGeometry(CELL, CELL).rotateX(-Math.PI / 2);
-  for (const v of [0, 1, 2]) { if (!floorM[v]) continue; const fl = inst(fg, floorM[v], cells.floor[v].length, false); all.push(fl); for (const [x, y] of cells.floor[v]) put(fl, cx(x), 0, cx(y), cellLight(x, y), 1, 1, 1, flat ? (hash(x, y) % 4) * Math.PI / 2 : 0); }
-  const ce = inst(new THREE.PlaneGeometry(CELL, CELL).rotateX(Math.PI / 2), ceilM, cells.ceil.length, false); all.push(ce);
-  for (const [x, y] of cells.ceil) put(ce, cx(x), WALL_H, cx(y), cellLight(x, y).multiplyScalar(1.25));
+  for (const v of [0, 1, 2, 3, 4]) { if (!floorM[v]) continue; const fl = inst(fg, floorM[v], cells.floor[v].length, false); all.push(fl); for (const [x, y] of cells.floor[v]) put(fl, cx(x), 0, cx(y), cellLight(x, y), 1, 1, 1, (hash(y + 3, x * 7) % 4) * Math.PI / 2); }
+  const cg = new THREE.PlaneGeometry(CELL, CELL).rotateX(Math.PI / 2);
+  for (const v of [0, 1]) { const ce = inst(cg, ceilM[v], cells.ceil[v].length, false); all.push(ce); for (const [x, y] of cells.ceil[v]) put(ce, cx(x), WALL_H, cx(y), cellLight(x, y).multiplyScalar(1.25), 1, 1, 1, (hash(x + 9, y * 5) % 4) * Math.PI / 2); }
   // crates: bevelled shell, ribbed lid, corner posts, grab handles
   const lidUv = [.5, .2], crG = merge([[RB(1.7, CRATE_H - .12, 1.7, .07), T(0, (CRATE_H - .12) / 2, 0), 0xffffff],
     [RB(1.76, .12, 1.76, .04), T(0, CRATE_H - .07, 0), 0x6a6e74, .5, .8, lidUv], ...[-.6, -.3, 0, .3, .6].map(z => [RB(1.5, .05, .12, .02), T(0, CRATE_H, z), 0x3c4046, .5, .8, lidUv]),

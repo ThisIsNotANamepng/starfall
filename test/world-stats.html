@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>world stats</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<!-- Static cost of buildWorld: ?items=l0,l4,deck (lN = campaign mission N, else skirmish map id) -> "STATS <item> meshes= inst= tris= calls= rtris=" (calls/rtris = one render() from the player start, frustum-culled; q=low|high; &mats=1 also loads the scan set). -->
+<style>html,body{margin:0;background:#000}</style>
+<script type="module">
+import * as THREE from 'three';
+import { buildLevel, CAMPAIGN_DEFS, MAP_DEFS } from '../src/fps-levels.js';
+import { buildWorld } from '../src/fps-world.js';
+const q = new URLSearchParams(location.search), items = (q.get('items') || 'l0').split(',');
+const renderer = new THREE.WebGLRenderer({ antialias: false }); renderer.setSize(480, 270); document.body.appendChild(renderer.domElement); renderer.info.autoReset = false;
+for (const it of items) {
+  const m = /^l(\d+)$/.exec(it), L = buildLevel(m ? CAMPAIGN_DEFS[+m[1]] : MAP_DEFS.find(d => d.id === it), !m);
+  const w = buildWorld(L, { aniso: 4, quality: q.get('q') || 'high', ...(q.has('mats') ? {} : { mats: null }) }); await w.ready;
+  let meshes = 0, inst = 0, tris = 0;
+  w.group.traverse(o => { if (!o.isMesh) return; meshes++; const g = o.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3; if (o.isInstancedMesh) { inst++; tris += t * o.count; } else tris += t; });
+  const scene = new THREE.Scene(); scene.add(w.group); scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1));
+  const cam = new THREE.PerspectiveCamera(70, 16 / 9, .1, 400), p = L.player || L.spawns[0][0]; cam.position.set((p.x + .5) * 2, 1.7, (p.y + .5) * 2); cam.lookAt(cam.position.x, 1.5, cam.position.z - 5);
+  renderer.info.reset(); renderer.render(scene, cam);
+  console.log('STATS', it, 'meshes=' + meshes, 'inst=' + inst, 'tris=' + Math.round(tris), 'calls=' + renderer.info.render.calls, 'rtris=' + renderer.info.render.triangles);
+  scene.remove(w.group);
+}
+console.log('STATSDONE');
+</script>
