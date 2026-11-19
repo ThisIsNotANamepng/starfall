@@ -201,3 +201,72 @@
 - OpenGameArt "Explosion somewhere far" by pauliuw (https://opengameart.org/content/explosion-somewhere-far, CC0) and "Muffled Distant Explosion" by NenadSimic (https://opengameart.org/content/muffled-distant-explosion, CC0) -> `far.ogg` (explosions heard from > 60 m).
 - OpenGameArt "Insect or alien scream" and "...short" by qubodup (https://opengameart.org/content/insect-or-alien-scream, https://opengameart.org/content/insect-or-alien-scream-short, CC0) -> `alien.ogg` (Vharek breacher/ravager layer, pitched down).
 - Packed file sizes (bytes): alien 19853, big 32508, boom 64633, casing 6533, clang 6343, cock 8204, door 34654, far 46862, glass 9331, hurt 13539, imp_hard 5567, imp_metal 8325, magnum 19686, pistol 19468, plate 16774, powder 19526, reload 32491, step_concrete 6315, step_metal 15633, step_sand 11055, step_snow 9865, step_soft 7067; hashes: `sha256sum assets/audio/*`.
+
+## assets/props/ (photo-scanned / modelled props, Poly Haven)
+
+- Source: Poly Haven (https://polyhaven.com), downloaded 2026-11-18 through the public API (https://api.polyhaven.com/files/<id>) as the `1k` glTF set: `<name>_1k.gltf` + `.bin` + 1K JPG textures (diffuse, GL normal, ARM = ao/roughness/metal). Unmodified.
+- License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/); Poly Haven states every asset is CC0 (https://polyhaven.com/license). No attribution is required; the authors are credited here anyway.
+- Use in the game: `src/fps-props.js` (`loadScanProps`, `SCAN_DEFS`) loads them with GLTFLoader and places them through the prop kits (instanced, <= 60k triangles per level); if any file fails the procedural stand-ins stay (one `[fps] WARN scan props` line).
+
+### Barrel_01  (https://polyhaven.com/a/Barrel_01, CC0 1.0, author Jorge Camacho)
+- `assets/props/barrel_01/Barrel_01.bin` fe8369c1ac796059b62a091c0db7367dc420aa2cee212672e48f991f4208da98 (81756 bytes)
+- `assets/props/barrel_01/Barrel_01_1k.gltf` e084945dedd6a3379c6f3e97842cac89df7169797707e123a5e5b42c135d6888 (2711 bytes)
+- `assets/props/barrel_01/textures/Barrel_01_explosive_arm_1k.jpg` eab507df7719f0e7a3615bd22bb7bc0c09fed83bfc44e72a51451f8069c2d374 (243594 bytes)
+- `assets/props/barrel_01/textures/Barrel_01_explosive_diff_1k.jpg` a7e5a7b03bbe0c9c56bf1ac09b24121a5d19148428e9e6eac326c803fc297098 (179308 bytes)
+- `assets/props/barrel_01/textures/Barrel_01_explosive_nor_gl_1k.jpg` fa4750d64c6f568c8de3e36bc631348710329cf2d6d9c8c87bd2e47a96bc4fcb (185578 bytes)
+- total 692947 bytes
+
+### Barrel 03  (https://polyhaven.com/a/barrel_03, CC0 1.0, author Serhii Khromov)
+- `assets/props/barrel_03/barrel_03.bin` 10f3202e9ac9acf8dd896f1562c64db58311ffef89efb402d8433e03ad486427 (44872 bytes)
+- `assets/props/barrel_03/barrel_03_1k.gltf` 80e2faf48b7423bb522b573e459d99c5656a16763285ec8268e957fc7d41f9b8 (2638 bytes)
+- `assets/props/barrel_03/textures/barrel_03_arm_1k.jpg` 2cec2338b36d7322bef55e6a1d0884b223c5ed383cf986a58bfa461478c64c7e (249922 bytes)
+- `assets/props/barrel_03/textures/barrel_03_diff_1k.jpg` 62feb27dfa9a0daf3f323fdc1ddc2d8e4a5996cf2c72fe50197b55c2b9cba7f3 (149997 bytes)
+- `assets/props/barrel_03/textures/barrel_03_nor_gl_1k.jpg` ade97c52985047858a4f38226a9b8a888e3a766ba0434700b4618fb25424c4b6 (126707 bytes)
+- total 574136 bytes
+
+### Ammo Box  (https://polyhaven.com/a/ammo_box, CC0 1.0, author DanKit)
+- `assets/props/ammo_box/ammo_box.bin` 7f7211c643fe5fc4e7ec033e644e4fdea18188e15bc55a27972b72e6ff7e1d03 (153588 bytes)
+- `assets/props/ammo_box/ammo_box_1k.gltf` 05dd0a1f2a09d170c1274e7d28d001177920d5c325de6c7460f10d4f314b5638 (8802 bytes)
+- `assets/props/ammo_box/textures/ammo_box_arm_1k.jpg` fc4ce56bc139d7482ea6e59e5410a19f58af07631d02840a6f0bbf08a1b33189 (583082 bytes)
+- `assets/props/ammo_box/textures/ammo_box_diff_1k.jpg` 6a21a1ca96526f97bd05b52808986152d3266a056d1dbe90204bf191697f0f56 (461002 bytes)
+- `assets/props/ammo_box/textures/ammo_box_nor_gl_1k.jpg` 5fc921d93f97646944b4bacae9e8eed1325091103766a8e6477c54bf199e5579 (266201 bytes)
+- total 1472675 bytes
+
+### Propane Tank  (https://polyhaven.com/a/propane_tank, CC0 1.0, author Slinc)
+- `assets/props/propane_tank/propane_tank.bin` 1e139c9a5a04de7b44a665cb504670c2e899d1f8f62ad84a238165874d4eea6c (174180 bytes)
+- `assets/props/propane_tank/propane_tank_1k.gltf` b62862832ab6bfb3262563749b9196cf6dd2b011ca86a7ccb1b35f007e5685b5 (2733 bytes)
+- `assets/props/propane_tank/textures/propane_tank_arm_1k.jpg` c56b34618f8d3a2681f559e66bbd4616010ba092b8266ee4249940e1dfecf820 (675391 bytes)
+- `assets/props/propane_tank/textures/propane_tank_diff_1k.jpg` 09ae9f12f41ed0c8c7fb8e22f16871727b9b6ed7e06cde98ec9b8052395f46a4 (702492 bytes)
+- `assets/props/propane_tank/textures/propane_tank_nor_gl_1k.jpg` e17827f800150fb069dbe36ff4464eaf9f8c4d2d4608f1cc87a48dea0fe3d8f0 (659305 bytes)
+- total 2214101 bytes
+
+### Utility Box 01  (https://polyhaven.com/a/utility_box_01, CC0 1.0, author James Ray Cock)
+- `assets/props/utility_box_01/utility_box_01.bin` e4249eb754d7802154eed36bb12070dc24c90fc331f355d60ef7570d61fc0f5c (142552 bytes)
+- `assets/props/utility_box_01/utility_box_01_1k.gltf` 5b9f8c45f2640c9dd831dc3450529e45b24c987208ddcf73010fe717ce8c454e (2766 bytes)
+- `assets/props/utility_box_01/textures/utility_box_01_arm_1k.jpg` e65428774e94b6a8aeb7a23802e0af8f1568952ea79e21a7a3475b957e34956b (716061 bytes)
+- `assets/props/utility_box_01/textures/utility_box_01_diff_1k.jpg` 6a703a4cdf20c3fc3d0400fa815e5a1834836c96c207bdb57ba9e4a5db3a5532 (558681 bytes)
+- `assets/props/utility_box_01/textures/utility_box_01_nor_gl_1k.jpg` 1c4e377906c13e864c9c7ffbd31a7d86075f28b948bf54872d6ad3ab38a08124 (557001 bytes)
+- total 1977061 bytes
+
+### Metal Toolbox  (https://polyhaven.com/a/metal_toolbox, CC0 1.0, author Mateusz Sadek)
+- `assets/props/metal_toolbox/metal_toolbox.bin` fe5551028e5b398c78c86911abf549010f83831c30b01593ca3eb3d8ba7ceae7 (468892 bytes)
+- `assets/props/metal_toolbox/metal_toolbox_1k.gltf` 9b8d240f1e41e83119771a063e4f4b4bb9ddfefd47f9f5baeda998107aa135c5 (10717 bytes)
+- `assets/props/metal_toolbox/textures/metal_toolbox_arm_1k.jpg` 97676b2324b105b710904b20bfdeb32bfce3c6b4ccaaf215827b37961fc22763 (1033149 bytes)
+- `assets/props/metal_toolbox/textures/metal_toolbox_diff_1k.jpg` 21e1d21880e49db3fde0457d53b78a70db61234a201da9f0181dd0880b110473 (661804 bytes)
+- `assets/props/metal_toolbox/textures/metal_toolbox_nor_gl_1k.jpg` 7ba19a233bcfff9c3d95b62c3a992c8e19cb2d6355c98d6e12bdc756a8af44cf (572273 bytes)
+- total 2746835 bytes
+
+### Korean Fire Extinguisher 01  (https://polyhaven.com/a/korean_fire_extinguisher_01, CC0 1.0, author UM JOORIN)
+- `assets/props/korean_fire_extinguisher_01/korean_fire_extinguisher_01.bin` a460dd65b63477bb641196d77393258af0c8a6e2a64728156cb45d92658c86bd (279480 bytes)
+- `assets/props/korean_fire_extinguisher_01/korean_fire_extinguisher_01_1k.gltf` 565f9e41909165c2bead24b722746e29ba55e8eb5e541f61fe0d1ef7e66d2ecf (7450 bytes)
+- `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_body_arm_1k.jpg` 2c8fa0a85d5acc5f4e784ecefd8bfd16e1aafd112e553bfcece0c81c9b129eea (209865 bytes)
+- `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_body_diff_1k.jpg` 2d874513cfb6d7485b67e936ee32e7af14992da6a5eedf980dbdfc32a2119987 (127270 bytes)
+- `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_body_nor_gl_1k.jpg` b6ba7a7cafa04557c93dc63b44260b635863f0a95f8ba1445b75758dac3443d3 (95607 bytes)
+- `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_glass_arm_1k.jpg` 412712fddc3654d801949889f78c9ee92d8855624a1fe1057be29a38e766bda0 (61925 bytes)
+- `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_glass_diff_1k.jpg` ca7e49959126aa51e2d4ab440aeb9f7ff17a8a6d025b116f6327f2343ee041af (150097 bytes)
+- `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_glass_nor_gl_1k.jpg` 3b299c54cb9b6f72d4f79e6ecd2f8cfcc618292c87881de1d17892b5ca668896 (36344 bytes)
+- `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_paper_arm_1k.jpg` 542b45184bb0ea66cdd2f180792148c45d45862a12f1ac341f798e53029015b9 (221117 bytes)
+- `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_paper_diff_1k.jpg` 2d56948aa72a9bad6133db3e6b17fa0df1a56cdf25db4b7e21e6ceb21999a038 (161849 bytes)
+- `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_paper_nor_gl_1k.jpg` caaa26dd438e827e994c69605091d58ecc6a152813ece776cc561e0b24a8433a (267306 bytes)
+- total 1618310 bytes
+
