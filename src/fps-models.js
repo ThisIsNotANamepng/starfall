@@ -267,8 +267,8 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
         ...[0, 1, 2].map(i => [new THREE.ConeGeometry(.018 - i * .003, .12 - i * .02, 6), T(0, .56 - i * .13, .28 + i * .01, -.9, 0, 0), ...Sd]),
         ...rifleParts(gx, Tm, lo)]), tn(bk.torso, .22), ...bk.arms.map(g => tn(g, .3)), tint(ar.chest, Ap), tint(ar.lames, Ap), tint(ar.tass, Ap), tint(ar.back, Ap), tint(ar.cloth, cloth), ...(ar.strap ? [tint(ar.strap, 0x3a2a1c)] : [])]);
       const head = cat([merge([
-        ...[1, -1].map(x => [new THREE.ConeGeometry(.0055, .03, 5), T(x * .034, .05, -.118, 0, 0, x * .12), 0x756d58, .55, 0]),
-        ...(s.helm && s.crest ? [[RB1(.016, .045, .3, .008), T(0, .272, .07, .25), ...A], [B(.008, .006, .24), T(0, .298, .075, .25), ...Tm]] : []),
+        ...[1, -1].map(x => [new THREE.ConeGeometry(.005, .026, 5), T(x * .034, .05, -.118, 0, 0, x * .12), 0x4f493c, .6, 0]),
+        ...(s.helm && s.crest ? [[RB1(.016, .045, .3, .008), T(0, .252, .07, -.12), ...A], [B(.008, .006, .24), T(0, .278, .07, -.12), ...Tm]] : []),
         ...(s.horns ? [[new THREE.ConeGeometry(.03, .26, 8), T(.115, .3, .02, 0, 0, -.55), 0x4a4038, .45, .2], [new THREE.ConeGeometry(.03, .26, 8), T(-.115, .3, .02, 0, 0, .55), 0x4a4038, .45, .2]] : [])]), tn(s.helm ? bk.headH : bk.head), ...(s.helm ? [tint(ar.helm, Ap)] : [])]);
       const visor = merge([1, -1].map(x => [Sp(.011, 8, 6), T(x * .052, .128, -.1, 0, 0, x * .4, 2.0, .6, .8)]));
       const thigh = cat([merge([[new THREE.ConeGeometry(.026, .1, 6), T(0, -.43, -.1, -Z * .8), ...Sd]]), tn(bk.thigh, .2), tint(ar.cuisse, Ap)]);

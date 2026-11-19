@@ -79,7 +79,7 @@ export function alienMat() {
       diffuseColor.rgb*=.7+.5*lowN; aH=fbm3(sp*24.)*.4;
     } else {
       /* armour: dark iron, edge scuffs where the normal bends fast, scratches, grime low on the body */
-      float edge=smoothstep(14.,40.,curv);
+      float edge=smoothstep(26.,70.,curv);
       float scr=pow(vn(sp*vec3(40.,2.,40.))*vn(sp*vec3(2.,40.,30.)+3.),1.4)*3.;
       float chip=smoothstep(.68,.8,fbm3(sp*24.));
       float grime=smoothstep(.2,-.3,vOP.y)*.5+(1.-lowN)*.35;
