@@ -8,7 +8,7 @@ import { skyShow } from './fps-sky.js';
 import { makeModels, TEAM_COL } from './fps-models.js';
 import { makeFx } from './fps-fx.js';
 import { makeVmRig } from './fps-vmrig.js';
-import { makePost } from './fps-post.js';
+import { makePost, TM_TYPE } from './fps-post.js';
 import { createAudio } from './fps-audio.js';
 import { showLoading, paint } from './loading.js';
 import { uiSlider, bindUiSlider, uiScale } from './text-scale.js';
@@ -111,15 +111,16 @@ async function run(root, opts, resolve) {
   const foeDmg = skirmish ? .45 + .55 * dlev : .3 + .3 * dlev, foeErr = skirmish ? 5 - 3.2 * dlev : 5 - 2 * dlev, foeReact = skirmish ? .7 - .45 * dlev : .6 - .25 * dlev;
   const scoreLimit = opts.scoreLimit === Infinity ? Infinity : Math.max(1, opts.scoreLimit | 0 || 20), score = [0, 0]; // Infinity = endless skirmish (quit from the pause menu)
   const log = (...a) => { if (auto || opts.debug) console.log('[fps]', ...a); };
-  const QUAL = { low: { px: 1600 * 900, post: 0, ao: 0, bloom: 0, shadow: 0, lights: 0 }, medium: { px: 1600 * 900, post: 1, ao: 0, bloom: 1, shadow: 1024, lights: 2 }, high: { px: 2560 * 1440, post: 1, ao: 1, bloom: 1, shadow: 2048, lights: 3, pom: 1 } };
+  const QUAL = { low: { px: 1600 * 900, post: 0, ao: 0, bloom: 0, shadow: 0, lights: 0 }, medium: { px: 1600 * 900, post: 1, ao: 0, bloom: 1, shadow: 1024, lights: 2, aa: 'smaa', adapt: 1 }, high: { px: 2560 * 1440, post: 1, ao: 1, bloom: 1, shadow: 2048, lights: 3, pom: 1, aa: 'taa', adapt: 1, dof: 1 } };
   let qName = opts.quality; if (!QUAL[qName]) { try { qName = localStorage.getItem('sfcQuality'); } catch (e) { /* storage blocked */ } } if (!QUAL[qName]) qName = 'high';
   // loading screen: glTF humans and the photo-scan set for this theme load in parallel before anything is built (no texture pop-in)
   const setLoad = showLoading(root, def.name || (skirmish ? 'Skirmish' : 'Mission')); let nLoad = 0; const stepLoad = v => { setLoad(++nLoad / 3); return v; };
   const noMats = /[?&]mats=/.test(location.search); // test hook ?mats=… is handled inside buildWorld
+  const hdriP = qName !== 'low' && !/[?&]hdri=0/.test(location.search) ? import('./fps-hdri.js').then(m => m.loadHdri(L.theme)).catch(() => null) : null; // planet themes only; resolves null for the others
   const [humans, mats] = await Promise.all([
     import('./fps-humans.js').then(m => m.loadHumans()).catch(e => { console.warn('[fps] humans unavailable:', e.message); return null; }).then(stepLoad), // any failure → procedural figures
     noMats ? stepLoad() : import('./fps-materials.js').then(m => m.loadThemeMaterials(L.theme, { maxAniso: 8, disp: qName === 'high' })).catch(e => { console.warn('[fps] WARN materials:', e.message); return null; }).then(stepLoad)]); // null = procedural surfaces
-  opts.humans = humans; setLoad(1); await paint(+(/[?&]hold=(\d+)/.exec(location.search) || [])[1]); // ?hold=<ms> keeps the panel up (screenshot hook)
+  opts.humans = humans; const hdri = await hdriP; setLoad(1); await paint(+(/[?&]hold=(\d+)/.exec(location.search) || [])[1]); // ?hold=<ms> keeps the panel up (screenshot hook)
 
   // ------------------------------------------------------------ DOM
   root.innerHTML = `<div class="sfc"><style>${CSS}</style><canvas class="v"></canvas><div class="hud"><div class="vig"></div>
@@ -136,16 +137,17 @@ async function run(root, opts, resolve) {
 
   // ------------------------------------------------------------ renderer / scenes / quality
   // LOW = forward render only (no shadows/post). MEDIUM adds shadows + bloom + lens finish. HIGH adds GTAO, bigger shadow map, up to ~1440p.
-  let q = { ...QUAL[qName], res: 1 }, post = null; // q is the live setting; the frame-time watchdog only ever lowers this copy
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+  let q = { ...QUAL[qName], res: 1 }, post = null, expoV = 1, dofW = 0; const infoOn = /[?&]info\b/.test(location.search); const tmName = (/[?&]tm=(agx|neutral|aces)/.exec(location.search) || [])[1] || 'agx'; // tmName: tone mapper behind the post chain (test hook ?tm=) // q is the live setting; the frame-time watchdog only ever lowers this copy
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }); if (infoOn) renderer.info.autoReset = false; // ?info: per-frame draw calls/triangles in the t= log line
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.autoClear = false; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), vmScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, 1, .08, 400), vmCam = new THREE.PerspectiveCamera(52, 1, .01, 6);
   camera.rotation.order = 'YXZ'; camera.layers.enable(1); scene.add(camera);
-  const world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), quality: qName, ...(noMats ? {} : { mats }) }), th = world.th; scene.add(world.group); // scans are preloaded above (world.ready is already resolved)
-  renderer.toneMappingExposure = th.expo; const sky = skyShow(scene, L, th, { low: qName === 'low' }); // ambient traffic + story set-pieces outside
+  const giT0 = performance.now(), world = buildWorld(L, { aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), quality: qName, gi: qName !== 'low' && !/[?&]gi=0/.test(location.search), ...(noMats ? {} : { mats }) }), th = world.th; scene.add(world.group); if (world.gi) log(`GIBAKE ${world.gi.ms.toFixed(1)}ms bake, ${(performance.now() - giT0).toFixed(0)}ms with world build, ${world.gi.lamps} emitters, ${L.w}x${L.h}`); // scans are preloaded above (world.ready is already resolved)
+  expoV = th.expo; const sky = skyShow(scene, L, th, { low: qName === 'low' }); // ambient traffic + story set-pieces outside
   scene.fog = new THREE.FogExp2(th.fog, th.fogD);
-  const envRT = makeEnv(renderer, world); scene.environment = vmScene.environment = envRT.texture; scene.environmentIntensity = th.env; vmScene.environmentIntensity = Math.max(.45, th.env);
+  let hdriTex = null; if (hdri && world.sky.sun && q.post) { try { hdriTex = (await import('./fps-hdri.js')).hdriTexture(hdri, world.sky.sun); } catch (e) { console.warn('[fps] WARN hdri:', e.message); } } // medium/high only; null = procedural probe
+  const envRT = makeEnv(renderer, world, hdriTex); scene.environment = vmScene.environment = envRT.texture; scene.environmentIntensity = th.env; vmScene.environmentIntensity = Math.max(.45, th.env);
   const lightCol = new THREE.Color(th.light[0], th.light[1], th.light[2]); { const m = Math.max(lightCol.r, lightCol.g, lightCol.b); lightCol.multiplyScalar(1 / m); }
   const hemi = new THREE.HemisphereLight(th.hemiSky ?? (th.sky ? 0xbfd4ff : 0xffffff), th.hemiGnd ?? (th.sky ? 0x9a6a48 : 0xa8a8b4), th.hemi); scene.add(hemi);
   // key light: the only shadow caster. Sun outdoors; indoors a steep overhead light whose shadow box follows the player.
@@ -160,7 +162,7 @@ async function run(root, opts, resolve) {
   let fillI = 24 * th.key * (fillY / (WALL_H - .55)) ** 1.6; const fill0 = fillI, fill = [0, 1, 2].map(() => { const l = new THREE.PointLight(lightCol, 0, 14, 1.6); l.userData.f = null; scene.add(l); return l; });
   vmScene.add(new THREE.HemisphereLight(0xffffff, 0x334050, th.torch ? .35 : .7)); const vmSun = new THREE.DirectionalLight(th.sky ? 0xffd9b0 : lightCol, th.torch ? .7 : 1.5); vmSun.position.set(-.4, 1, .6); vmScene.add(vmSun);
   const vmFlash = new THREE.PointLight(TEAM_COL[0], 0, 3, 1.5); vmFlash.position.set(.2, -.1, -1); vmScene.add(vmFlash);
-  const models = makeModels(opts.humans), fx = makeFx(scene), surfKind = th.style === 'sand' || th.noCeil ? 'stone' : 'metal'; /* what a wall hit throws up: dust and chips on stone, sparks on ship plating */
+  const models = makeModels(opts.humans), fx = makeFx(scene), surfKind = th.style === 'sand' || th.noCeil ? 'stone' : 'metal', giTree = o => { if (world.gi) world.gi.patchTree(o.group || o); return o; }; /* actors, pickups, shields get the baked light too; what a wall hit throws up: dust and chips on stone, sparks on ship plating */
   { const ac = new THREE.Color(lightCol), am = Math.max(ac.r, ac.g, ac.b) || 1, ak = clamp(.55 + th.hemi * .35, .55, 1); fx.setAmbient(ak * (.5 + .5 * ac.r / am), ak * (.5 + .5 * ac.g / am), ak * (.5 + .5 * ac.b / am)); } /* lit smoke / dust takes the scene's light colour */
   const vmr = makeVmRig(), vms = {}; for (const k of ARSENAL) { try { vms[k] = models.viewmodel(k); } catch (e) { console.warn('[fps] WARN no viewmodel for', k, '- using rifle'); vms[k] = models.viewmodel('rifle'); } vms[k].group.visible = false; vms[k].group.scale.setScalar(.85); vmScene.add(vms[k].group); }
   const exitRing = new THREE.Mesh(new THREE.TorusGeometry(1.1, .07, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x60ff90).multiplyScalar(2) })); exitRing.visible = false; exitRing.layers.set(1); scene.add(exitRing);
@@ -179,22 +181,24 @@ async function run(root, opts, resolve) {
     if (q.shadow && key.shadow.mapSize.x !== q.shadow) { key.shadow.mapSize.set(q.shadow, q.shadow); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
     fill.forEach((l, i) => { l.visible = i < q.lights; });
     world.cones.visible = q.post > 0;
-    if (q.post && !post) post = makePost(renderer, scene, camera, vmScene, vmCam);
-    if (post) { post.gtao.enabled = !!q.ao; post.bloom.enabled = !!q.bloom; }
+    if (q.post && !post) post = makePost(renderer, scene, camera, vmScene, vmCam, { tm: tmName });
+    if (post) post.set(q); /* ao, bloom, aa, adapt */
+    renderer.toneMapping = post && q.post ? TM_TYPE[tmName] : THREE.ACESFilmicToneMapping; setExpo(expoV); /* the post chain applies exposure itself (AgX); the low tier keeps ACES */
     fx.setQuality(q.ao ? 'high' : q.post ? 'medium' : 'low'); softWant = !!(post && q.post && q.ao); if (!softWant) softOn(false); /* soft particles (high tier) read last frame's solid depth from the AO pass */
     resize();
   }
   // watchdog: under ~50 fps drop resolution first, then AO, shadows, bloom, and finally the whole post chain
   let fpsT = 0, fpsN = 0, fpsWarm = 2;
+  function setExpo(v) { expoV = v; if (post && q.post) { renderer.toneMappingExposure = 1; post.setExposure(v); } else renderer.toneMappingExposure = v; }
   function stepDown() {
-    if (q.pom) q.pom = 0; else if (q.res > .7) q.res *= .8; else if (q.ao) q.ao = 0; else if (q.shadow) q.shadow = 0; else if (q.bloom) q.bloom = 0; else if (q.post) { q.post = 0; q.lights = 0; } else return;
+    if (q.pom) q.pom = 0; else if (q.dof) q.dof = 0; else if (q.aa === 'taa') q.aa = 'smaa'; else if (q.res > .7) q.res *= .8; else if (q.ao) q.ao = 0; else if (q.shadow) q.shadow = 0; else if (q.bloom) q.bloom = 0; else if (q.post) { q.post = 0; q.lights = 0; } else return;
     log('quality step down', JSON.stringify(q)); applyQuality(); fpsWarm = 1.5;
   }
   // stage.power (0..1): ease the level's lighting toward th.lit (dark -> lit) over ~2.5 s
   let powerGoal = 0, powerV = 0;
   function stepPower(dt) {
     if (powerV === powerGoal || !th.lit) return; powerV += clamp(powerGoal - powerV, -dt / 2.5, dt / 2.5); const t = powerV, m = (a, b) => a + (b - a) * t;
-    world.setPower(t); hemi.intensity = m(th.hemi, th.lit.hemi); key.intensity = m(th.key, th.lit.key); fillI = fill0 * m(1, th.lit.key / th.key); scene.environmentIntensity = m(th.env, th.lit.env); renderer.toneMappingExposure = m(th.expo, th.lit.expo);
+    world.setPower(t); hemi.intensity = m(th.hemi, th.lit.hemi); key.intensity = m(th.key, th.lit.key); fillI = fill0 * m(1, th.lit.key / th.key); scene.environmentIntensity = m(th.env, th.lit.env); setExpo(m(th.expo, th.lit.expo)); if (post) post.resetAdapt();
   }
   function updateLights() {
     key.target.position.set(Math.round(P.pos.x), 0, Math.round(P.pos.z)); key.position.copy(key.target.position).addScaledVector(keyDir, 50);
@@ -314,7 +318,7 @@ async function run(root, opts, resolve) {
   let animLod = false, stepN = 0; // big skirmish (> 60 actors, set per step): LOS cap, path budget, animation LOD, spread spawns (see CLAUDE.md)
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
   let dummy = null, dmgEl = null; // firing range (opts.range): the target dummy and its damage counter
-  let swingT = 0, mouse0 = false, pressed = false, aiming = false, recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, tst = [{ k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }, { k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }], lastLog = 0, failT = 0, failWhy = '', ventT = 0, cp = null; // cp = campaign checkpoint (item 20): where/with what the player respawns after dying
+  let swingT = 0, mouse0 = false, pressed = false, aiming = /[?&]ads\b/.test(location.search), /* ?ads = start aiming (DoF screenshots) */ recoil = 0, vmKick = 0, shake = 0, bob = 0, swayX = 0, swayY = 0, stepD = 0, lowerT = 0, pendingW = -1, dmgFlash = 0, hudT = 0, mapT = 0, shots = 0, hits = 0, tst = [{ k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }, { k: 0, hs: 0, dd: 0, dt: 0, sf: 0, ht: 0, d: 0 }], lastLog = 0, failT = 0, failWhy = '', ventT = 0, cp = null; // cp = campaign checkpoint (item 20): where/with what the player respawns after dying
   let nearLimpet = null, stageI = -1, stage = null, st = {}, reachAt = null, objText = '', nearCon = null, nearPad = null;
   const radioQ = [], comms = []; let radioT = 0; const radioEls = [], feedEls = [];
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), vO = new THREE.Vector3(), vD = new THREE.Vector3(), vM = new THREE.Vector3(), vE = new THREE.Vector3();
@@ -343,7 +347,7 @@ async function run(root, opts, resolve) {
     if (kind === 'walker') { a.headR = 0; a.bodyHi = 2.5; a.eye = 2; a.aimY = 1.6; }
     if (kind === 'limpet') { a.headR = 0; a.bodyHi = .35; a.aimY = a.eye = .2; a.hitR = .25; }
     if (kind === 'saboteur') sfx('cloak', a.pos, .5);
-    if (kind !== 'player') { a.model = models.actor(kind, team, sc, team === 0 ? a.name : null); a.model.group.rotation.order = 'YXZ'; a.model.group.position.copy(a.pos); scene.add(a.model.group); }
+    if (kind !== 'player') { a.model = giTree(models.actor(kind, team, sc, team === 0 ? a.name : null)); a.model.group.rotation.order = 'YXZ'; a.model.group.position.copy(a.pos); scene.add(a.model.group); }
     actors.push(a); return a;
   }
   const P = mkActor('player', 0, cx(L.player.x), cx(L.player.y), 'Lt. Vale', 'auto'); P.isPlayer = true; P.eye = 1.62;
@@ -401,7 +405,7 @@ async function run(root, opts, resolve) {
     if (n.uc > n.uc0) { n.uc0 = n.uc; if (stage?.t === 'use' && a.team === 0) for (const c of world.consoles) if (!c.used && c.tag === stage.tag && Math.hypot(c.wx - a.pos.x, c.wz - a.pos.z) < 3.4) { useConsole(c); break; } }
     if (a.alive) collect(a); const w = a.weapons[a.cur], mag0 = w?.mag; if (w) updateWeapon(a, dt, n.fire, n.pressT > 0); if (w && w.mag < mag0) n.pressT = 0; n.pressT -= dt;
   }
-  function addPickup(type, x, z, temp) { const m = models.pickup(type); m.position.set(x, .9, z); scene.add(m); const p = { type, x, z, mesh: m, on: true, t: 0, temp }; pickups.push(p); return p; }
+  function addPickup(type, x, z, temp) { const m = giTree(models.pickup(type)); m.position.set(x, .9, z); scene.add(m); const p = { type, x, z, mesh: m, on: true, t: 0, temp }; pickups.push(p); return p; }
 
   // ------------------------------------------------------------ combat
   function spreadDir(d, deg) {
@@ -900,8 +904,8 @@ async function run(root, opts, resolve) {
 
   // ------------------------------------------------------------ setup actors
   function staticProp(p) {
-    if(p.kind==='air'){const m=models.station('air');m.position.set(cx(p.x),0,cx(p.y));scene.add(m);}
-    else if(p.kind==='vrax'){const m=models.actor('warden',1,1.14);m.group.position.set(cx(p.x),0,cx(p.y));scene.add(m.group);}
+    if(p.kind==='air'){const m=giTree(models.station('air'));m.position.set(cx(p.x),0,cx(p.y));scene.add(m);}
+    else if(p.kind==='vrax'){const m=giTree(models.actor('warden',1,1.14));m.group.position.set(cx(p.x),0,cx(p.y));scene.add(m.group);}
   }
   if (isClient) { for (const p of L.props) staticProp(p); } // everything alive comes from the host's snapshots
   else if (skirmish) {
@@ -962,7 +966,7 @@ async function run(root, opts, resolve) {
       p.on = false; p.mesh.visible = false; p.t = opts.range ? .3 : skirmish ? (p.type === 'shield' ? SHIELD_RESPAWN : 20) : 1e9; /* range: the ammo box is back at once */ sfx('pickup', a.isPlayer ? null : a.pos); }
   }
   // ------------------------------------------------------------ turret shield (item 21): pickup -> F places it ahead of you -> solid, absorbs enemy fire from the front, never regenerates
-  function addShield(team, x, z, yaw, hp, id) { const s = mkShield(id ?? shId++, team, x, z, yaw, hp); s.m = models.shield(team); s.m.group.position.set(x, 0, z); s.m.group.rotation.y = yaw; scene.add(s.m.group); shields.push(s); return s; }
+  function addShield(team, x, z, yaw, hp, id) { const s = mkShield(id ?? shId++, team, x, z, yaw, hp); s.m = models.shield(team); giTree(s.m.group); s.m.group.position.set(x, 0, z); s.m.group.rotation.y = yaw; scene.add(s.m.group); shields.push(s); return s; }
   function removeShield(s) { const i = shields.indexOf(s); if (i >= 0) shields.splice(i, 1); scene.remove(s.m.group); s.m.pane.material.dispose(); }
   function hurtShield(s, amt, at) {
     if (s.hp <= 0 || isClient) return; s.hp = Math.max(0, s.hp - amt); s.fl = .2; fx.burst(at, 5, TEAM_COL[s.team], 3, .3); const sp = { x: s.x, y: 1, z: s.z };
@@ -1066,7 +1070,7 @@ async function run(root, opts, resolve) {
     pumpRadio(dt); decayFx(dt);
     if (auto && time > (opts.maxTime || 1800)) { log('autoplay timeout', objText, 'near', nearCon && nearCon.label, 'path', P.ai.path && P.ai.path.length, 'target', P.ai.target && P.ai.target.name); finish(false, 'autoplay timeout'); }
     if (auto && time - lastLog > 10) { lastLog = time; let a0 = 0, a1 = 0; for (const a of actors) if (a.alive) a.team ? a1++ : a0++;
-      log(`t=${time | 0}s pos=${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} hp=${P.hp | 0} shots=${shots} hits=${hits} kills=${P.kills} alive ${a0}v${a1} stage=${stageI} score=${score} sim=${(simT / Math.max(1, simN)).toFixed(2)}/${simPk.toFixed(1)}ms actors=${actors.length}`); simT = simN = simPk = 0; }
+      log(`t=${time | 0}s pos=${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} hp=${P.hp | 0} shots=${shots} hits=${hits} kills=${P.kills} alive ${a0}v${a1} stage=${stageI} score=${score} sim=${(simT / Math.max(1, simN)).toFixed(2)}/${simPk.toFixed(1)}ms actors=${actors.length}${infoOn ? ` gl=${renderer.info.render.calls}calls/${renderer.info.render.triangles}tris tex=${renderer.info.memory.textures} geo=${renderer.info.memory.geometries} adapt=${post && q.post && q.adapt ? post.adaptValue() : '-'}` : ''}`); simT = simN = simPk = 0; }
   }
   function hud() {
     const w = P.weapons[P.cur];
@@ -1161,7 +1165,7 @@ async function run(root, opts, resolve) {
     if (P.flashT > 0) P.flashT -= dt; else vm.flash.visible = false;
     vm.glowMat.color.setHex(w.key==='rivet'?0xff6a20:w.key==='arc'?0xb580ff:0xe0b43a).multiplyScalar(w.key === 'lance' ? 1.5 + P.charge / w.def.charge * 7 : w.mag ? 2 : .25);
     stepPower(dt); updateLights();
-    if (opts.drawEvery !== undefined && (!opts.drawEvery || drawN++ % opts.drawEvery)) { /* test: skip the GPU draw */ } else if (post && q.post) { post.render(dt, time); if (softWant) softOn(true); } else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+    if (opts.drawEvery !== undefined && (!opts.drawEvery || drawN++ % opts.drawEvery)) { /* test: skip the GPU draw */ } else if (post && q.post) { if (infoOn) renderer.info.reset(); dofW += ((aiming && P.alive && q.dof ? 1 : 0) - dofW) * Math.min(1, 8 * dt); if (dofW > .01) { camera.getWorldDirection(vD); post.setDof(dofW, rayGrid(camera.position.x, camera.position.y, camera.position.z, vD.x, vD.y, vD.z, 60)); } else post.setDof(0, 8); post.render(dt, time); if (softWant) softOn(true); } else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
     // crosshair / overlays
     const spread = w.def.spread + P.heat + Math.hypot(P.vel.x, P.vel.z) * .22 + (P.onGround ? 0 : 2);
     el.x.style.setProperty('--g', (4 + spread * (aiming ? 2 : 4.5)) + 'px'); el.x.style.opacity = P.alive ? 1 : 0; el.x.classList.toggle('ads', aiming && w.key !== 'lance');
@@ -1227,7 +1231,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
     cancelAnimationFrame(raf); clearTimeout(raf); raf = 0; cancelAnimationFrame(raf2); timers.forEach(clearTimeout);
     for (const [t, ev, fn, o] of listeners) t.removeEventListener(ev, fn, o);
     if (locked()) document.exitPointerLock();
-    disposeAll(scene, vmScene); if (post) post.dispose(); envRT.dispose(); key.dispose(); if (torch.dispose) torch.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* context already gone */ }
+    disposeAll(scene, vmScene); if (post) post.dispose(); if (world.gi) world.gi.dispose(); envRT.dispose(); key.dispose(); if (torch.dispose) torch.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* context already gone */ }
     audio.close(); root.replaceChildren(); if (window.__fps === dbg) delete window.__fps;
     log('cleanup done'); resolve(result);
   }

@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { disposeTrees } from './dispose.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildProps, buildDecals, buildStructure } from './fps-props.js';
+import { bakeGI } from './fps-gi.js';
 import { CELL, WALL_H, CRATE_H, FLOOR, WALL, WINDOW, CRATE, DOOR, CONSOLE, LM } from './fps-levels.js';
 
 // style: clean | iron | lattice | sand. amb = baked fill, hemi = sky fill, key = shadow-casting key light, env = reflection strength
@@ -483,7 +484,8 @@ function makeSky(th) {
   return { mesh, sun };
 }
 // Image-based lighting: prefilter a tiny stand-in room (or the outdoor sky) lit in the theme's colours.
-export function makeEnv(renderer, world) {
+export function makeEnv(renderer, world, hdri) { // hdri = equirect texture (fps-hdri.js) for the planet themes: real-sky reflections/IBL instead of the procedural probe
+  if (hdri) { const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromEquirectangular(hdri); pm.dispose(); hdri.dispose(); return rt; }
   const th = world.th, s = new THREE.Scene(), basic = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide });
   if (th.sky) { const sk = new THREE.Mesh(world.sky.mesh.geometry, world.sky.mesh.material); s.add(sk); const gnd = new THREE.Mesh(new THREE.CircleGeometry(280, 24).rotateX(-Math.PI / 2), basic(th.floor, .55)); gnd.position.y = -1.6; s.add(gnd); }
   else {
@@ -683,6 +685,8 @@ export function buildWorld(L, opt = {}) {
     s = Math.min(1.1, s) * .62; let ao = 0; for (const [i2, j2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solidish(x + i2, y + j2)) ao++;
     const k = 1 - ao * .06; lc[i] = (th.amb + th.light[0] * s) * k; lc[i + 1] = (th.amb + th.light[1] * s) * k; lc[i + 2] = (th.amb + th.light[2] * s) * k;
   }
+  // opt.gi (medium/high): the baked light-probe grid (fps-gi.js) replaces this flat fill: instance colours go neutral and every material reads the grid per fragment
+  let gi = null; if (opt.gi) { try { gi = bakeGI(L, th, lc); lc.fill(1); } catch (e) { console.warn('[fps] WARN gi:', e.message); gi = null; } }
   const wallLight = (x, y) => { let r = 0, gg = 0, b = 0, n = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.open(x + i, y + j)) { const k = (x + i + (y + j) * W) * 3, wgt = (i && j) ? .5 : 1; r += lc[k] * wgt; gg += lc[k + 1] * wgt; b += lc[k + 2] * wgt; n += wgt; }
     return n ? col.setRGB(r / n, gg / n, b / n) : col.setRGB(.3, .3, .3); };
@@ -806,7 +810,8 @@ export function buildWorld(L, opt = {}) {
   let powerBase = null;
   const setPower = t => { const k = th.lit?.k ?? 3.5; powerBase ||= (g.traverse(o => { if (o.isInstancedMesh && o.instanceColor && o.material !== cones.material) (powerBase ||= new Map()).set(o, o.instanceColor.array.slice()); }), powerBase || new Map());
     for (const [m, base] of powerBase) { const f = m.material === trims.material ? 1 + (1 / dim - 1) * t : 1 + (k - 1) * t, a = m.instanceColor.array; for (let i = 0; i < a.length; i++) a[i] = base[i] * f; m.instanceColor.needsUpdate = true; } };
-  return { group: g, doors, consoles, pads, sky, th, fixtures, cones, vents, ready, setQuality, setPower, get scanned() { return scanMats.length > 0; } };
+  if (gi) gi.patchTree(g, false);
+  return { group: g, gi, doors, consoles, pads, sky, th, fixtures, cones, vents, ready, setQuality, setPower, get scanned() { return scanMats.length > 0; } };
 }
 
 export const disposeAll = (...roots) => { disposeTrees(roots); };

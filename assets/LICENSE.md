@@ -270,3 +270,11 @@
 - `assets/props/korean_fire_extinguisher_01/textures/korean_fire_extinguisher_01_paper_nor_gl_1k.jpg` caaa26dd438e827e994c69605091d58ecc6a152813ece776cc561e0b24a8433a (267306 bytes)
 - total 1618310 bytes
 
+
+## assets/hdri/ (environment reflection / image-based light, planet-surface themes only)
+
+All four are Poly Haven HDRIs, **CC0 1.0** (https://polyhaven.com/license), 1k Radiance `.hdr`, downloaded 2026-11-18 from `https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/<id>_1k.hdr`. Used by `src/fps-hdri.js` through `makeEnv` (the visible sky stays procedural); the game runs without them (procedural probe).
+- `assets/hdri/kessar.hdr` = Valley of Desolation (https://polyhaven.com/a/valley_of_desolation), 1481806 bytes; theme `kessar`.
+- `assets/hdri/ice.hdr` = Snow Field (https://polyhaven.com/a/snow_field), 1364880 bytes; theme `ice`.
+- `assets/hdri/earth.hdr` = Drakensberg Solitary Mountain, pure sky (https://polyhaven.com/a/drakensberg_solitary_mountain_puresky), 1081235 bytes; themes `earth`, `skyhook`.
+- `assets/hdri/ashfall.hdr` = Rogland Sunset (https://polyhaven.com/a/rogland_sunset), 1487232 bytes; theme `ashfall`.
