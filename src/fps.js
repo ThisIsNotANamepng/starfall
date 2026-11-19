@@ -7,6 +7,7 @@ import { buildWorld, makeEnv, disposeAll } from './fps-world.js';
 import { skyShow } from './fps-sky.js';
 import { makeModels, TEAM_COL } from './fps-models.js';
 import { makeFx } from './fps-fx.js';
+import { makeVmRig } from './fps-vmrig.js';
 import { makePost } from './fps-post.js';
 import { createAudio } from './fps-audio.js';
 import { showLoading, paint } from './loading.js';
@@ -159,13 +160,17 @@ async function run(root, opts, resolve) {
   let fillI = 24 * th.key * (fillY / (WALL_H - .55)) ** 1.6; const fill0 = fillI, fill = [0, 1, 2].map(() => { const l = new THREE.PointLight(lightCol, 0, 14, 1.6); l.userData.f = null; scene.add(l); return l; });
   vmScene.add(new THREE.HemisphereLight(0xffffff, 0x334050, th.torch ? .35 : .7)); const vmSun = new THREE.DirectionalLight(th.sky ? 0xffd9b0 : lightCol, th.torch ? .7 : 1.5); vmSun.position.set(-.4, 1, .6); vmScene.add(vmSun);
   const vmFlash = new THREE.PointLight(TEAM_COL[0], 0, 3, 1.5); vmFlash.position.set(.2, -.1, -1); vmScene.add(vmFlash);
-  const models = makeModels(opts.humans), fx = makeFx(scene);
-  const vms = {}; for (const k of ARSENAL) { try { vms[k] = models.viewmodel(k); } catch (e) { console.warn('[fps] WARN no viewmodel for', k, '- using rifle'); vms[k] = models.viewmodel('rifle'); } vms[k].group.visible = false; vms[k].group.scale.setScalar(.85); vmScene.add(vms[k].group); }
+  const models = makeModels(opts.humans), fx = makeFx(scene), surfKind = th.style === 'sand' || th.noCeil ? 'stone' : 'metal'; /* what a wall hit throws up: dust and chips on stone, sparks on ship plating */
+  { const ac = new THREE.Color(lightCol), am = Math.max(ac.r, ac.g, ac.b) || 1, ak = clamp(.55 + th.hemi * .35, .55, 1); fx.setAmbient(ak * (.5 + .5 * ac.r / am), ak * (.5 + .5 * ac.g / am), ak * (.5 + .5 * ac.b / am)); } /* lit smoke / dust takes the scene's light colour */
+  const vmr = makeVmRig(), vms = {}; for (const k of ARSENAL) { try { vms[k] = models.viewmodel(k); } catch (e) { console.warn('[fps] WARN no viewmodel for', k, '- using rifle'); vms[k] = models.viewmodel('rifle'); } vms[k].group.visible = false; vms[k].group.scale.setScalar(.85); vmScene.add(vms[k].group); }
   const exitRing = new THREE.Mesh(new THREE.TorusGeometry(1.1, .07, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x60ff90).multiplyScalar(2) })); exitRing.visible = false; exitRing.layers.set(1); scene.add(exitRing);
+  /* the AO pass's depth texture must not be sampled before the pass has allocated it at its final size (the stale-size storage would stay attached to the resized target), so it is switched on after the first post frame and off during every resize */
+  let softWant = false, softIs = false; const softOn = on => { if (on === softIs) return; softIs = on; fx.setDepth(on ? post.gtao.depthTexture : null, camera.near, camera.far); };
   function resize() {
+    softOn(false);
     const w = wrap.clientWidth || innerWidth, h = wrap.clientHeight || innerHeight, s = Math.min(devicePixelRatio || 1, Math.sqrt(q.px * q.res / (w * h)));
     const pw = Math.max(2, Math.round(w * s)), ph = Math.max(2, Math.round(h * s));
-    renderer.setPixelRatio(1); renderer.setSize(pw, ph, false); if (post) post.setSize(pw, ph); fx.setScale(ph, camera.fov);
+    renderer.setPixelRatio(1); renderer.setSize(pw, ph, false); if (post) post.setSize(pw, ph); fx.setScale(ph, camera.fov, pw);
     camera.aspect = vmCam.aspect = w / h; camera.updateProjectionMatrix(); vmCam.updateProjectionMatrix();
   }
   function applyQuality() {
@@ -176,6 +181,7 @@ async function run(root, opts, resolve) {
     world.cones.visible = q.post > 0;
     if (q.post && !post) post = makePost(renderer, scene, camera, vmScene, vmCam);
     if (post) { post.gtao.enabled = !!q.ao; post.bloom.enabled = !!q.bloom; }
+    fx.setQuality(q.ao ? 'high' : q.post ? 'medium' : 'low'); softWant = !!(post && q.post && q.ao); if (!softWant) softOn(false); /* soft particles (high tier) read last frame's solid depth from the AO pass */
     resize();
   }
   // watchdog: under ~50 fps drop resolution first, then AO, shadows, bloom, and finally the whole post chain
@@ -418,9 +424,9 @@ async function run(root, opts, resolve) {
       spread += Math.hypot(a.vel.x, a.vel.z) * .22 + (a.onGround ? 0 : 2); if (ads) spread *= .45; if (a.crouch) spread *= .7;
       if (w.key === 'lmg' && (ads || a.crouch)) spread *= .5;
       if (mine) { vM.set(.2, -.15, -.8).applyQuaternion(camera.quaternion).add(camera.position);
-        recoil += def.kick; vmKick += def.kick; shake = Math.min(1.2, shake + def.kick * .12); shots++;
-        const vm = vms[w.key]; vm.flash.visible = true; vm.flash.rotation.z = Math.random() * 6; models.flashFrame(true); a.flashT = .05; vmFlash.intensity = 6; }
-      else { vM.copy(vO).addScaledVector(vD, 1.05); vM.y -= .26; a.flashT = .06; models.flashFrame(false); }
+        recoil += def.kick; vmKick += def.kick; shake = Math.min(1.2, shake + def.kick * .12); shots++; vmr.kick(vms[w.key], Math.min(1.6, .6 + def.kick * .35));
+        const vm = vms[w.key]; vm.flash.visible = true; vm.flash.rotation.z = Math.random() * 6; models.flashFrame(vm); a.flashT = .05; vmFlash.color.setHex(FLCOL[vm.flashStyle] || 0xffc070); vmFlash.intensity = 6; ejectCase(a, w, vm); }
+      else { vM.copy(vO).addScaledVector(vD, 1.05); vM.y -= .26; a.flashT = .06; models.flashFrame(false); ejectCase(a, w, null); }
     } else {
       const t = a.ai.target;
       if (t) { let lead = 0; if (def.proj) lead = dist(a, t) / def.proj.speed;
@@ -441,6 +447,11 @@ async function run(root, opts, resolve) {
     a.heat = Math.min(def.max, a.heat + def.add);
     for (const o of actors) if (o.team !== a.team && o.alive && !o.ai.alert && dist(a, o) < 26) o.ai.alert = true;
   }
+  // ejected casings: the player's gun spits them from its port, bots within 14 m of the camera too (kinds: 0 heat cell, 1 shotshell, 2 brass)
+  const EJ = { sidearm: 0, rifle: 0, carbine: 0, lmg: 0, scatter: 1, marksman: 2 }, FLCOL = { ball: 0xffc070, pulse: 0xa8d8ff, arc: 0xc0a8ff, heavy: 0xff9040 }, ecP = new THREE.Vector3(), ecV = new THREE.Vector3();
+  function ejectCase(a, w, vm) { const k = EJ[w.key]; if (k === undefined) return;
+    if (vm && vm.eject) { ecP.set(vm.eject[0], vm.eject[1], vm.eject[2]); vm.group.localToWorld(ecP); ecP.applyMatrix4(camera.matrixWorld); ecV.set(1.6 + Math.random() * 1.2, 1.2 + Math.random() * 1.1, .3 + Math.random() * .8).applyQuaternion(camera.quaternion); ecV.x += P.vel.x * .5; ecV.z += P.vel.z * .5; fx.casing(ecP, ecV, k); }
+    else if (!vm && dist(P, a) < 14) { const c = Math.cos(a.yaw), sn = Math.sin(a.yaw), sp = 1.4 + Math.random(); ecP.set(a.pos.x - sn * .4 + c * .25, a.pos.y + a.eye * .8, a.pos.z - c * .4 - sn * .25); ecV.set(c * sp, 1.3 + Math.random(), -sn * sp); fx.casing(ecP, ecV, k); } }
   function smokeHit(o, d, max) {
     let out = max;
     for (const c of smoke) { const px=c.pos.x-o.x, py=c.pos.y-o.y, pz=c.pos.z-o.z, t=px*d.x+py*d.y+pz*d.z, rr=px*px+py*py+pz*pz-t*t;
@@ -475,12 +486,12 @@ async function run(root, opts, resolve) {
     for(const h of targets){const b=h.b, blocked=slabFront(b,a,def); if(b.team===a.team&&!blocked)continue;end=h.t;
       let dm=def.dmg*dmgScale(a,b);if(def.fall&&h.t>def.fall[0])dm*=1-(1-def.fall[2])*Math.min(1,(h.t-def.fall[0])/(def.fall[1]-def.fall[0]));
       if(h.head)dm*=headMult(def,b);
-      v1.copy(vO).addScaledVector(d,h.t);if(b!==P)fx.burst(v1,7,b.shield>0?0x7fe8ff:b.K.machine?0xffc060:0xff3020,3,.3);
+      v1.copy(vO).addScaledVector(d,h.t);if(b!==P)fx.hit(v1,d.x,d.y,d.z,b.shield>0?'shield':b.K.machine?'metal':'flesh');
       if(b.team!==a.team || blocked)damage(b,dm,a,h.head&&!isRobot(b),def,h.head&&isRobot(b)); if(blocked||remaining--<=0)break;end=wallT;
     }
     v1.copy(vO).addScaledVector(d,end);fx.tracer(vM,v1,def.slug?3:def.beam?2:a.team,def.slug?.014:def.beam?.09:.028,def.slug?.045:def.beam?.28:.07);
     if(shHit&&end===wallT){hurtShield(shHit,def.dmg*dmgScale(a,P),v1);return;}
-    if(end===wallT&&wallT<def.range){fx.burst(v1,6,TEAM_COL[a.team],3.5,.35,nx,ny,nz);fx.decal(v1,nx,ny,nz,def.beam?1.8:1);}
+    if(end===wallT&&wallT<def.range){fx.impact(v1,nx,ny,nz,def.beam?'plasma':surfKind,TEAM_COL[a.team],def.beam?1.4:def.slug?1.3:1);}
   }
   const coneG = (() => { const v = [0, 0, 0], ix = []; for (let i = 0; i <= 12; i++) { const an = -.824 + 1.648 * i / 12; v.push(Math.sin(an) * 16, 0, -Math.cos(an) * 16); if (i) ix.push(0, i, i + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); return g; })();
   const coneM = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -514,7 +525,7 @@ async function run(root, opts, resolve) {
       if(p.bounce && hit && p.life>0){p.pos.addScaledVector(d,-.04); const dot=p.vel.x*nx+p.vel.y*ny+p.vel.z*nz;p.vel.x-=1.6*dot*nx;p.vel.y-=1.6*dot*ny;p.vel.z-=1.6*dot*nz;p.vel.multiplyScalar(.7);continue;}
       if ((!p.bounce && hit) || p.life <= 0) { p.on = false; p.mesh.visible = false; if (p.gm) p.gm.visible = false;
         if (hitS) hurtShield(hitS, def.dmg * dmgScale(p.owner, P), p.pos);
-        if (def.proj.radius) boom(p.pos, def, p.owner); else { fx.burst(p.pos, 5, 0xff6a40, 3, .25); if (hitA) damage(hitA, def.dmg * dmgScale(p.owner, hitA), p.owner, false, def); else if (!hitS) fx.decal(p.pos,nx,ny,nz,.45); } } }
+        if (def.proj.radius) boom(p.pos, def, p.owner); else { if (hitA) { fx.hit(p.pos, d.x, d.y, d.z, hitA.K.machine ? 'metal' : 'flesh'); damage(hitA, def.dmg * dmgScale(p.owner, hitA), p.owner, false, def); } else if (!hitS) fx.impact(p.pos, nx, ny, nz, surfKind, 0xff6a40, .8); else fx.burst(p.pos, 5, 0xff6a40, 3, .25); } } }
   }
   function slabFront(t, src, w = {}) { if (!src || !t.slab || t.slabT>0 || w.pierce) return false; const d=dist(t,src)||1; return (-(src.pos.x-t.pos.x)*Math.sin(t.yaw)-(src.pos.z-t.pos.z)*Math.cos(t.yaw))/d>Math.SQRT1_2; }
   function damage(t, amt, src, head, weapon = {}, armor = false) {
@@ -1138,20 +1149,18 @@ async function run(root, opts, resolve) {
     const sh = shake * .035, w = P.weapons[P.cur], bobK = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 5) * (P.onGround ? 1 : 0);
     camera.position.set(P.pos.x + (Math.random() - .5) * sh, P.pos.y + P.eye + Math.sin(bob * 2) * .035 * bobK + (Math.random() - .5) * sh, P.pos.z + (Math.random() - .5) * sh);
     camera.rotation.set(P.pitch + recoil * .012 + (Math.random() - .5) * sh * .4, P.yaw, P.alive ? Math.sin(bob) * .004 * bobK : Math.min(.9, P.deadT * 1.5));
-    const zoom = aiming && P.alive ? w.def.zoomFov : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); fx.setScale(renderer.domElement.height, camera.fov); }
+    const zoom = aiming && P.alive ? w.def.zoomFov : 75 + (keys.ShiftLeft && bobK > .9 ? 5 : 0); if (Math.abs(camera.fov - zoom) > .1) { camera.fov += (zoom - camera.fov) * Math.min(1, 14 * dt); camera.updateProjectionMatrix(); fx.setScale(renderer.domElement.height, camera.fov, renderer.domElement.width); }
     world.sky.mesh.position.copy(camera.position); sky.tick(dt, camera); squadMarks(); fadeTags(); dummyMark();
     fxLight.intensity *= Math.exp(-22 * dt); vmFlash.intensity *= Math.exp(-30 * dt);
     // viewmodel
-    swayX *= Math.exp(-10 * dt); swayY *= Math.exp(-10 * dt);
     for (const k of ARSENAL) vms[k].group.visible = false;
-    swingT = Math.max(0, swingT - dt); const vm = vms[swingT > 0 ? 'hookaxe' : w.key], rp = P.reloadT > 0 ? Math.sin((1 - P.reloadT / w.def.reload) * Math.PI) : 0, low = Math.max(lowerT > 0 || pendingW >= 0 ? 1 : Math.max(0, P.switchT / .23 - .0), rp * .8), ads = aiming ? 1 : 0;
+    swingT = Math.max(0, swingT - dt); const vm = vms[swingT > 0 ? 'hookaxe' : w.key], low = lowerT > 0 || pendingW >= 0 ? 1 : Math.max(0, P.switchT / .23 - .0);
     vm.group.visible = P.alive && !(aiming && ['lance','marksman','coil'].includes(w.key) && swingT <= 0); if (vm.swing) vm.swing(swingT > 0 ? 1 - swingT / .55 : 0);
-    vm.group.position.set(.23 - ads * .14 + swayX + Math.cos(bob) * .012 * bobK, -.23 + ads * .05 + swayY - Math.abs(Math.sin(bob)) * .014 * bobK - Math.min(1, low) * .3 + (P.vel.y * -.004), -.6 + vmKick * .05 + (P.charge > 0 ? (Math.random() - .5) * .006 : 0));
-    vm.group.rotation.set(vmKick * .09 - Math.min(1, low) * .7 - swayY * 2, swayX * -3 + ads * .0, rp * .45 + swayX * -2);
+    vmr.step(dt, { vm, ads: aiming && swingT <= 0 && P.alive, sprint: !!keys.ShiftLeft && bobK > .9 && !mouse0, low, bob, bobK, onGround: P.onGround, vy: P.vel.y, reloadP: P.reloadT > 0 ? 1 - P.reloadT / w.def.reload : 0, charge: P.charge, empty: w.mag <= 0, time });
     if (P.flashT > 0) P.flashT -= dt; else vm.flash.visible = false;
     vm.glowMat.color.setHex(w.key==='rivet'?0xff6a20:w.key==='arc'?0xb580ff:0xe0b43a).multiplyScalar(w.key === 'lance' ? 1.5 + P.charge / w.def.charge * 7 : w.mag ? 2 : .25);
     stepPower(dt); updateLights();
-    if (opts.drawEvery !== undefined && (!opts.drawEvery || drawN++ % opts.drawEvery)) { /* test: skip the GPU draw */ } else if (post && q.post) post.render(dt, time); else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+    if (opts.drawEvery !== undefined && (!opts.drawEvery || drawN++ % opts.drawEvery)) { /* test: skip the GPU draw */ } else if (post && q.post) { post.render(dt, time); if (softWant) softOn(true); } else { renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); renderer.render(vmScene, vmCam); }
     // crosshair / overlays
     const spread = w.def.spread + P.heat + Math.hypot(P.vel.x, P.vel.z) * .22 + (P.onGround ? 0 : 2);
     el.x.style.setProperty('--g', (4 + spread * (aiming ? 2 : 4.5)) + 'px'); el.x.style.opacity = P.alive ? 1 : 0; el.x.classList.toggle('ads', aiming && w.key !== 'lance');
@@ -1260,7 +1269,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   on(document, 'mousemove', e => { if (bigMap && state === 'play' && !paused) { const { S } = mapScale(), r = mapCtx.canvas.getBoundingClientRect(); mcx = clamp(mcx + e.movementX * S / r.width, 0, S); mcy = clamp(mcy + e.movementY * S / r.height, 0, S); return; }
     if (!locked() || state !== 'play' || paused || reading || !P.alive) return;
     const s = .0022 * (opts.sensitivity || 1) * camera.fov / 75; P.yaw -= e.movementX * s; P.pitch = clamp(P.pitch - e.movementY * s, -1.5, 1.5);
-    swayX = clamp(swayX - e.movementX * .00012, -.03, .03); swayY = clamp(swayY + e.movementY * .00012, -.03, .03); });
+    vmr.look(e.movementX, e.movementY); });
   on(wrap, 'mousedown', e => { if (state !== 'play' || paused) return; if (reading) return closePad(); if (!locked() && !auto) return lock();
     if (bigMap && e.button === 0) { drag = { x: mcx, y: mcy }; return; }
     if (e.button === 0) { mouse0 = true; pressed = true; if (clientN) clientN.cnt.pc++; } else if (e.button === 2) aiming = true; });
@@ -1271,7 +1280,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
 
-  const dbg = { sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, orderSplit, orderLine, selectAlly, sel, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
+  const dbg = { fx, renderer, scene, vmScene, camera, vmCam, setAim: v => { aiming = v; }, reload, sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, orderSplit, orderLine, selectAlly, sel, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
   if (opts.shield) { P.kit = SHIELD.hp; if (opts.shield !== 'carry') placeShield(P); if (opts.shield === 'front' && shields[0]) { const s = shields[0]; P.pos.set(s.x + s.fx * 3.5, 0, s.z + s.fz * 3.5); P.yaw += Math.PI; } } // debug: ?shield=place deploys one ahead of the player, =front then views it from the other side
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
