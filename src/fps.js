@@ -434,9 +434,10 @@ async function run(root, opts, resolve, res = {}) {
       const mine = a === P, ads = mine ? aiming : a.aim, p = a.pitch + (mine ? recoil * .012 : 0); vD.set(-Math.sin(a.yaw) * Math.cos(p), Math.sin(p), -Math.cos(a.yaw) * Math.cos(p));
       spread += Math.hypot(a.vel.x, a.vel.z) * .22 + (a.onGround ? 0 : 2); if (ads) spread *= .45; if (a.crouch) spread *= .7;
       if (w.key === 'lmg' && (ads || a.crouch)) spread *= .5;
-      if (mine) { vM.set(.2, -.15, -.8).applyQuaternion(camera.quaternion).add(camera.position);
+      if (mine) { const vm = vms[w.key]; /* shot starts where the gun's muzzle is drawn: viewmodel flash -> screen point (vmCam) -> world ray (camera) */
+        vm.flash.getWorldPosition(vM).project(vmCam); vM.z = .5; vM.unproject(camera).sub(camera.position).setLength(.8).add(camera.position);
         const rk = def.kick * .6; /* felt recoil -40 % (user, 2026-11-19) */ recoil += rk; vmKick += rk; shake = Math.min(1.2, shake + rk * .12); shots++; vmr.kick(vms[w.key], .6 * Math.min(1.6, .6 + def.kick * .35));
-        const vm = vms[w.key]; vm.flash.visible = true; vm.flash.rotation.z = Math.random() * 6; models.flashFrame(vm); a.flashT = .05; vmFlash.color.setHex(FLCOL[vm.flashStyle] || 0xffc070); vmFlash.intensity = 6; ejectCase(a, w, vm); }
+        vm.flash.visible = true; vm.flash.rotation.z = Math.random() * 6; models.flashFrame(vm); a.flashT = .05; vmFlash.color.setHex(FLCOL[vm.flashStyle] || 0xffc070); vmFlash.intensity = 6; ejectCase(a, w, vm); }
       else { vM.copy(vO).addScaledVector(vD, 1.05); vM.y -= .26; a.flashT = .06; models.flashFrame(false); ejectCase(a, w, null); }
     } else {
       const t = a.ai.target;
