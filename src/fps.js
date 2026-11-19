@@ -376,11 +376,12 @@ async function run(root, opts, resolve) {
   function respawn(a) {
     const s = pickSpawn(a.team), big = animLod && !a.remote && !a.isPlayer, sp = big ? spreadAt(s, 1 + Math.random() * 12) : { x: cx(s.x), z: cx(s.y) }; a.pos.set(sp.x, a.fly ? 2.1 : 0, sp.z); a.vel.set(0, 0, 0);
     if (a.remote && a.team === 0 && P.alive) { a.pos.set(P.pos.x + Math.cos(P.yaw) * 1.4, 0, P.pos.z - Math.sin(P.yaw) * 1.4); collide(a.pos, a.r, false); } /* a friendly respawns beside the host */ a.hp = a.maxHp; a.shield = a.maxShield; a.alive = true; a.deadT = 0; a.reloadT = a.charge = a.heat = 0; if (skirmish) a.kit = 0; // a skirmish death drops the carried shield; a campaign checkpoint keeps it
-    for (const w of a.weapons) { w.mag = w.def.mag; w.reserve = w.def.reserve || 0; }
+    for (const [i, w] of a.weapons.entries()) { const c0 = a.remote && !skirmish && a.cp?.ammo[i]; w.mag = c0 ? c0[0] : w.def.mag; w.reserve = c0 ? c0[1] : w.def.reserve || 0; }
+    a.air = airMax;
     a.slab=a.K.slab||0;a.slabT=a.stunT=0;a.chirpT=-1;a.ai.spinAt=0; a.ai.target = null; a.ai.path = null; a.ai.goalCell = -1;
     resetModel(a); a.onGround = true; if (a.isPlayer) P.pitch = 0;
     if (a.isPlayer && skirmish) Object.assign(grenades, gInit()); // skirmish: back with a full grenade belt (campaign: the checkpoint's count)
-    if (a.remote) { a.net.gren = gInit(); hostN?.teleport(a); }
+    if (a.remote) { a.net.gren = !skirmish && a.cp ? { ...a.cp.gren } : gInit(); hostN?.teleport(a); }
   }
   function resetModel(a) { a.deadT = 0; if (a.model) { const m = a.model; m.group.visible = true; m.group.rotation.set(0, a.yaw, 0); if (m.tag) m.tag.visible = true; if (m.blob) m.blob.visible = true; if (m.legL) for (const o of [m.legL, m.legR, m.shinL, m.shinR, m.upper, m.head]) o.rotation.set(0, 0, 0); } }
   // co-op: the friend's body. Same actor/weapon code as everyone else; remoteUpdate (below) feeds it the input they report. UEN weapons for both teams, real host-authoritative ammo (sent to the friend as `am`).
@@ -805,6 +806,7 @@ async function run(root, opts, resolve) {
     if(!['kill','waves','hold','defend','use','destroy','reach','boss'].includes(stage.t)){console.warn('[fps] WARN unknown stage type',stage.t);stage={...stage,t:'kill'};}
     st = { wave: 0, timer: stage.timer || stage.time || 0, spawnT: 2.5, phase: 0, n: 0, pi: 0, each:0, arrived:!stage.area||stage.t==='hold', elapsed:0 };
     if (P.alive && !isClient) { cp = { x: P.pos.x, z: P.pos.z, yaw: P.yaw, ammo: P.weapons.map(w => [w.mag, w.reserve]), gren: { ...grenades } }; if (stageI) toast('Checkpoint'); } // every stage boundary is a checkpoint
+    if (!skirmish && !isClient) for (const a of actors) if (a.remote) a.cp = { ammo: a.weapons.map(w => [w.mag, w.reserve]), gren: { ...a.net.gren } }; // a friend respawns with what they had at stage start, like the host
     for(const e of L.ents)if(e.stage===stageI)spawnEntity(e);
     for(const p of L.props)if(p.stage===stageI&&['core','guard'].includes(p.kind))spawnProp(p);
     for(const p of L.props)if(p.stage===stageI&&p.kind==='held'){const a=mkActor(p.ak||'officer',0,cx(p.x),cx(p.y),p.name,'guard');a.held=true;a.maxHp=a.hp=300;a.maxShield=a.shield=100;}
@@ -813,7 +815,7 @@ async function run(root, opts, resolve) {
     const escortName=stage.escort || (stage.vip?'Dr. Thessaly':null);
     if(escortName){const p=L.props.find(p=>p.kind==='vip'&&p.name===escortName);st.vip=joinAlly(escortName,'vip',p||L.player);const v=st.vip;v.isVip=true;if(v.maxHp<400){v.maxHp=v.hp=400;v.maxShield=v.shield=150;}}
     if(stage.carry){P.cur=P.weapons.findIndex(w=>w.key==='sidearm');P.charge=P.reloadT=0;pendingW=-1;log('carry',stage.carry);}
-    if(stage.air){airMax=typeof stage.air==='number'?stage.air:90;if(!prevStage?.air)oxygen=airMax;else oxygen=Math.min(oxygen,airMax);}
+    if(stage.air){airMax=typeof stage.air==='number'?stage.air:90;if(!prevStage?.air)oxygen=airMax;else oxygen=Math.min(oxygen,airMax);for(const a of actors)if(a.remote)a.air=prevStage?.air?Math.min(a.air??airMax,airMax):airMax;}
     if(stage.alarm){alarm=false;for(const a of actors)if(a.team===1){a.ai.alert=false;a.ai.target=null;a.ai.path=null;}}
     if (stage.t === 'reach') { const pr = stage.at && L.props.find(p => p.name === stage.at || p.kind === stage.at), e = pr || L.exit;
       if(stage.at&&!pr)console.warn('[fps] WARN missing reach prop',stage.at,'using exit');
@@ -853,7 +855,8 @@ async function run(root, opts, resolve) {
     if(st.vip&&!st.vip.alive)return finish(false,st.vip.name+' was lost.');
     if(stage.air){const tile=cellOf(P.pos.x)+cellOf(P.pos.z)*W;if(L.pressure?.[tile])oxygen=Math.min(airMax,oxygen+dt*15);else oxygen-=dt;
       if(oxygen<20&&time-(st.lowAir||-9)>4){st.lowAir=time;sfx('airlow');log('low oxygen warning');}
-      if(oxygen<=0&&P.alive){oxygen=0;P.hp=P.shield=0;kill(P);log('suit oxygen exhausted');}}
+      if(oxygen<=0&&P.alive){oxygen=0;P.hp=P.shield=0;kill(P);log('suit oxygen exhausted');}
+      if(!isClient)for(const a of actors)if(a.remote&&a.alive){const t=cellOf(a.pos.x)+cellOf(a.pos.z)*W; a.air??=airMax;if(L.pressure?.[t]||L.props.some(p=>p.kind==='air'&&Math.hypot(cx(p.x)-a.pos.x,cx(p.y)-a.pos.z)<3.5))a.air=Math.min(airMax,a.air+dt*15);else a.air-=dt;if(a.air<=0){a.air=0;a.hp=a.shield=0;kill(a);log('suit oxygen exhausted',a.name);}}}
     let foes = 0; for (const a of actors) if (a.alive && a.team === 1 && !a.static && !a.remote) foes++;
     let extra = '';
     if(!st.arrived){const d=Math.hypot(P.pos.x-cx(stage.area[0]),P.pos.z-cx(stage.area[1]));if(d<7){st.arrived=true;opts.audit?.({e:'arrive',time});log('stage area reached',stageI);}else{objText=esc(stage.text)+` — <em>${Math.ceil(d)}m</em>`;return;}}
