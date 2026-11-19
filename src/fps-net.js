@@ -36,7 +36,7 @@ export function hostNet(c) {
   function teleport(a) { const q = a.net; q.rs++; q.x = a.pos.x; q.y = a.pos.y; q.z = a.pos.z; a.peer?.send({ t: 'tp', ...pose(a) }); } // client re-seeds and echoes rs; older `in` are ignored
   const drop = p => { const a = rem.get(p); if (a) c.dropRemote(a); rem.delete(p); if (!rem.size) evs.length = 0; };
   const onHello = (m, p) => p.send(missionMsg(c.opts, c.def));
-  const onJoin = (m, p) => { if (rem.has(p)) return; const a = c.mkRemote(m?.team === 1 ? 1 : 0, String(m?.name || '').replace(/[^\w .'-]/g, '').slice(0, 16) || p.name); a.peer = p; rem.set(p, a); p.send({ t: 'welcome', id: a.id, team: a.team, ...pose(a) }); };
+  const joinT = new Map(), onJoin = (m, p) => { const t = performance.now(); if (rem.has(p) || t - (joinT.get(p) ?? -1e9) < 2000) return; joinT.set(p, t); const a = c.mkRemote(m?.team === 1 ? 1 : 0, String(m?.name || '').replace(/[^\w .'-]/g, '').slice(0, 16) || p.name); a.peer = p; rem.set(p, a); p.send({ t: 'welcome', id: a.id, team: a.team, ...pose(a) }); };
   const onIn = (m, p) => {
     const a = rem.get(p), q = a?.net, mn = +m.n; if (!a || !a.alive || m.rs !== q.rs || !(mn > q.n)) return; // stale (unordered channel) or from before a teleport
     const now = performance.now() / 1000, dt = clamp(now - (q.t ?? now), .05, 2); let x = num(m.x, a.pos.x), z = num(m.z, a.pos.z);
