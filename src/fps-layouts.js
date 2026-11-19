@@ -472,7 +472,7 @@ const ARENAS = {
   crater: { sym: 'p', scenery: 'rock', names: { west: 'Landing Camp', east: 'Ashborn Camp', basin: 'Glass Basin', north: 'North Rim', south: 'Slag Flow' }, floors: [[2, 2, 56, 50, true]],
     rooms: [R('west', 3, 19, 10, 16, true), R('east', 47, 19, 10, 16, true), R('basin', 23, 17, 14, 20, true), R('north', 14, 3, 32, 9, true), R('south', 14, 42, 32, 9, true)], links: [],
     styles: { west: 'sparse', east: 'sparse', basin: 'none', north: 'scatter', south: 'scatter' },
-    blocks: [[18, 13, 8, 3], [30, 13, 12, 3], [18, 13, 3, 10], [18, 27, 3, 14], [28, 25, 4, 4], [9, 9, 4, 3], [10, 40, 3, 3]], slag: [[24, 46, 10, 1]], pieces: [['wreck', 7, 5, 6, 3]] },
+    blocks: [[18, 13, 8, 3], [30, 13, 12, 3], [18, 13, 3, 10], [18, 27, 3, 14], [28, 25, 4, 4], [9, 9, 4, 3], [10, 40, 3, 3]], slag: [[24, 46, 10, 1]], pieces: [['wreck', 6, 5, 8, 4]] },
   // geneva: city street grid. Roofed colonnades north/south (columns on the street side), alleys between blocks, plaza with fountain in the middle.
   geneva: { sym: 'p', scenery: 'city', names: { west: 'Place des Nations', east: 'Quai Wilson', plaza: 'Palais Plaza', north: 'Consulate Colonnade', south: 'Records Arcade' }, floors: [[2, 2, 56, 52, true]],
     rooms: [R('west', 3, 20, 9, 16, true), R('east', 48, 20, 9, 16, true), R('plaza', 21, 20, 18, 16, true), R('north', 12, 3, 36, 8), R('south', 12, 45, 36, 8)], links: [],

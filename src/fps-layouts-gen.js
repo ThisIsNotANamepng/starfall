@@ -53,7 +53,7 @@ function dress(L, r, style, rng) {
 // Carve a room graph: corridors first (so room flags win), rooms, cover, doors on indoor links, walls, windows, glass.
 // Arena-only extras (all optional): `sym` 'x'|'p' adds a mirrored copy of floors/blocks/paths/pieces/slag/doors (mirror in x, or point reflection) so both teams are fair;
 // `floors` unlabelled floor rects [x,y,w,h,out]; `paths` winding corridors [width, out, x0,y0, x1,y1, ...] (diagonals step); `doors` [[x,y]]; `pieces` [[kind,x,y,w,h]] solid scenery (tile LM);
-// `slag` [[x,y,w,h]] impassable see-through strips (tile WINDOW: slag trench / railing); `thinLights` [room] halves that room's ceiling fixtures; `rail` turns the map's outer wall ring into WINDOW; `scenery` = look id for fps-scenery.js.
+// `slag` [[x,y,w,h]] impassable low strips (tile CRATE, shots pass over: slag trench); `thinLights` [room] halves that room's ceiling fixtures; `rail` turns the map's outer wall ring into WINDOW; `scenery` = look id for fps-scenery.js.
 export function geometry(L, spec, index = 0, windows = false) {
   const rng = mulberry(index * 7919 + 13), sym = spec.sym, W = L.w, H = L.h;
   const mr = ([x, y, w, h, ...e]) => sym === 'x' ? [W - x - w, y, w, h, ...e] : [W - x - w, H - y - h, w, h, ...e], both = a => (a || []).flatMap(r => sym ? [r, mr(r)] : [r]);
@@ -102,7 +102,8 @@ export function geometry(L, spec, index = 0, windows = false) {
   // wall cells beside open-air floor are open-air too (cliffs, not bulkheads)
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.t[x + y * L.w] === WALL) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L.get(x + i, y + j) === FLOOR && L.out[x + i + (y + j) * L.w]) { L.out[x + y * L.w] = 1; break; }
   if (spec.rail) for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.get(x, y) === WALL && L.out[x + y * L.w] && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([i, j]) => L.get(x + i, y + j) === 0)) L.set(x, y, WINDOW);
-  for (const [x, y, w, h] of both(spec.slag)) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (L.get(i, j) === FLOOR) L.set(i, j, WINDOW);
+  L.slag = []; /* CRATE tiles: block walking, shots pass over the 1.3 m lip (fps-scenery.js draws a lip + glow) */
+  for (const [x, y, w, h] of both(spec.slag)) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (L.get(i, j) === FLOOR) { L.set(i, j, CRATE); L.slag.push([i, j]); }
   L.scenery = spec.scenery || null;
   if (windows) for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     if (L.get(x, y) !== WALL || (x + y) % 8 >= 4) continue;

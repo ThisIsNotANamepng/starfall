@@ -1,6 +1,6 @@
-// EXPORTS (fps-scenery.js): buildScenery(L, th, ctx) -> { group, tris }. Called from buildWorld (fps-world.js) only when the level has L.scenery (skirmish arenas, set by the arena spec).
+// EXPORTS (fps-scenery.js): buildScenery(L, th, ctx) -> { group }. Called from buildWorld (fps-world.js) only when the level has L.scenery (skirmish arenas, set by the arena spec).
 // Visual-only looks for open-air arenas, gated by id so campaign missions and the older maps are untouched (the tile grid is never changed here):
-//   'rock'  (crater): WALL cells that touch open air become basalt outcrops (faceted rocks), crates become boulders, WINDOW cells (slag trenches) glow;
+//   'rock'  (crater): WALL cells that touch open air become basalt outcrops (faceted rocks), crates become boulders, `L.slag` cells (CRATE tiles) become glowing berms;
 //   'city'  (geneva): open-air WALL cells become 6.4 m limestone building facades (windows, shopfronts, cornice), plus street lamps and planters on the building faces;
 //   'apron' (anchor): open-air WALL cells become stacked freight containers, WINDOW cells (the apron edge) become railings on a kerb;
 //   'dock'  (copernicus, maw): nothing but the pieces below.
@@ -22,7 +22,6 @@ function instances(group, geo, mat, list, cast = true) {
   list.forEach((o, i) => { O.position.set(o.x, o.y || 0, o.z); O.rotation.set(0, o.ry || 0, 0); O.scale.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1); O.updateMatrix(); m.setMatrixAt(i, O.matrix); if (o.c) m.setColorAt(i, o.c); });
   m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; group.add(m); return m;
 }
-const tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
 // ---- rocks: icosphere with value-noise crags, one colour per facet, darker at the foot
 function rockGeo(seed, base) {
@@ -35,8 +34,7 @@ function rockGeo(seed, base) {
 }
 
 // ---- textures
-const hex = n => '#' + n.toString(16).padStart(6, '0');
-function facadeTex(th, v) { // 2 m x 6.4 m: plinth, ground floor (door / shopfront / rustication), string course, two window floors, cornice
+function facadeTex(v) { // 2 m x 6.4 m: plinth, ground floor (door / shopfront / rustication), string course, two window floors, cornice
   const stone = ['#d8d0bd', '#cfc7b4', '#d9c9a6'][v];
   return pbrTex(256, 800, stone, .88, 0, P => {
     P.r(0, .93, 1, .07, '#5e5a52', 140, .8, 0); P.r(0, .655, 1, .02, '#b4ab96', 175, .85, 0); P.r(0, .33, 1, .014, '#b4ab96', 175, .85, 0); P.r(0, 0, 1, .075, '#c4bba5', 180, .85, 0); P.r(0, .075, 1, .012, 'rgba(0,0,0,.28)', 60);
@@ -67,7 +65,7 @@ const stdT = t => new THREE.MeshStandardMaterial({ ...t, roughness: 1, metalness
 const PIECES = {
   wreck: () => ({ p: [b(10, 2.2, 4, 0, 1.3, 0, 0x4b4045, .6, .5, .25, .1), [new THREE.ConeGeometry(1.9, 4.5, 7), T(6.6, 1.1, .6, 0, .25, -Math.PI / 2 + .1), 0x54484c, .6, .5], b(3.2, 1.5, 3, -5.8, 1.9, -.9, 0x3a3236, .7, .5, .5, -.15),
       ...[-3.5, -1.2, 1.4, 3.8].map((x, i) => b(.3, 2.6 + i % 2, .3, x, 3.0, i % 2 ? 1.5 : -1.5, 0x5a4d50, .6, .6, 0, (i - 1.5) * .12)), b(2.2, .3, 1.4, 2, .2, 3.4, 0x1c1819, .7, .5, .5), b(1.4, .3, 1, -2.4, .2, -3.2, 0x1c1819, .7, .5, 1.2)],
-    gl: [[B(8, .14, .12), T(0, 1.6, 2.05, 0, .25), glow(0xff3a14, 2.6)], [B(.14, .8, .14), T(-4.5, 2.5, -2, 0, .5), glow(0xff3a14, 2.4)]] }),
+    gl: [[B(8, .14, .12), T(0, 1.6, 2.05, 0, .25), glow(0xff3a14, 2.6)], [B(.14, .8, .14), T(-4.5, 2.5, -2, 0, .5), glow(0xff3a14, 2.4)]], s: .86 }), /* s: scaled so the mesh (x -8.0..8.8, z -4.0..4.5 m) stays inside its 8x4-cell footprint */
   fountain: () => ({ p: [cy(3.7, 3.7, .7, 0, .35, 0, 0xcfc8b8, .85, 0, 28), cy(3.3, 3.3, .06, 0, .66, 0, 0x4d83a2, .08, .5, 28), cy(1.1, 1.4, 1.5, 0, 1.4, 0, 0xc8c0ad, .85, 0, 18), cy(2, .9, .4, 0, 2.2, 0, 0xcfc8b8, .85, 0, 20), cy(1.8, 1.8, .05, 0, 2.42, 0, 0x4d83a2, .08, .5, 20),
       cy(.22, .34, 1.4, 0, 3.1, 0, 0xc8c0ad, .85, 0, 12), cy(.8, .4, .3, 0, 3.85, 0, 0xcfc8b8, .85, 0, 14), [new THREE.SphereGeometry(.28, 12, 8), T(0, 4.1, 0), 0xd7cfb8, .7, 0]], gl: [] }),
   tree: () => ({ p: [cy(.14, .24, 2.7, 0, 1.35, 0, 0x4a3828, .95, 0, 8), ...[[0, 3.3, 0, 1.15], [.55, 2.9, .3, .85], [-.5, 3.0, -.35, .9], [.1, 3.9, -.2, .75]].map(([x, y, z, r], i) => [new THREE.IcosahedronGeometry(r, 1), T(x, y, z, i, i * 2, 0), [0x44663a, 0x56763f, 0x3a5833, 0x62803f][i], .9, 0]), cy(.55, .65, .2, 0, .1, 0, 0x6e675a, .9, 0, 10)], gl: [] }),
@@ -90,49 +88,51 @@ const gantryLeg = () => { const p = [], c = 0xe8b81a; for (const [x, z] of [[-.7
   p.push(b(2.2, .3, 2.2, 0, .15, 0, 0x44484d, .7, .5), b(2.2, .5, 1.2, 0, GANTRY_H - .1, 0, 0x32363c, .5, .7)); return { p, gl: [] }; };
 
 export function buildScenery(L, th, ctx) {
-  const { cells, faces, cx, hash, cellLight, wallLight } = ctx, W = L.w, g = new THREE.Group(); let nt = 0;
+  const { cells, faces, cx, hash, cellLight, wallLight } = ctx, W = L.w, g = new THREE.Group();
   const kind = L.scenery, isOut = ([x, y]) => L.out[x + y * W];
   const takeOut = () => { const out = []; for (const v of cells.wall.keys()) { out.push(...cells.wall[v].filter(isOut)); cells.wall[v] = cells.wall[v].filter(c => !isOut(c)); } return out; };
   if (kind === 'rock' || kind === 'city' || kind === 'apron') for (let i = faces.length - 1; i >= 0; i--) if (faces[i].out) { if (kind === 'city' && hash(faces[i].x * 3 + faces[i].i, faces[i].y * 5 + faces[i].j) % 6 === 0 && L.get(faces[i].x, faces[i].y) === 1) (ctx.street ||= []).push(faces[i]); faces.splice(i, 1); }
   if (kind === 'rock') {
     const bases = [0x6e5d52, 0x7d6a5d, 0x65564f], geos = bases.map((c, i) => rockGeo(i * 7 + 1, c)), mat = pbrMat({ flatShading: true, envMapIntensity: .5 }), walls = takeOut(), by = [[], [], []];
     for (const [x, y] of walls) { const h = hash(x, y); by[h % 3].push({ x: cx(x) + ((h >> 4) % 5 - 2) * .06, y: .9, z: cx(y), ry: (h >> 7) % 8 * .79, sx: 1.12 + (h % 7) * .02, sz: 1.12 + ((h >> 3) % 7) * .02, sy: 3.1 + ((h >> 9) % 6) * .26, c: wallLight(x, y).clone() }); }
-    by.forEach((l, i) => instances(g, geos[i], mat, l)); nt += walls.length * tris(geos[0]);
+    by.forEach((l, i) => instances(g, geos[i], mat, l));
     instances(g, merge([[B(CELL, 2.3, CELL), null, 0x5e5048, .95, 0]]), pbrMat({ envMapIntensity: .3 }), walls.map(([x, y]) => ({ x: cx(x), y: 1.15, z: cx(y), c: wallLight(x, y).clone() })));
-    const boul = cells.crate.splice(0); instances(g, geos[1], mat, boul.map(([x, y]) => { const h = hash(x, y); return { x: cx(x), y: .22, z: cx(y), ry: h % 8, sx: .96, sz: .96, sy: .95 + (h % 3) * .08, c: cellLight(x, y).clone() }; })); nt += boul.length * tris(geos[1]);
-    const slag = cells.win.splice(0); instances(g, B(CELL, .12, CELL), new THREE.MeshBasicMaterial({ color: glow(0xff5a14, 2.6) }), slag.map(([x, y]) => ({ x: cx(x), y: .06, z: cx(y), sx: .98, sz: .98 })), false);
-    instances(g, merge([[B(CELL, .4, CELL), null, 0x40322c, .95, 0]]), pbrMat({}), slag.map(([x, y]) => ({ x: cx(x), y: .14, z: cx(y), sx: 1.02, sy: .5, sz: .5 }))); // dark crust ridge across the middle breaks up the glow
+    const lava = new Set((L.slag || []).map(([x, y]) => x + y * W)), all = cells.crate.splice(0), boul = all.filter(([x, y]) => !lava.has(x + y * W)), slag = all.filter(([x, y]) => lava.has(x + y * W));
+    instances(g, geos[1], mat, boul.map(([x, y]) => { const h = hash(x, y); return { x: cx(x), y: .22, z: cx(y), ry: h % 8, sx: .96, sz: .96, sy: .95 + (h % 3) * .08, c: cellLight(x, y).clone() }; }));
+    // slag trench = a 1.2 m crust berm (solid like a crate: shots pass over it) with a glowing channel on top
+    instances(g, merge([[B(CELL, 1.2, CELL), null, 0x40322c, .95, 0]]), pbrMat({}), slag.map(([x, y]) => ({ x: cx(x), y: .6, z: cx(y), c: cellLight(x, y).clone() })));
+    instances(g, B(CELL, .1, CELL), new THREE.MeshBasicMaterial({ color: glow(0xff5a14, 2.6) }), slag.map(([x, y]) => ({ x: cx(x), y: 1.22, z: cx(y), sx: .98, sz: .5 })), false);
   }
   if (kind === 'city') {
-    const walls = takeOut(), HH = 6.4, geo = B(CELL, HH, CELL), mats = [0, 1, 2].map(v => stdT({ ...facadeTex(th, v) })), by = [[], [], []];
+    const walls = takeOut(), HH = 6.4, geo = B(CELL, HH, CELL), mats = [0, 1, 2].map(v => stdT({ ...facadeTex(v) })), by = [[], [], []];
     for (const [x, y] of walls) { const h = hash(x, y); by[(h >>> 2) % 3].push({ x: cx(x), y: HH / 2, z: cx(y), c: wallLight(x, y).clone() }); }
-    by.forEach((l, i) => instances(g, geo, mats[i], l)); nt += walls.length * 12;
+    by.forEach((l, i) => instances(g, geo, mats[i], l));
     // cornice + roof slab on every building cell
     instances(g, merge([[B(CELL + .3, .35, CELL + .3), null, 0xc4bba5, .85, 0]]), pbrMat({}), walls.map(([x, y]) => ({ x: cx(x), y: HH + .1, z: cx(y), c: wallLight(x, y).clone().multiplyScalar(1.05) })));
     const lamp = merge([cy(.07, .1, 3.8, 0, 1.9, 0, 0x2c3036, .5, .8, 8), b(.5, .06, .06, .22, 3.7, 0, 0x2c3036, .5, .8), [new THREE.SphereGeometry(.16, 8, 6), T(.45, 3.62, 0), 0xfff2c8, .3, 0], cy(.14, .14, .25, 0, .12, 0, 0x2c3036, .5, .8, 8)]),
       plant = merge([b(.8, .55, 1.7, 0, .28, 0, 0xb9b09c, .85, 0), [new THREE.IcosahedronGeometry(.55, 1), T(0, .85, -.4), 0x4f6e3d, .9, 0], [new THREE.IcosahedronGeometry(.5, 1), T(0, .8, .45), 0x5c7a42, .9, 0]]);
     const ls = [], ps = []; for (const f of ctx.street || []) { const h = hash(f.x + 3, f.y + 7); if (L.pickups.some(p => Math.abs(p.x - f.x) < 2 && Math.abs(p.y - f.y) < 2)) continue; (h % 3 ? ls : ps).push({ x: f.px - f.i * .3, y: 0, z: f.pz - f.j * .3, ry: f.ry, c: cellLight(f.x, f.y).clone() }); }
     instances(g, lamp, pbrMat({}), ls); instances(g, plant, pbrMat({}), ps.map(q => ({ ...q, ry: (hash(q.x | 0, q.z | 0) % 2) * Math.PI / 2 })));
-    nt += ls.length * tris(lamp) + ps.length * tris(plant);
+   
   }
   if (kind === 'apron') {
     const walls = takeOut(), geo = B(CELL, WALL_H, CELL), cols = ['#b0503c', '#3f7ab0', '#d98a2a', '#4f8a60', '#aab0b6'], mats = cols.map((c, i) => stdT({ ...containerTex(c, i) })), by = cols.map(() => []);
     for (const [x, y] of walls) { const h = hash(x, y); by[(h >>> 3) % cols.length].push({ x: cx(x), y: WALL_H / 2, z: cx(y), c: wallLight(x, y).clone() }); }
-    by.forEach((l, i) => instances(g, geo, mats[i], l)); nt += walls.length * 12;
+    by.forEach((l, i) => instances(g, geo, mats[i], l));
     const rails = cells.win.splice(0), has = (x, y) => L.get(x, y) === 3, rail = len => merge([...[-.5, .5].map(t => b(.08, 1.15, .08, t * len, .62, 0, 0xe8b81a, .5, .5)), b(len + .08, .07, .07, 0, 1.15, 0, 0xe8b81a, .5, .5), b(len + .08, .06, .06, 0, .78, 0, 0xe8b81a, .5, .5), b(len + .08, .16, .04, 0, .12, 0, 0x2c3036, .6, .6)]),
       rx = [], rz = [], kerb = []; for (const [x, y] of rails) { const c = cellLight(x, y).clone(); kerb.push({ x: cx(x), y: -.15, z: cx(y), c }); if (has(x - 1, y) || has(x + 1, y)) rx.push({ x: cx(x), y: 0, z: cx(y), c }); if (has(x, y - 1) || has(x, y + 1)) rz.push({ x: cx(x), y: 0, z: cx(y), ry: Math.PI / 2, c }); if (!rx.length && !rz.length) rx.push({ x: cx(x), y: 0, z: cx(y), c }); }
-    const rm = pbrMat({}); instances(g, rail(CELL), rm, rx, false); instances(g, rail(CELL), rm, rz, false); instances(g, merge([[B(CELL, .3, CELL), null, 0x8e8a80, .9, 0]]), pbrMat({}), kerb, false); nt += (rx.length + rz.length) * 100;
+    const rm = pbrMat({}); instances(g, rail(CELL), rm, rx, false); instances(g, rail(CELL), rm, rz, false); instances(g, merge([[B(CELL, .3, CELL), null, 0x8e8a80, .9, 0]]), pbrMat({}), kerb, false);
   }
   // pieces
-  const mats = {}, byY = {}; const put = (id, fn, wx, wz, c, ry = 0) => { const e = (mats[id] ||= fn()), geo = merge(e.p), m = new THREE.Mesh(geo, pbrMat({ envMapIntensity: .6 })); m.position.set(wx, 0, wz); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); nt += tris(geo);
-    if (e.gl?.length) { const gg = merge(e.gl.map(([ge, mx, cl]) => [ge, mx, cl, .5, 0])), gm = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ vertexColors: true, fog: true })); gm.position.copy(m.position); gm.rotation.y = ry; g.add(gm); } m.userData.c = c; return m; };
+  const mats = {}, byY = {}; const put = (id, fn, wx, wz, ry = 0) => { const e = (mats[id] ||= { ...fn() }), geo = e.geo ||= merge(e.p), m = new THREE.Mesh(geo, pbrMat({ envMapIntensity: .6 })); m.position.set(wx, 0, wz); m.rotation.y = ry; m.scale.setScalar(e.s || 1); m.castShadow = m.receiveShadow = true; g.add(m);
+    if (e.gl?.length) { const gm = new THREE.Mesh(e.glGeo ||= merge(e.gl.map(([ge, mx, cl]) => [ge, mx, cl, .5, 0])), new THREE.MeshBasicMaterial({ vertexColors: true, fog: true })); gm.position.copy(m.position); gm.rotation.y = ry; gm.scale.copy(m.scale); g.add(gm); } return m; };
   for (const pc of L.pieces || []) {
-    const wx = (pc.x + pc.w / 2) * CELL, wz = (pc.y + pc.h / 2) * CELL, c = cellLight(pc.x, pc.y).clone();
-    if (pc.kind === 'gantry') { (byY[pc.y] ||= []).push({ wx, wz }); put('gantry', gantryLeg, wx, wz, c); continue; }
+    const wx = (pc.x + pc.w / 2) * CELL, wz = (pc.y + pc.h / 2) * CELL;
+    if (pc.kind === 'gantry') { (byY[pc.y] ||= []).push({ wx, wz }); put('gantry', gantryLeg, wx, wz); continue; }
     if (!PIECES[pc.kind]) { console.warn('[fps] WARN scenery: unknown piece', pc.kind); continue; }
-    put(pc.kind + (pc.kind === 'tree' ? hash(pc.x, pc.y) % 2 : ''), PIECES[pc.kind], wx, wz, c, pc.kind === 'tree' ? hash(pc.x, pc.y) % 4 * 1.57 : pc.kind === 'wreck' && pc.x > L.w / 2 ? Math.PI : 0);
+    put(pc.kind + (pc.kind === 'tree' ? hash(pc.x, pc.y) % 2 : ''), PIECES[pc.kind], wx, wz, pc.kind === 'tree' ? hash(pc.x, pc.y) % 4 * 1.57 : pc.kind === 'wreck' && pc.x > L.w / 2 ? Math.PI : 0);
   }
   for (const l of Object.values(byY)) if (l.length > 1) { const x0 = Math.min(...l.map(o => o.wx)), x1 = Math.max(...l.map(o => o.wx)), z = l[0].wz, len = x1 - x0;
-    const gm = merge([b(len, 1.1, .9, 0, GANTRY_H + .35, 0, 0xe8b81a, .5, .4), b(len, .12, 1.2, 0, GANTRY_H - .25, 0, 0x32363c, .5, .7), b(2, .9, 1.5, 0, GANTRY_H - .8, 0, 0x32363c, .5, .7), cy(.04, .04, 3.4, 0, GANTRY_H - 2.7, 0, 0x16181c, .5, .8, 6), b(.5, .6, .5, 0, GANTRY_H - 4.5, 0, 0xe8b81a, .5, .4)]), m = new THREE.Mesh(gm, pbrMat({})); m.position.set((x0 + x1) / 2, 0, z); m.castShadow = true; g.add(m); nt += tris(gm); }
-  return { group: g, tris: nt };
+    const gm = merge([b(len, 1.1, .9, 0, GANTRY_H + .35, 0, 0xe8b81a, .5, .4), b(len, .12, 1.2, 0, GANTRY_H - .25, 0, 0x32363c, .5, .7), b(2, .9, 1.5, 0, GANTRY_H - .8, 0, 0x32363c, .5, .7), cy(.04, .04, 3.4, 0, GANTRY_H - 2.7, 0, 0x16181c, .5, .8, 6), b(.5, .6, .5, 0, GANTRY_H - 4.5, 0, 0xe8b81a, .5, .4)]), m = new THREE.Mesh(gm, pbrMat({})); m.position.set((x0 + x1) / 2, 0, z); m.castShadow = true; g.add(m); }
+  return { group: g };
 }
