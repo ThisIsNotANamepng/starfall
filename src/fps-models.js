@@ -408,7 +408,7 @@ export function makeModels(humans = null) { // humans: optional { actor(kind, te
         u.scale.set(1 + b * .01, 1 + b * .018, 1 + b * .012); u.rotation.x += hunch * (1 - k * .4);
         hd.rotation.x += -hunch * .6 - fl * .5 + Math.sin(t * 1.3 + h(a)) * .03; hd.rotation.y += Math.sin(t * .6 + h(a)) * .14 * (1 - k); hd.rotation.z = fl * .3 * side;
         u.rotation.z += fl * .12 * side; m.legL.rotation.z += fl * .05; m.legR.rotation.z -= fl * .05;
-      } else if (a.deadT < 1.4) { const f = Math.max(0, 1 - a.deadT / 1.4), j = Math.sin(a.deadT * 47 + h(a)) * f; m.legL.rotation.z += j * .18; m.legR.rotation.z -= j * .15; u.rotation.z += j * .1; hd.rotation.z = j * .25; m.legR.rotation.x += Math.sin(a.deadT * 31) * f * .12; }
+      } else if (a.deadT < 1.4) { const f = Math.max(0, 1 - a.deadT / 1.4), j = Math.sin(a.deadT * 47 + h(a)) * f; m.legL.rotation.z = j * .18; m.legR.rotation.z = -j * .15; u.rotation.z = j * .1; hd.rotation.z = j * .25; m.legR.rotation.x = Math.sin(a.deadT * 31) * f * .12; }
     };
   }
   function actor(kind, team, scale, name) {

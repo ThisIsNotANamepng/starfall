@@ -65,10 +65,11 @@ export function alienMat() {
     if(isSk>.5){
       vec2 ce=uLod<.5?cells(sp*30.):vec2(.5,.5);
       float scale=smoothstep(.1,.55,ce.x);                    /* 0 = centre of a scale, 1 = the groove between scales */ scale=1.-scale;
-      float vein=pow(1.-abs(fbm3(sp*vec3(9.,9.,9.)+4.)*2.-1.),9.);
-      float pore=vn(sp*64.);
-      float scar=step(.965,vn(sp*vec3(2.,26.,2.)+11.))*step(.5,vn(sp*3.+5.));
-      float blot=smoothstep(.35,.8,fbm3(sp*3.+9.));
+      float vein=0.,pore=0.,scar=0.,blot=0.; if(uLod<1.5){ /* far LOD skips the noise-heavy layers */
+      vein=pow(1.-abs(fbm3(sp*vec3(9.,9.,9.)+4.)*2.-1.),9.);
+      pore=vn(sp*64.);
+      scar=step(.965,vn(sp*vec3(2.,26.,2.)+11.))*step(.5,vn(sp*3.+5.));
+      blot=smoothstep(.35,.8,fbm3(sp*3.+9.)); }
       diffuseColor.rgb*=mix(.62,1.12,lowN)*(.92+.16*ce.y)*(.8+.2*scale);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.5,.75)+vec3(.012,.0,.02),vein*.55*(1.-uLod*.4));   /* dark violet veins */
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.35,.2,.2)*diffuseColor.rgb*3.,scar*.7);                                     /* pale-red scar tissue */
