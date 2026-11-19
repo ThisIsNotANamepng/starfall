@@ -1,4 +1,4 @@
-// Photo-scanned CC0 surface materials for FPS level walls / floors / ceilings / crates (owned by the "materials" stream; see journal/realism.md).
+// Photo-scanned CC0 surface materials for FPS level walls / floors / ceilings / crates.
 // CONTRACT (fixed by the coordinator; fps-world.js codes against it)
 //   export const THEME_MATS = { <themeKey>: { wall, floor, ceil, crate } }   // values are material ids (keys of MATERIALS); a missing slot = keep the procedural painter
 //   export const MATERIALS = { <id>: { dir, tile, files: { map, normal, rough, ao?, disp?, metal? } } }

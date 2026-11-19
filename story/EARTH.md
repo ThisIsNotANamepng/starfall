@@ -1,8 +1,8 @@
-# Earth adaptation guide (2026-11-17) — source of truth for the "United Earth Navy" rewrite
+# Earth adaptation guide — source of truth for names, places and colours (United Earth Navy setting, 2026-11-17)
 
 The user asked: keep the story largely the same **and keep its twist** (the invaders have a real grievance, a defector crosses over, our own admiral wants the superweapon), but the good guys are now the **United Earth Navy (UEN)** and the bad guys are **alien invaders**. Settings must be more detailed and realistic and mixed: some in space (ships, stations), some on cool colonies, some **on Earth**. Human side = mostly humans (some robots); robots have different stats/abilities from humans. UEN colours: **deep navy blue and royal gold**.
 
-Every agent working on the rewrite follows this file. If you need a name that isn't here, invent it in the same register, then add it to the table in your journal (`journal/<you>.md`) so the others can see it.
+If you need a name that isn't here, invent it in the same register and add it to this file.
 
 ## 1. Setting
 - **When:** 2190s CE. "AS" dates become CE: `year CE = AS + 1889` (301 AS → 2190, 235 AS → 2124, 297 AS → 2186). "Starfall" stays the name of the event: in 2079 a rain of Lattice fragments ("shards") fell through the inner Solar System; humanity learned fold drives and reactors from them and spread to ~40 colonies in **the Reach**.
@@ -65,7 +65,7 @@ Interludes may also be set on Earth (Geneva Assembly floor, a naval hospital, Lu
 ## 5. Robots
 - **Human side:** mostly humans. The UEN also fields **Atlas combat frames**: bipedal robots that go with marine and security squads (engine kind `frame`; allies whose name contains `Frame` or `HOB` use it). One named frame, **HOB** ("Atlas frame, serial H0-B, attached to Torv's squad"), speaks in short clipped telemetry; CAST key `'HOB'`, faction `'ai'`. HOB joins from mission 3 (add `'HOB'` to the `allies` list of about 8 missions where it fits, at most 3 allies per mission; never in M8, M23). HOB survives.
 - **Alien side:** Vharek soldiers are living aliens. Their machines are drones, walkers and mites (already robots).
-- **Robot rules (engine, see journal/robots.md):** robots have no headshot bonus, heavy plating, no regenerating shield, ignore smoke and vacuum, never flinch, are stunned and take extra damage from arc/EMP; humans and aliens get headshots, flinch, are blinded by smoke and need air. Write codex text consistent with that.
+- **Robot rules (engine: `src/fps-arsenal.js`, CLAUDE.md "Robot rules"):** robots have no headshot bonus, heavy plating, no regenerating shield, ignore smoke and vacuum, never flinch, are stunned and take extra damage from arc/EMP; humans and aliens get headshots, flinch, are blinded by smoke and need air. Write codex text consistent with that.
 
 ## 6. Colours
 - **UEN:** deep navy `#14233f` (uniforms, hulls), royal gold `#c9a227` (trim, rank, insignia). In-game team-0 accents (tracers, name tags, fleet markers) use gold `#e0b43a`.
@@ -75,5 +75,5 @@ Interludes may also be set on Earth (Geneva Assembly floor, a naval hospital, Lu
 ## 7. Game title
 Title stays **STARFALL**; subtitle "UNITED EARTH NAVY". Internal ids (`concord` theme, team 0, `CONCORD` constants) stay as-is in code — `concord` means UEN. Only player-visible text changes.
 
-## 8. Future work (do not do now)
+## 8. Future work
 - **Photorealistic people** — the user wants to revisit later (realistic scanned/sculpted humans, better faces, motion-captured animation). The current pass uses a free CC0 glTF figure (or improved procedural figures) as a stepping stone.

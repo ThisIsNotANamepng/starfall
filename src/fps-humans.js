@@ -1,4 +1,4 @@
-// glTF human figures for the FPS (owned by the "humans" agent; see journal/humans.md).
+// glTF human figures for the FPS.
 // ASSET: assets/uen-human.glb — Quaternius "SWAT" character, CC0 1.0 (see assets/LICENSE.md). 1.5 MB, 4 skinned meshes (shared 62-bone rig),
 //   flat-colour materials Swat / Swat_Black / Skin / Visor, 24 clips ("CharacterArmature|Idle_Gun_Pointing", "Run_Shoot", "Walk", "Death"…). Faces +Z.
 // CONTRACT

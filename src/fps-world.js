@@ -531,7 +531,7 @@ function decor(style, g, k) {
 const col3 = new THREE.Color();
 
 // ---------------------------------------------------------------- photo-scan layer
-// A scanned material (journal/realism.md; src/fps-materials.js) is added on top of the procedural texture of the same slot, never instead of it:
+// A scanned material (src/fps-materials.js) is added on top of the procedural texture of the same slot, never instead of it:
 // the procedural painter keeps the theme identity (navy kick panels, gold rail, hazard stripes, stencils, emissive strips), the scan adds
 // photographic detail. Projection is world-space and axis-aligned (dominant axis of the face normal, `tile` metres per repeat) so walls, floors,
 // ceilings and crates never stretch. Per fragment: albedo *= scan/mean (detail around the theme colour), normal += scan normal (UDN), roughness
