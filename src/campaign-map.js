@@ -42,7 +42,7 @@ export function campaignMap(p, { C, unlocked, go }) {
   const open = (el, s) => {
     closeList(); el.classList.add('on'); list.className = 'mlist ' + (s.x < 500 ? 'right' : 'left');
     list.innerHTML = `<h4>${esc(s.name)}</h4>` + s.m.map(i => `<button class="${next(i) ? 'next' : ''}" data-i=${i} ${i > unlocked ? 'disabled' : ''}>${i + 1}. ${esc(C[i].name)}<small>${esc(C[i].place || '')}</small></button>`).join('') + '<button class=close>× Close</button>';
-    list.hidden = false; list.scrollTop = 0; list.querySelector('button:not([disabled])').focus({ preventScroll: true });
+    list.hidden = false; list.scrollTop = 0; list.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
   };
   list.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.className === 'close') { closeList(); root.querySelector('.node:not(.sol)')?.focus(); } else if (b.dataset.i) launch(+b.dataset.i); };
   nodes.forEach((el, k) => {
@@ -50,7 +50,7 @@ export function campaignMap(p, { C, unlocked, go }) {
     el.onclick = async () => {
       if (pv || opening) return; opening = true;
       try { pv = (await import('./campaign-planet.js')).planetView(p, { sys: s, C, unlocked, go, onClose: () => { pv = null; el.focus(); } }); }
-      catch (e) { console.warn('[menu] planet view unavailable:', e.message); }
+      catch (e) { console.warn('[menu] planet view unavailable:', e.message); for (const v of p.querySelectorAll('.pview')) { v.querySelector('canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); v.remove(); } } // a view that threw half-built must not stay as a black overlay holding a GPU context
       opening = false; if (!pv) open(el, s);
     };
   });

@@ -1,7 +1,7 @@
 // tools/serve.mjs: static files (MIME, traversal/dot-files refused), /net/info, WebSocket relay (host <-> friends both ways, loopback-only host,
 // friend leave, kick, 7-friend cap, 64 KB cap, host leaving closes friends). Raw WebSockets from node (global WebSocket, Node >= 22). Run by npm test.
 import assert from 'node:assert/strict'; import http from 'node:http';
-import { startServer, isLoopback, MAX_MSG } from '../tools/serve.mjs';
+import { startServer, isLoopback, lockKey, MAX_MSG } from '../tools/serve.mjs';
 
 const srv = await startServer({ port: 0, host: '127.0.0.1', root: '.' }), port = srv.address().port, base = `http://127.0.0.1:${port}`;
 const raw = p => new Promise(res => http.get({ host: '127.0.0.1', port, path: p }, r => { r.resume(); r.on('end', () => res(r.statusCode)) }));
@@ -26,6 +26,7 @@ try {
   const info = await (await fetch(base + '/net/info')).json(); assert.deepEqual([info.relay, info.host, info.hosted, info.max], [1, true, false, 7]); assert.ok(Array.isArray(info.lan));
   const byName = await new Promise(res => http.get({ host: '127.0.0.1', port, path: '/net/info', headers: { Host: 'my-pc:' + port } }, r => { let t = ''; r.on('data', d => t += d); r.on('end', () => res(JSON.parse(t))) }));
   assert.equal(byName.host, false, 'opened by machine name: no HOST GAME (the host socket would refuse it)'); assert.deepEqual(byName.lan, [], 'LAN addresses only for the host');
+  for (const [a, k] of [['203.0.113.7', '203.0.113.7'], ['::ffff:203.0.113.7', '203.0.113.7'], ['2001:db8::1:2:3:4', '2001:db8:0:0'], ['2001:db8::5:6:7:8', '2001:db8:0:0'], ['2001:db8::9', '2001:db8:0:0'], ['2a02:8109:b6c0:1d00::1', '2a02:8109:b6c0:1d00'], ['2a02:8109:b6c0:1d00:aaaa::2', '2a02:8109:b6c0:1d00'], ['2001:0db8:0001:0002:0003:0004:0005:0006', '2001:db8:1:2']]) assert.equal(lockKey(a), k, 'lockKey ' + a); // one /64 = one key, short forms included
   assert.ok(isLoopback('127.0.0.1') && isLoopback('::1') && isLoopback('::ffff:127.0.0.1') && !isLoopback('192.168.1.5') && !isLoopback('::ffff:10.0.0.2'));
 
   // nobody hosting -> a friend is refused with a reason

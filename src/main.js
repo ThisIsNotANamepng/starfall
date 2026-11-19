@@ -8,7 +8,7 @@ import { campaignMap } from './campaign-map.js';
 import { uiScale, uiSlider, bindUiSlider } from './text-scale.js';
 const menu = document.getElementById('menu'), game = document.getElementById('game');
 const save = {
-  get unlocked() { try { return +localStorage.sfcUnlocked2 /* 24-mission campaign; old key held 12-mission progress */ || 0 } catch { return 0 } },
+  get unlocked() { try { return Math.min(24, Math.max(0, +localStorage.sfcUnlocked2 | 0)) /* 24-mission campaign (old key held 12-mission progress); a corrupt value must not lock the map */ } catch { return 0 } },
   set unlocked(v) { try { localStorage.sfcUnlocked2 = v } catch {} },
   get ending() { try { return localStorage.sfcEnding || '' } catch { return '' } },
   set ending(v) { try { localStorage.sfcEnding = v } catch {} },
@@ -18,7 +18,7 @@ const save = {
   set callsign(v) { try { localStorage.sfcCallsign = v } catch {} },
 };
 let keyFn = null; // the interlude's key handler; cleared whenever another screen is drawn
-addEventListener('keydown', e => keyFn?.(e));
+addEventListener('keydown', e => !playing && keyFn?.(e)); // a scene left open (co-op friend) must not take keys during a mission
 document.documentElement.style.setProperty('--ui', uiScale()); // apply without saving (a defaulted size is not a choice)
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
 const DIFF = '<option value=0>Cadet<option value=1 selected>Officer<option value=2>Admiral';
@@ -83,7 +83,7 @@ function launch(C, i, variant) {
   coopScene = null;
   return play('./fps.js', { mode: 'campaign', level: i, variant }, r => {
     if (!r.won) return campaign();
-    save.unlocked = Math.max(save.unlocked, i + 1);
+    save.unlocked = Math.max(save.unlocked, i + 1); if (last && variant) save.ending = variant; // the ending counts once it is won, not when picked
     const sc = last ? ENDINGS[variant] : INTERLUDES[i]; // undefined when scenes failed to load → straight back to the list
     if (!sc) return campaign();
     const toMenu = () => { coopScene = null; coopCast({ t: 'lobby' }); campaign(); }; // friends go back to their waiting screen
@@ -98,7 +98,7 @@ function launch(C, i, variant) {
 function choose(C, i) {
   screen('', p => {
     p.before(h(`<div class=scene><h3>${ACTS[C[i].act]} · MISSION ${i + 1}</h3><p class=line>${CHOICE.prompt}</p></div>`));
-    for (const o of CHOICE.options) btn(p, o.label, o.sub, () => { save.ending = o.id; return launch(C, i, o.id); });
+    for (const o of CHOICE.options) btn(p, o.label, o.sub, () => launch(C, i, o.id));
     btn(p, '← Back', '', campaign);
   });
 }

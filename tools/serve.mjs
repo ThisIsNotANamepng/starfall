@@ -14,6 +14,9 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.wasm': 'application/wasm', '.bin': 'application/octet-stream' };
 export const MAX_FRIENDS = 7, MAX_MSG = 65536, IDLE_MS = 30000, PIN_TRIES = 5;
 export const isLoopback = a => /^(127\.|::1$|::ffff:127\.)/.test(String(a));
+// wrong-PIN lock-out key: IPv4 address, or an IPv6 /64 (one home line owns a whole /64). Expand '::' first: Node prints short forms like 2001:db8::1:2:3:4
+export const lockKey = a => { a = String(a).replace(/^::ffff:/, ''); if (!a.includes(':')) return a; const [h, t = ''] = a.split('::'), H = h ? h.split(':') : [], T = t ? t.split(':') : [];
+  const g = a.includes('::') ? [...H, ...Array(Math.max(0, 8 - H.length - T.length)).fill('0'), ...T] : H; return g.slice(0, 4).map(x => (parseInt(x, 16) || 0).toString(16)).join(':'); };
 const VIRTUAL = /^(docker|br-|veth|virbr|lxc|cni|flannel|vmnet|vboxnet|podman)/; // container/VM bridges: friends never reach the game there
 const lanUrls = port => Object.entries(os.networkInterfaces()).filter(([n]) => !VIRTUAL.test(n)).flatMap(([, l]) => l).filter(i => i.family === 'IPv4' && !i.internal).map(i => `http://${i.address}:${port}/`);
 
@@ -77,7 +80,7 @@ function relay(log) {
         return;
       }
       if (!host) return err(ws, 'Nobody is hosting yet. Ask the host to open CO-OP → HOST GAME, then try again.');
-      addr = String(addr).replace(/^::ffff:/, ''); if (addr.includes(':')) addr = addr.split(':').slice(0, 4).join(':'); // IPv6: one home line owns a whole /64, so count wrong PINs per /64
+      addr = lockKey(addr); // IPv6: count wrong PINs per /64
       if ((fails.get(addr) || 0) >= PIN_TRIES) return err(ws, 'Too many wrong PINs. Ask the host to stop hosting and start again.');
       if (given !== pin) { fails.set(addr, (fails.get(addr) || 0) + 1); log(`wrong PIN from ${addr}`); return err(ws, "Wrong PIN. The host's CO-OP screen shows the 4-digit PIN."); }
       if (friends.size >= MAX_FRIENDS) return err(ws, `The game is full (${MAX_FRIENDS + 1} players).`);
