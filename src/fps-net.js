@@ -73,7 +73,7 @@ export function hostNet(c) {
     tick(dt) {
       if ((uiT -= dt) <= 0) { uiT = .5; const r = [...rem.keys()].map(p => p.rtt).filter(v => v != null), lo = Math.min(...r), hi = Math.max(...r);
         c.el.coop.textContent = rem.size ? `CO-OP · ${rem.size + 1} PLAYERS · PING ${r.length ? (lo === hi ? lo : lo + '–' + hi) : '—'} MS` : 'CO-OP · WAITING FOR A FRIEND TO JOIN'; }
-      if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(), big = actors.length > ACT_CAP; if (!big) fit(m); for (const [p, a] of rem) { const sm = big ? fit(forFriend(m, a)) : m; p.send(sm, true); const s = JSON.stringify({ t: 'am', w: a.weapons.map(w => [w.mag, w.reserve]), g: a.net.gren, k: a.kit ? 1 : 0 }); if (s !== a.amS || m.n % SNAP_HZ === 0) { a.amS = s; p.send(JSON.parse(s), true); } } } // built once, sent to every friend
+      if (rem.size && (acc += dt) >= 1 / SNAP_HZ) { acc = 0; const m = snapshot(), big = actors.length > ACT_CAP; if (!big) fit(m); for (const [p, a] of rem) { const sm = big ? fit(forFriend(m, a)) : m; p.send(sm, true); const s = JSON.stringify({ t: 'am', w: a.weapons.map(w => [w.mag, w.reserve]), g: a.net.gren, k: a.kit ? 1 : 0, x: c.stage?.air && a.air != null ? Math.ceil(a.air) : -1 }); if (s !== a.amS || m.n % SNAP_HZ === 0) { a.amS = s; p.send(JSON.parse(s), true); } } } // built once, sent to every friend
     },
     end(won, why, st) { for (const p of peers) p.send({ t: 'end', won: !!won, why: why || '', st: st && { ...st, me: rem.get(p)?.id } }); },
     close() { for (const p of peers) { p.send({ t: 'bye' }); for (const [k, f] of hs) p.off(k, f); p.onclose = prevClose.get(p); drop(p); } },
@@ -85,7 +85,7 @@ const N = v => +v || 0;
 export const cleanStats = st => ({ me: N(st.me), tm: N(st.tm) | 0, t: [0, 1].map(i => Array.from({ length: 7 }, (_, j) => N(st.t?.[i]?.[j]))),
   rows: (Array.isArray(st.rows) ? st.rows : []).slice(0, 16).map(x => [N(x?.[0]), String(x?.[1] ?? ''), x?.[2] ? 1 : 0, ...Array.from({ length: 7 }, (_, j) => N(x?.[j + 3]))]) });
 export function clientNet(c) {
-  const { peer, actors, P, fx, scene, world } = c; let myId = 0, off = null, lastN = 0, lastRs = 0, joined = false, joinT = 0, inT = 0, seq = 0, ct = null, closed = false, ended = false;
+  const { peer, actors, P, fx, scene, world } = c; let myId = 0, off = null, lastN = 0, lastRs = 0, joined = false, lowT = -9, joinT = 0, inT = 0, seq = 0, ct = null, closed = false, ended = false;
   const mirrors = new Map(), pkm = new Map(), pool = [], cnt = { pc: 0, rc: 0, gc: 0, uc: 0, fc: 0 }, prevClose = peer.onclose;
   const unV = v => v && typeof v === 'object' && !Array.isArray(v) && 'x' in v ? new THREE.Vector3(v.x, v.y, v.z) : Array.isArray(v) ? v.map(unV) : v;
   const gone = a => { const i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.model) c.freeModel(a); }; // frees the per-actor tag/skeleton too
@@ -97,7 +97,7 @@ export function clientNet(c) {
   }
   function onAm(m) { // the host owns our ammo: its numbers replace the local prediction
     if (Array.isArray(m.w)) m.w.forEach((v, i) => { const w = P.weapons[i]; if (w && Array.isArray(v)) { w.mag = clamp(num(v[0]), 0, w.def.mag); w.reserve = clamp(num(v[1]), 0, 9999); } });
-    P.kit = m.k ? 1 : 0;
+    P.kit = m.k ? 1 : 0; c.netAir = num(m.x, -1); const t = performance.now() / 1000; if (c.netAir >= 0 && c.netAir < 20 && P.alive && t - lowT > 4) { lowT = t; c.sfx('airlow'); } // the host runs our oxygen; same warning as the host's
     if (m.g && typeof m.g === 'object') for (const k in c.grenades) c.grenades[k] = clamp(num(m.g[k]), 0, 99);
   }
   function onSnap(m) {

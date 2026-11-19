@@ -318,7 +318,7 @@ async function run(root, opts, resolve, res = {}) {
   audio.world(L, th.style); /* room acoustics: grid + wall style (src/fps-audio.js) */
   const issued = skirmish || opts.allWeapons ? [...ARSENAL, ...GRENADES] : unlockedAt(def.index || 0);
   const gInit = () => Object.fromEntries(GRENADES.map(k => [k, issued.includes(k) ? WEAPONS[k].mag : 0])), grenades = gInit();
-  let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, nearAir = null, alarm = false;
+  let grenadeI = Math.max(0, GRENADES.findIndex(k => grenades[k])), grenadeHeld = null, grenadeCook = 0, grenadeCd = 0, oxygen = 90, airMax = 90, netAir = -1 /* joiner: own air in s from the host, -1 = none */, nearAir = null, alarm = false;
   let animLod = false, stepN = 0; // big skirmish (> 60 actors, set per step): LOS cap, path budget, animation LOD, spread spawns (see CLAUDE.md)
   let state = 'brief', paused = false, reading = false, time = 0, raf = 0, last = 0, nid = 1, ended = false;
   let dummy = null, dmgEl = null; // firing range (opts.range): the target dummy and its damage counter
@@ -408,7 +408,8 @@ async function run(root, opts, resolve, res = {}) {
     if (n.fc > n.fc0) { n.fc0 = n.fc; placeShield(a); }
     if (n.gc > n.gc0) { n.gc0 = n.gc; const k = GRENADES[n.gi]; if (k && n.gren[k] > 0 && issued.includes(k)) { n.gren[k]--; const g = WEAPONS[k], p = a.pitch;
       launch(a, { ...g }, vO.set(a.pos.x, a.pos.y + a.eye, a.pos.z), vD.set(-Math.sin(a.yaw) * Math.cos(p), Math.sin(p) + .18, -Math.cos(a.yaw) * Math.cos(p)).normalize()); } }
-    if (n.uc > n.uc0) { n.uc0 = n.uc; if (stage?.t === 'use' && a.team === 0) for (const c of world.consoles) if (!c.used && c.tag === stage.tag && Math.hypot(c.wx - a.pos.x, c.wz - a.pos.z) < 3.4) { useConsole(c); break; } }
+    if (n.uc > n.uc0) { n.uc0 = n.uc; if (stage?.air && a.alive && L.props.some(p => p.kind === 'air' && Math.hypot(cx(p.x) - a.pos.x, cx(p.y) - a.pos.z) < 3.5)) { a.air = airMax; sfx('air', a.pos); } // E at an air station, like the host
+      if (stage?.t === 'use' && a.team === 0) for (const c of world.consoles) if (!c.used && c.tag === stage.tag && Math.hypot(c.wx - a.pos.x, c.wz - a.pos.z) < 3.4) { useConsole(c); break; } }
     if (a.alive) collect(a); const w = a.weapons[a.cur], mag0 = w?.mag; if (w) updateWeapon(a, dt, n.fire, n.pressT > 0); if (w && w.mag < mag0) n.pressT = 0; n.pressT -= dt;
   }
   function addPickup(type, x, z, temp) { const m = giTree(models.pickup(type)); m.position.set(x, .9, z); scene.add(m); const p = { type, x, z, mesh: m, on: true, t: 0, temp }; pickups.push(p); return p; }
@@ -858,7 +859,7 @@ async function run(root, opts, resolve, res = {}) {
     if(stage.air){const tile=cellOf(P.pos.x)+cellOf(P.pos.z)*W;if(L.pressure?.[tile])oxygen=Math.min(airMax,oxygen+dt*15);else oxygen-=dt;
       if(oxygen<20&&time-(st.lowAir||-9)>4){st.lowAir=time;sfx('airlow');log('low oxygen warning');}
       if(oxygen<=0&&P.alive){oxygen=0;P.hp=P.shield=0;kill(P);log('suit oxygen exhausted');}
-      if(!isClient)for(const a of actors)if(a.remote&&a.alive){const t=cellOf(a.pos.x)+cellOf(a.pos.z)*W; a.air??=airMax;if(L.pressure?.[t]||L.props.some(p=>p.kind==='air'&&Math.hypot(cx(p.x)-a.pos.x,cx(p.y)-a.pos.z)<3.5))a.air=Math.min(airMax,a.air+dt*15);else a.air-=dt;if(a.air<=0){a.air=0;a.hp=a.shield=0;kill(a);log('suit oxygen exhausted',a.name);}}}
+      if(!isClient)for(const a of actors)if(a.remote&&a.alive){const t=cellOf(a.pos.x)+cellOf(a.pos.z)*W; a.air??=airMax;if(L.pressure?.[t])a.air=Math.min(airMax,a.air+dt*15);else a.air-=dt;if(a.air<=0){a.air=0;a.hp=a.shield=0;kill(a);log('suit oxygen exhausted',a.name);}}}
     let foes = 0; for (const a of actors) if (a.alive && a.team === 1 && !a.static && !a.remote) foes++;
     let extra = '';
     if(!st.arrived){const d=Math.hypot(P.pos.x-cx(stage.area[0]),P.pos.z-cx(stage.area[1]));if(d<7){st.arrived=true;opts.audit?.({e:'arrive',time});log('stage area reached',stageI);}else{objText=esc(stage.text)+` — <em>${Math.ceil(d)}m</em>`;return;}}
@@ -901,7 +902,7 @@ async function run(root, opts, resolve, res = {}) {
     const useTag = stage ? (stage.t === 'use' ? stage.tag ?? '' : null) : clientN ? clientN.ct : null; // a client learns the active console tag from the host
     if (useTag !== null) for (const c of world.consoles) if (!c.used && (c.tag ?? '') === useTag && Math.hypot(c.wx - P.pos.x, c.wz - P.pos.z) < 3.2) nearCon = c;
     let msg = '';
-    if(stage?.air)for(const p of L.props)if(p.kind==='air'&&Math.hypot(cx(p.x)-P.pos.x,cx(p.y)-P.pos.z)<3.5){nearAir=p;msg='<b>E</b> — Refill suit oxygen';if(auto){oxygen=airMax;}}
+    if(stage?.air||netAir>=0)for(const p of L.props)if(p.kind==='air'&&Math.hypot(cx(p.x)-P.pos.x,cx(p.y)-P.pos.z)<3.5){nearAir=p;msg='<b>E</b> — Refill suit oxygen';if(auto){oxygen=airMax;}}
     for(const o of actors)if(o.kind==='limpet'&&o.alive&&Math.hypot(o.pos.x-P.pos.x,o.pos.z-P.pos.z)<2.6){nearLimpet=o;msg='<b>E</b> — Defuse limpet charge'+(o.mineT>0?` (arms in ${Math.ceil(o.mineT)}s)`:' (ARMED)');}
     if(nearLimpet&&auto)defuse(nearLimpet);
     if (nearCon) { const vip = st.vip; if (vip && dist(vip, P) > 9) { nearCon = null; msg = 'Wait for '+esc(vip.name); } else msg = `<b>E</b> — ${esc(nearCon.label)}`; }
@@ -1096,7 +1097,7 @@ async function run(root, opts, resolve, res = {}) {
     el.slots.innerHTML = P.weapons.map((x, i) => `<i class="${i === P.cur ? 'on' : ''}${x.mag + x.reserve === 0 ? ' mt' : ''}">${'1234567890-='[ARSENAL.indexOf(x.key)]}</i>`).join('');
     const cov = inCover(P); el.vit.classList.toggle('cov', !!cov); if (cov) { el.shdn.textContent = cov.hp | 0; el.shb.style.width = cov.hp / cov.max * 100 + '%'; }
     el.obj.innerHTML = objText;
-    el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air?'O₂ '+Math.max(0,Math.ceil(oxygen))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+(P.kit?'SHIELD · F · ':'')+ (issued.some(k=>GRENADES.includes(k))?WEAPONS[GRENADES[grenadeI]].name+'\u00a0×'+grenades[GRENADES[grenadeI]]+' ·\u00a0G\u00a0/\u00a0H':'');
+    el.gear.textContent=(stage?.alarm?(alarm?'ALARM':'UNDETECTED')+' · ':'')+(stage?.air||netAir>=0?'O₂ '+Math.max(0,Math.ceil(stage?.air?oxygen:netAir))+'s · ':'')+(stage?.carry?'CARRY: '+stage.carry+' · ':'')+(P.kit?'SHIELD · F · ':'')+ (issued.some(k=>GRENADES.includes(k))?WEAPONS[GRENADES[grenadeI]].name+'\u00a0×'+grenades[GRENADES[grenadeI]]+' ·\u00a0G\u00a0/\u00a0H':'');
     if (skirmish && !opts.range) el.score.innerHTML = `<span class="a">${score[0]} <small>UEN</small></span><span class="b"><small>DOMINION</small> ${score[1]}</span>`;
     while (radioEls.length && radioEls[0].t < time) radioEls.shift().d.remove(); while (feedEls.length && feedEls[0].t < time) feedEls.shift().d.remove();
     if (el.sb.style.display === 'block') fillSB();
@@ -1304,7 +1305,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   if (opts.pose) { P.pos.set(cx(opts.pose[0]), 0, cx(opts.pose[1])); P.yaw = opts.pose[2] || 0; P.pitch = opts.pose[3] || 0; } // debug: place the camera (cell x, cell y, yaw, pitch)
   if (opts.noVm) vmScene.visible = false; // test: no first-person weapon (menu preview renders)
   const nc = { shields, addShield, removeShield, sky, peer, peers, opts, grenades, def, skirmish, actors, projs, pickups, world, fx, models, scene, P, score, el, KINDS, WEAPONS, mkRemote, dropRemote, freeModel, mkActor, resetModel, addPickup, sfx, say, feedKill, finish, leave: hostLeft, projG, projM,
-    get objText() { return objText; }, set objText(v) { objText = v; }, objTargets, set netTargets(v) { netTargets = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
+    get objText() { return objText; }, set objText(v) { objText = v; }, objTargets, set netTargets(v) { netTargets = v; }, get netAir() { return netAir; }, set netAir(v) { netAir = v; }, get alarm() { return alarm; }, set alarm(v) { alarm = v; }, get stage() { return stage; }, get st() { return st; },
     hurt: amt => { dmgFlash = Math.min(1, dmgFlash + amt / 40); shake = Math.min(1.5, shake + amt / 60); sfx('hurt', null, .8); }, hitMark,
     input: () => ({ fire: mouse0, aim: aiming }), get gren() { return grenadeI; }, spend: () => { const k = GRENADES[grenadeI]; if (!issued.includes(k) || !grenades[k]) return false; grenades[k]--; return true; } };
   if (isClient) clientN = clientNet(nc); else if (peers.length && !opts.range) hostN = hostNet(nc); // the firing range is solo (friends have no range level)
