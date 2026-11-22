@@ -1,5 +1,6 @@
 // Starfall — first-person module. Contract: CAMPAIGN, MAPS, start(root, opts).
 // Debug hook: opts.autoplay (or ?bot in the URL) lets an AI drive the player; opts.timeScale runs N sim steps per frame; opts.god = invulnerable.
+import { touchWanted, touchControls } from './fps-touch.js';
 import * as THREE from 'three';
 import { ACTS } from './lore.js';
 import { CELL, WALL_H, CRATE_H, VOID, FLOOR, CRATE, DOOR, CONSOLE, CAMPAIGN_DEFS, MAP_DEFS, RANGE_DEF, buildLevel } from './fps-levels.js';
@@ -112,7 +113,8 @@ async function run(root, opts, resolve, res = {}) {
   const scoreLimit = opts.scoreLimit === Infinity ? Infinity : Math.max(1, opts.scoreLimit | 0 || 20), score = [0, 0]; // Infinity = endless skirmish (quit from the pause menu)
   const log = (...a) => { if (auto || opts.debug) console.log('[fps]', ...a); };
   const QUAL = { low: { px: 1600 * 900, post: 0, ao: 0, bloom: 0, shadow: 0, lights: 0 }, medium: { px: 1600 * 900, post: 1, ao: 0, bloom: 1, shadow: 1024, lights: 2, aa: 'smaa', adapt: 1 }, high: { px: 2560 * 1440, post: 1, ao: 1, bloom: 1, shadow: 2048, lights: 3, pom: 1, aa: 'taa', adapt: 1, dof: 1 } };
-  let qName = opts.quality; if (!QUAL[qName]) { try { qName = localStorage.getItem('sfcQuality'); } catch (e) { /* storage blocked */ } } if (!QUAL[qName]) qName = 'high';
+  const touchOn = touchWanted(opts); // phones: stick/buttons overlay (fps-touch.js), no pointer lock, low quality by default
+  let qName = opts.quality; if (!QUAL[qName]) { try { qName = localStorage.getItem('sfcQuality'); } catch (e) { /* storage blocked */ } } if (!QUAL[qName]) qName = touchOn ? 'low' : 'high';
   // loading screen: glTF humans and the photo-scan set for this theme load in parallel before anything is built (no texture pop-in)
   const setLoad = showLoading(root, def.name || (skirmish ? 'Skirmish' : 'Mission')); let nLoad = 0; const stepLoad = v => { setLoad(++nLoad / 4); return v; };
   const noMats = /[?&]mats=/.test(location.search); // test hook ?mats=… is handled inside buildWorld
@@ -1204,8 +1206,8 @@ async function run(root, opts, resolve, res = {}) {
   const listeners = [], timers = []; let finished = false, raf2 = 0;
   const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); };
   { const f = res.free; res.free = () => { f(); finished = true; cancelAnimationFrame(raf); clearTimeout(raf); cancelAnimationFrame(raf2); timers.forEach(clearTimeout); for (const [t, ev, fn, o] of listeners) t.removeEventListener(ev, fn, o); if (locked()) document.exitPointerLock(); }; }
-  const locked = () => document.pointerLockElement === canvas;
-  function lock() { if (auto || opts.noLock) return; // noLock: headless co-op test (no gesture, so the lock error would pause the joiner)
+  const locked = () => touchOn || document.pointerLockElement === canvas;
+  function lock() { if (touchOn) { if (paused && state === 'play') setPaused(false); return; } if (auto || opts.noLock) return; // noLock: headless co-op test (no gesture, so the lock error would pause the joiner)
     try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* unsupported */ } }
   function showOv(html, cls = '') { if (bigMap) toggleMap(); /* pause (Esc) and end cards: the big T map would cover them and eat the clicks */ ov.className = 'ov ' + cls; ov.innerHTML = html; ov.style.display = 'flex'; }
   function setPaused(p) {
@@ -1299,6 +1301,7 @@ ${statsHtml(sd, me)}<div class="go" style="visibility:hidden">CLICK TO CONTINUE<
   on(wrap, 'contextmenu', e => e.preventDefault());
   on(wrap, 'wheel', e => { if (state !== 'play' || paused) return; e.preventDefault(); const n = P.weapons.length, cur = pendingW >= 0 ? pendingW : P.cur; switchTo((cur + (e.deltaY > 0 ? 1 : n - 1)) % n); }, { passive: false });
   on(window, 'resize', resize);
+  if (touchOn) touchControls({ wrap, pause: () => { if (state === 'play' && !paused) setPaused(true); }, sens: opts.touchSens });
 
   const dbg = { fx, renderer, scene, vmScene, camera, vmCam, setAim: v => { aiming = v; }, reload, sky, shields, addShield, placeShield, hurtShield, inCover, setPower: (v, now) => { powerGoal = v; if (now) powerV = v - Math.sign(v - powerV) * 1e-3; }, orderSquad, orderSplit, orderLine, selectAlly, sel, squad, lookPoint, addPickup, pickups, mkActor, spawnFoe, joinAlly, actors, P, L, smoke, grenades, WEAPONS, get oxygen(){return oxygen;}, get alarm(){return alarm;}, get stageState(){return st;}, get cp(){return cp;}, kill, shoot, damage, boom, launch, nextStage, triggerAlarm, throwGrenade, get quality(){return q;}, get post(){return post;}, get time() { return time; }, get stage() { return stageI; }, score, finish, keys, setMouse: v => { mouse0 = v; }, get hostN() { return hostN; }, get clientN() { return clientN; }, get state() { return state; }, quit: () => done({ won: false, quit: true }) }; window.__fps = dbg; opts.onReady?.(dbg);
   if(opts.weapon){const i=P.weapons.findIndex(w=>w.key===opts.weapon);if(i>=0)P.cur=i;}
