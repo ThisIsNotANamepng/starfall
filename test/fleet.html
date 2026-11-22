@@ -30,10 +30,23 @@ if (q.has('input')) setTimeout(() => {
     key("Escape");
     setTimeout(() => { console.log('INPUT menu', getComputedStyle(root.querySelector('.menu')).display); if (q.get('input') === 'quit') { const b = root.querySelector('[data-act="gfx"]'), saved = localStorage.getItem('sfcQuality'); const seq = [b.textContent]; for (let i = 0; i < 3; i++) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); seq.push(b.textContent + '/' + window.__sfcFleet.gq.shadows); } console.log('GFX cycle', seq.join(' > '), '| stored', localStorage.getItem('sfcQuality')); saved === null ? localStorage.removeItem('sfcQuality') : localStorage.setItem('sfcQuality', saved); } if (q.get('input') === 'quit') root.querySelector('[data-act="quit"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 300); }, 400);
 }, 300);
+if (q.has('touchtest')) setTimeout(() => {
+  const ov = root.querySelector('canvas.ov'), F = window.__sfcFleet, W = innerWidth, H = innerHeight;
+  const pe = (t, x, y, id) => ov.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerType: 'touch', bubbles: true, pointerId: id, button: 0 }));
+  const own = F.ships.find(s => s.alive && s.team === F.me), [sx, sy] = F.toScreen(own.x, own.z);
+  pe('pointerdown', sx, sy, 1); pe('pointerup', sx, sy, 1);
+  const selOk = F.sel.length === 1 && F.sel[0] === own;
+  pe('pointerdown', W * .5, H * .3, 1); pe('pointerup', W * .5, H * .3, 1);
+  const moveOk = own.orders.length === 1 && own.orders[0].k === 'move';
+  const gd0 = F.cam.gd; pe('pointerdown', W * .4, H * .5, 1); pe('pointerdown', W * .6, H * .5, 2);
+  pe('pointermove', W * .3, H * .5, 1); pe('pointermove', W * .7, H * .5, 2); pe('pointerup', W * .3, H * .5, 1); pe('pointerup', W * .7, H * .5, 2);
+  const zoomOk = F.cam.gd < gd0;
+  console.log('FLEETTOUCH', selOk && moveOk && zoomOk ? 'PASS' : 'FAIL', { selOk, moveOk, zoomOk, gd0, gd: F.cam.gd });
+}, 800);
 const ALL = SHIP_TYPES.map(t => t.id), pick = q.get('fleet');
 const sides = pick === 'all' ? { player: ALL, allies: [], enemy: ALL } : pick ? { player: pick.split(','), allies: [], enemy: pick.split(',') }
   : { player: fleet, allies: ['cruiser', 'frigate', 'destroyer'], enemy: [...fleet, 'cruiser', 'frigate', 'destroyer'] };
 const res = await start(root, { ...sides, reveal: q.has('reveal'),
-  difficulty: +(q.get('d') ?? 1), autoplay: q.has('auto'), timeScale: +(q.get('ts') || 1), debug: true, planet: q.has('planet') ? +q.get('planet') : undefined, quality: q.get('q') || undefined, yaw: +(q.get('yaw') || 0), pitch: +(q.get('pitch') || 0), noAutoQuality: true, camTeam: q.has('team') ? +q.get('team') : undefined, zoom: +(q.get('zoom') || 0), warmup: +(q.get('warm') || 0) });
+  difficulty: +(q.get('d') ?? 1), autoplay: q.has('auto'), timeScale: +(q.get('ts') || 1), debug: true, planet: q.has('planet') ? +q.get('planet') : undefined, quality: q.get('q') || undefined, touch: q.has('touch') || undefined, yaw: +(q.get('yaw') || 0), pitch: +(q.get('pitch') || 0), noAutoQuality: true, camTeam: q.has('team') ? +q.get('team') : undefined, zoom: +(q.get('zoom') || 0), warmup: +(q.get('warm') || 0) });
 console.log('RESOLVED', JSON.stringify(res), 'rootChildren=' + root.childElementCount);
 </script></body></html>

@@ -48,6 +48,7 @@ function runBattle(root, opts, done, undo = []) {
   // ---------- DOM ----------
   root.replaceChildren();
   const el = document.createElement('div'); el.className = 'sfc'; root.appendChild(el);
+  const touch = opts.touch ?? (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0); if (touch) el.classList.add('touch');
   el.innerHTML = `<style>
 .sfc{position:absolute;inset:0;overflow:hidden;background:#000;font:12px/1.4 "Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color:#f2f2f2;user-select:none;-webkit-user-select:none}
 .sfc canvas.gl,.sfc canvas.ov{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
@@ -80,12 +81,16 @@ function runBattle(root, opts, done, undo = []) {
 .sfc .modal{position:absolute;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center}
 .sfc .modal h1{margin:0 0 8px;font-size:34px;letter-spacing:.5em;margin-right:-.5em;font-weight:300;color:#f2f2f2}.sfc .modal.lost h1{color:#ff3b30}
 .sfc .modal p{margin:0;color:#8a8a8a;letter-spacing:.18em;font-size:12px;text-transform:uppercase;max-width:70vw}.sfc .modal button{font-size:12px;padding:13px 44px;min-width:240px}
+.sfc.touch{touch-action:none}.sfc.touch .hint,.sfc.touch .wl{display:none}.sfc.touch .mini canvas{width:110px;height:auto}.sfc.touch .top{top:4px;padding:4px 10px;font-size:10px}.sfc.touch .ros{top:4px;padding:4px 6px;max-width:30vw}.sfc.touch .ros.f{left:4px}.sfc.touch .ros.e{right:4px}.sfc.touch .chip{width:28px}
+.sfc.touch .sel{width:300px;max-width:42vw;min-height:0;padding:6px 10px;bottom:4px}.sfc.touch .mini{left:4px;bottom:4px}.sfc.touch .log{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:34px;max-width:40vw;font-size:10px}.sfc.touch .pause{top:34px}
+.sfc .tb{position:absolute;right:4px;bottom:4px;display:none;flex-direction:column;gap:4px;align-items:stretch}.sfc.touch .tb{display:flex}.sfc .tb{gap:3px}.sfc .tb button{background:rgba(8,8,8,.6);padding:6px 8px;min-width:56px;font-size:10px;letter-spacing:.12em}
 </style>
 <canvas class="gl"></canvas><canvas class="ov"></canvas>
 <div class="pn ros f"></div><div class="pn ros e"></div>
 <div class="pn top"></div><div class="pause">Tactical Pause</div>
 <div class="pn mini"><canvas width="230" height="156"></canvas></div>
 <div class="pn sel"></div><div class="log"></div>
+<div class="tb"><button data-act="pause">Pause</button><button data-act="all">All</button><button data-act="amove">Atk-move</button><button data-act="stop">Stop</button><button data-act="focus">Focus</button><button data-act="menu">Menu</button></div>
 <div class="hint">LMB select · RMB click move/attack · RMB drag orbit · Wheel zoom · MMB pan · Shift queue · A attack-move · S stop · Q ability · X stance · F focus · Space pause · 1-9 groups (Ctrl/Shift+N assign) · Esc menu</div>
 <div class="modal menu"><h1>PAUSED</h1><button data-act="resume">Resume</button><button data-act="gfx"></button><label class="ui-scale">UI size ${uiSlider()}</label><button data-act="quit">Quit battle</button></div>
 <div class="modal end"><h1></h1><p class="st"></p><p>Click to continue</p></div>`;
@@ -107,6 +112,7 @@ function runBattle(root, opts, done, undo = []) {
   // graphics quality: localStorage.sfcQuality = low|medium|high (default high); auto steps down if fps stays < 50
   const QL = ['low', 'medium', 'high'];
   let qLevel = 'high', post = null;
+  if (touch) qLevel = 'low'; // phones: low unless the player chose
   try { const v = localStorage.getItem('sfcQuality'); if (QL.includes(v)) qLevel = v; } catch (e) {}
   if (QL.includes(opts.quality)) qLevel = opts.quality;
   const hiRes = qLevel !== 'low', gq = { scale: 1, shadows: 0, bloom: false, post: false };
@@ -919,6 +925,7 @@ function runBattle(root, opts, done, undo = []) {
   const pos = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 
   on(ov, 'pointerdown', e => {
+    if (touch && e.pointerType === 'touch') return; // handled by the gesture code below
     sfx.resume(); const [x, y] = pos(e); mouse.x = x; mouse.y = y;
     if (state === 'done' || menuOpen) return;
     try { ov.setPointerCapture(e.pointerId); } catch (er) {}
@@ -932,6 +939,7 @@ function runBattle(root, opts, done, undo = []) {
     else if (e.button === 2) orbit = { x0: x, y0: y, x, y, moved: false }; // click = order (on release), drag = orbit
   });
   on(ov, 'pointermove', e => {
+    if (touch && e.pointerType === 'touch') return; // handled by the gesture code below
     const [x, y] = pos(e);
     if (pan) {
       const u = 1 / pxPerUnit(cam.x, cam.z), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), dx = (x - pan.x) * u, dy = (y - pan.y) * u * 1.3;
@@ -946,6 +954,7 @@ function runBattle(root, opts, done, undo = []) {
     mouse.x = x; mouse.y = y; mouse.inside = true;
   });
   on(ov, 'pointerup', e => {
+    if (touch && e.pointerType === 'touch') return; // handled by the gesture code below
     const [x, y] = pos(e);
     if (e.button === 1) pan = null;
     if (e.button === 2 && orbit) {
@@ -970,7 +979,59 @@ function runBattle(root, opts, done, undo = []) {
     setSel(list); if (list.length) sfx.play('click');
     drag = null;
   });
-  on(ov, 'pointercancel', () => { drag = pan = orbit = null; });
+  on(ov, 'pointercancel', () => { drag = pan = orbit = null; tp.clear(); });
+  // touch: tap = select/move/attack, 1-finger drag = pan, long-press drag = box select, 2 fingers = pinch zoom + twist yaw + vertical pitch
+  const tp = new Map(); let tgest = null, tlong = 0;
+  const tdist = () => { const [a, b] = [...tp.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  const tang = () => { const [a, b] = [...tp.values()]; return Math.atan2(b.y - a.y, b.x - a.x); };
+  const tmidY = () => { const [a, b] = [...tp.values()]; return (a.y + b.y) / 2; };
+  if (touch) {
+    on(ov, 'pointerdown', e => {
+      if (e.pointerType !== 'touch') return;
+      sfx.resume(); e.preventDefault(); if (state === 'done' || menuOpen) return;
+      try { ov.setPointerCapture(e.pointerId); } catch (er) {}
+      const [x, y] = pos(e); tp.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now() });
+      clearTimeout(tlong);
+      if (tp.size === 1) { tgest = { k: 'one', moved: false, box: false }; tlong = setTimeout(() => { if (tp.size === 1 && !tgest.moved) { tgest.box = true; drag = { x0: x, y0: y, box: true, shift: false }; mouse.x = x; mouse.y = y; } }, 450); }
+      else if (tp.size === 2) { drag = null; tgest = { k: 'two', moved: true, d: tdist(), a: tang(), my: tmidY() }; }
+    });
+    on(ov, 'pointermove', e => {
+      const t = tp.get(e.pointerId); if (!t || !tgest) return;
+      const [x, y] = pos(e), px = t.x, py = t.y; t.x = x; t.y = y;
+      if (tgest.k === 'two' && tp.size === 2) {
+        const d = tdist(), a = tang(), my = tmidY();
+        cam.gd = clamp(cam.gd * tgest.d / d, 130, 1500); cam.yaw -= Math.atan2(Math.sin(a - tgest.a), Math.cos(a - tgest.a));
+        cam.pitch = clamp((cam.pitch ?? autoPitch()) + (my - tgest.my) * 0.005, 0.21, 1.536);
+        tgest.d = d; tgest.a = a; tgest.my = my; return;
+      }
+      if (tgest.k !== 'one') return;
+      if (!tgest.moved && Math.hypot(x - t.x0, y - t.y0) > 10) { tgest.moved = true; clearTimeout(tlong); }
+      if (tgest.box) { mouse.x = x; mouse.y = y; }
+      else if (tgest.moved) { // same ground pan as the mouse
+        const u = 1 / pxPerUnit(cam.x, cam.z), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), dx = (x - px) * u, dy = (y - py) * u * 1.3;
+        cam.gx -= dx * cy + dy * sy; cam.gz -= -dx * sy + dy * cy; cam.x = cam.gx; cam.z = cam.gz;
+      }
+    });
+    const tend = e => {
+      const t = tp.get(e.pointerId); if (!t) return; tp.delete(e.pointerId); clearTimeout(tlong);
+      const g0 = tgest; if (tp.size === 0) tgest = null; if (!g0 || g0.k !== 'one' || e.type === 'pointercancel') { if (!tp.size) drag = null; return; }
+      const [x, y] = pos(e);
+      if (g0.box) {
+        const x0 = Math.min(t.x0, x), x1 = Math.max(t.x0, x), y0 = Math.min(t.y0, y), y1 = Math.max(t.y0, y);
+        setSel(ships.filter(s => { if (!mine(s)) return false; const [sx, sy] = toScreen(s.x, s.z); return sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1; }));
+        drag = null; if (sel.length) sfx.play('click'); return;
+      }
+      if (g0.moved || state === 'done' || menuOpen) return;
+      const s = pickShip(x, y), g = groundAt(x, y);
+      if (amode) { amode = false; const en = pickShip(x, y, o => o.team !== ME); if (en) orderAttack(en); else if (g) orderMove(g, false, 'amove'); }
+      else if (s && mine(s)) { setSel([s]); sfx.play('click'); }
+      else if (s && sel.length) orderAttack(s);
+      else if (s) { sel = []; inspect = s; hudT = 0; }
+      else if (sel.length && g) orderMove(g, false, 'move');
+    };
+    on(ov, 'pointerup', e => { if (e.pointerType === 'touch') tend(e); });
+    on(ov, 'pointercancel', e => { if (e.pointerType === 'touch') tend(e); });
+  }
   on(ov, 'contextmenu', e => e.preventDefault());
   on(el, 'contextmenu', e => e.preventDefault());
   on(ov, 'wheel', e => { // zoom toward the point under the cursor
@@ -1009,6 +1070,12 @@ function runBattle(root, opts, done, undo = []) {
     else if (act === 'quit') cleanup({ won: false, quit: true });
     else if (act === 'gfx') setQuality(QL[(QL.indexOf(qLevel) + 1) % 3], true);
     else if (act === 'ab') { for (const s of sel) issue(s, { k: 'ab' }); }
+    else if (act === 'pause') { if (!isClient) setPaused(!paused); }
+    else if (act === 'all') setSel(ships);
+    else if (act === 'amove') { if (sel.length) amode = true; }
+    else if (act === 'stop') { for (const s of sel) issue(s, { k: 'stop' }); }
+    else if (act === 'focus') focusCam();
+    else if (act === 'menu') setMenu(true);
     else if (act && act.startsWith('st-')) { for (const s of sel) issue(s, { k: 'st', v: act.slice(3) }); }
     else if (t.dataset.id) {
       const s = ships.find(o => o.id === +t.dataset.id);
@@ -1073,7 +1140,7 @@ function runBattle(root, opts, done, undo = []) {
     }
   }
   setQuality(qLevel, false); buildRoster(); focusCam(); cam.x = cam.gx; cam.z = cam.gz;
-  const D = { cam, ships, projs, fighters, stats, gq, step, stepProjs, damage, fire, firePD, useAbility, updateVisibility, drive, issue, who, ME, get sel() { return sel; }, get quality() { return qLevel; },
+  const D = { toScreen, me: ME, cam, ships, projs, fighters, stats, gq, step, stepProjs, damage, fire, firePD, useAbility, updateVisibility, drive, issue, who, ME, get sel() { return sel; }, get quality() { return qLevel; },
     get hostN() { return hostN; }, get netc() { return netc; }, get state() { return state; }, get paused() { return paused; }, setPaused, quit: () => cleanup({ won: false, quit: true }), end: () => state === 'done' && cleanup(endEl._res) };
   if (opts.debug) window.__sfcFleet = D;
   const R = v => Math.round(v * 10) / 10, nc = { peers, peer: opts.peer ?? net.peer, ships, projs, fighters, fx, sfx, sndAt, vol, who, ME, AX, AZ, apply, bury, rechip, log, focus: focusCam,
