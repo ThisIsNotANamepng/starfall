@@ -1,7 +1,7 @@
 // Touch controls for the FPS modes. No game logic here: every control replays the keyboard/mouse events fps.js already handles
 // (keydown/keyup on window, mousedown on the .sfc wrap, mousemove deltas, wheel), so the sim is untouched.
 // Left half = floating move stick (push past the ring = sprint), right half = look, buttons on top. Tracked per pointerId (multi-touch).
-export const touchWanted = opts => !!opts.touch || /[?&]touch\b/.test(location.search) || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
+export const touchWanted = opts => !!opts.touch || /[?&]touch\b/.test(location.search) || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 
 const CSS = `.tc{position:absolute;inset:0;z-index:3;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--b:clamp(44px,11.5vmin,76px);font:600 10px/1 "Inter",Helvetica,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#f2f2f2}
 .tc *{touch-action:none;box-sizing:border-box}

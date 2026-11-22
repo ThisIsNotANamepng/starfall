@@ -48,7 +48,7 @@ function runBattle(root, opts, done, undo = []) {
   // ---------- DOM ----------
   root.replaceChildren();
   const el = document.createElement('div'); el.className = 'sfc'; root.appendChild(el);
-  const touch = opts.touch ?? (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0); if (touch) el.classList.add('touch');
+  const touch = opts.touch ?? matchMedia('(pointer: coarse)').matches; if (touch) el.classList.add('touch');
   el.innerHTML = `<style>
 .sfc{position:absolute;inset:0;overflow:hidden;background:#000;font:12px/1.4 "Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color:#f2f2f2;user-select:none;-webkit-user-select:none}
 .sfc canvas.gl,.sfc canvas.ov{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
