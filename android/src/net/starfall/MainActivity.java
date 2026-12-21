@@ -71,6 +71,8 @@ public class MainActivity extends Activity {
 
   // Back = Esc (pause menu / leave screen), same as the desktop key.
   @Override public void onBackPressed() {
+    String u = web.getUrl(); // an http server replaces the page instead of running inside it (SERVERS): back returns to the game
+    if (u != null && !HOST.equals(android.net.Uri.parse(u).getHost()) && web.canGoBack()) { web.goBack(); return; }
     web.evaluateJavascript("['keydown','keyup'].forEach(t=>document.dispatchEvent(new KeyboardEvent(t,{key:'Escape',code:'Escape',keyCode:27,bubbles:true})))", null);
   }
 }

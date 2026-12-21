@@ -41,6 +41,8 @@
   fieldset.foes{border:0;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));column-gap:24px}
   fieldset.foes legend{padding:0 4px 6px;letter-spacing:.22em;text-transform:uppercase;font-size:11px;color:var(--fg)}
   /* co-op lobby (src/main.js coop()): code boxes */
+  #server{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center;color:var(--dim);font:11px ui-monospace,monospace;letter-spacing:.2em}#server iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0}#server.on iframe{opacity:1}
+  button.rm{padding:6px 4px 10px 52px;font-size:11px;color:var(--dim);counter-increment:none}button.rm::before{content:none}#addr{width:min(320px,60%)}
   textarea{font:12px ui-monospace,monospace;background:#000;color:var(--fg);border:1px solid var(--line);padding:8px 10px;box-sizing:border-box;width:100%;resize:none;word-break:break-all;border-radius:0;margin:8px 0}
   textarea:focus{outline:1px solid var(--fg)}
   .st b{color:var(--fg);font:13px ui-monospace,monospace;letter-spacing:.08em;text-align:right;font-weight:400}

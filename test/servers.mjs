@@ -1,0 +1,10 @@
+// src/servers.js: address rules. tools/serve.mjs: /net/info is readable by other sites only for non-local visitors (it lists LAN addresses to the host). Run by npm test.
+import assert from 'node:assert/strict'; import http from 'node:http';
+import { address, status, PUBLIC } from '../src/servers.js'; import { startServer } from '../tools/serve.mjs';
+for (const [a, b] of [['play.example.com', 'https://play.example.com/'], [' 203.0.113.5 ', 'https://203.0.113.5/'], ['203.0.113.5:8137', 'http://203.0.113.5:8137/'], ['play.example.com:443', 'https://play.example.com/'], ['192.168.1.20', 'http://192.168.1.20/'], ['localhost:8137', 'http://localhost:8137/'], ['HTTPS://Play.Example.com/game/index.html?x=1#y', 'https://play.example.com/game/'], ['http://a.example', 'http://a.example/'], ['[2001:db8::1]:8137', 'http://[2001:db8::1]:8137/'],
+  ['', ''], ['two words', ''], ['nodots', ''], ['javascript:alert(1)', ''], ['javascript://a.b/%0aalert(1)', ''], ['data:text/html,x', ''], ['file:///etc/passwd', ''], ['https://user:pw@a.example/', ''], ['https://', ''], [null, '']]) assert.equal(address(a), b, String(a));
+for (const s of PUBLIC) assert.equal(address(s.url), s.url, 'public list: ' + s.name);
+const srv = await startServer({ port: 0, host: '127.0.0.1', root: '.', name: 'Test server' }), port = srv.address().port, get = Host => new Promise(r => http.get({ host: '127.0.0.1', port, path: '/net/info', headers: { Host } }, x => { let t = ''; x.on('data', d => t += d); x.on('end', () => r([x.headers['access-control-allow-origin'], JSON.parse(t)])) }));
+const [c1, i1] = await get('play.example.com'), [c2, i2] = await get('127.0.0.1:' + port); assert.equal(c1, '*'); assert.equal(i1.name, 'Test server'); assert.deepEqual(i1.lan, []); assert.equal(c2, undefined, 'the host\'s own answer (LAN addresses) stays unreadable for other sites'); assert.ok(i2.host);
+assert.deepEqual(await status(`http://127.0.0.1:${port}/`), { up: true, name: 'Test server', text: 'Nobody is hosting' }); srv.close(); srv.closeAllConnections(); assert.equal((await status(`http://127.0.0.1:${port}/`)).up, false);
+console.log('servers ok');
