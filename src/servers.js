@@ -4,7 +4,7 @@
 // Protocol for servers (all optional): GET <address>/net/info with `Access-Control-Allow-Origin: *` -> {name, players|friends+hosted, max, about}; the page may read #name=<callsign>
 // and send parent.postMessage({t: 'starfall-leave'}, '*').
 import { esc } from './util.js';
-export const PUBLIC = [{ name: 'FOURTHRIDGE', url: 'https://143.198.12.176/' }]; // always listed; players add their own
+export const PUBLIC = [{ name: 'FOURTHRIDGE', url: 'https://fourthridge.silaseacret.com/' }]; // always listed; players add their own
 const KEY = 'sfcServers', MAX = 30;
 
 const PRIVATE = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[(::1|f[cd]|fe80))/i;
