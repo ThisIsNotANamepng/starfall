@@ -2,6 +2,7 @@
 import { CODEX, ACTS } from './lore.js';
 // Story scenes load lazily: a missing or broken story/interludes.js must never take the menu down with it.
 import { esc } from './util.js';
+import { servers } from './servers.js';
 let CAST = {}, INTERLUDES = [], CHOICE = null, ENDINGS = {};
 import('../story/interludes.js').then(m => ({ CAST, INTERLUDES, CHOICE, ENDINGS } = m), e => console.warn('[menu] story scenes unavailable:', e.message));
 import { portrait } from './portraits.js';
@@ -64,8 +65,11 @@ function home() {
   btn(p, 'FIRING RANGE', 'Test mode: every weapon, a dummy that shows the damage it takes, an endless ammo box', () => play('./fps.js', { mode: 'skirmish', map: 'range', range: true, allies: 0, enemies: 1, difficulty: 1, scoreLimit: Infinity }, home));
   btn(p, 'FLEET COMMAND', 'Command starships in tactical fleet battles', fleet);
   if (save.mp || relayUp) btn(p, 'CO-OP', relayUp ? 'Play with friends through this server' : 'Connect to friends (peer to peer, copy-paste codes)', coop);
+  const framed = window.parent !== window; // this copy is itself running as a server inside another player's game
+  if (!framed) btn(p, 'SERVERS', 'Join a public server or any address', () => servers({ screen, btn, h }, { get: () => save.callsign, set: v => { save.callsign = v } }));
   btn(p, 'SETTINGS', 'UI size, multiplayer', settings);
   btn(p, 'CODEX', 'Earth, the colonies, the Vharek Dominion — the world so far', codex);
+  if (framed) btn(p, 'LEAVE SERVER', 'Back to your own game', () => parent.postMessage({ t: 'starfall-leave' }, '*'));
   p.querySelector('button').focus();
   menu.append(h('<div id=tele><span>KESSAR DRIFT · 2190 CE</span><span>ALL SYSTEMS NOMINAL</span></div>'));
 }
@@ -135,6 +139,7 @@ function interlude(sc, end, onStep, follow) {
 // Session follow (4c-1): the host's menu tells friends about every launch (fps-net's `mission`), story scene line (`scene` {i,v,n}) and return to the
 // menu (`lobby`); a friend's menu follows outside a mission and launches each mission on the side they picked first. Friends never touch their own save.
 const MAX_FRIENDS = 7;
+{ const m = window.parent !== window && /^#name=([^&]{1,60})/.exec(location.hash); if (m) try { save.callsign = decodeURIComponent(m[1]).replace(/[^\w .'-]/g, '').slice(0, 16) } catch { /* bad escape */ } } // callsign handed over by the player's own game (servers.js)
 let relayUp = false; // served by tools/serve.mjs: CO-OP shows even with Settings → Multiplayer off (friends just open the link)
 import('./net.js').then(m => m.relayInfo()).then(i => { relayUp = !!i; if (i && !save.mp && menu.querySelector('h1')) home(); }, () => {});
 let pendingLink = null, NET = null, playing = false, coopScene = null, coopTeam = null, following = null;
